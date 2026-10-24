@@ -1,7 +1,7 @@
-// A local Alethe plugin: plain JavaScript, no build step, no bundler.
-// Alethe injects this file over alethe-plugin:// and hands it window.alethe.
+// A local Athena plugin: plain JavaScript, no build step, no bundler.
+// Athena injects this file over athena-plugin:// and hands it window.athena.
 ;(function () {
-  var api = window.alethe
+  var api = window.athena
   if (!api) return
 
   var React = api.react

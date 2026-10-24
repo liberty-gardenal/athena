@@ -27,7 +27,7 @@ import styles from './SyncModal.module.css'
 
 const SPONSOR_URL = 'https://github.com/sponsors/Kc1t'
 const CREATE_TOKEN_URL =
-  'https://github.com/settings/tokens/new?scopes=gist&description=Alethe%20Sync'
+  'https://github.com/settings/tokens/new?scopes=gist&description=Athena%20Sync'
 
 type Busy = null | 'connect' | 'push' | 'pull' | 'logout'
 type CloudBusy = null | 'signin' | 'push' | 'pull' | 'logout'

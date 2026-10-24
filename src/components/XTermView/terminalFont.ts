@@ -4,7 +4,7 @@ export const TERMINAL_FONT_SIZE = 14
 
 export const TERMINAL_FONT_FAMILY = [
   '"Caskaydia Cove Nerd Font Mono"',
-  '"Alethe Terminal Symbols"',
+  '"Athena Terminal Symbols"',
   '"Cascadia Mono"',
   'Consolas',
   '"DejaVu Sans Mono"',
@@ -16,7 +16,7 @@ export const TERMINAL_FONT_FAMILY = [
 const TERMINAL_FONT_FACES = [
   `400 ${TERMINAL_FONT_SIZE}px "Caskaydia Cove Nerd Font Mono"`,
   `700 ${TERMINAL_FONT_SIZE}px "Caskaydia Cove Nerd Font Mono"`,
-  `400 ${TERMINAL_FONT_SIZE}px "Alethe Terminal Symbols"`,
+  `400 ${TERMINAL_FONT_SIZE}px "Athena Terminal Symbols"`,
 ]
 
 export function terminalFontsReady(): boolean {

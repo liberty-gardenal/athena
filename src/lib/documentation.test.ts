@@ -10,7 +10,7 @@ describe('security and privacy documentation', () => {
     const text = normalize(security)
 
     expect(text).toContain('Supported versions')
-    expect(text).toContain('contact@kc1t.com')
+    expect(text).toContain('private vulnerability reporting')
     expect(text).toContain('Do not open a public issue')
     expect(text).toContain('Coordinated disclosure')
     expect(text).toContain('Bugs, questions, and feature requests')

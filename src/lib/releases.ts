@@ -1,11 +1,11 @@
-const REPO = 'Kc1t/alethe-agents'
+const REPO = 'liberty-gardenal/athena'
 const RELEASES_API_URL = `https://api.github.com/repos/${REPO}/releases?per_page=50`
 const REQUEST_TIMEOUT_MS = 10_000
 const PLAIN_VERSION = /^\d{1,5}\.\d{1,5}\.\d{1,5}$/
 
 export const ALL_RELEASES_URL = `https://github.com/${REPO}/releases`
 
-export type AletheRelease = {
+export type AthenaRelease = {
   version: string
   publishedAt: string | null
   installable: boolean
@@ -35,9 +35,9 @@ function hasAsset(assets: unknown, name: string): boolean {
   )
 }
 
-export function parseReleases(payload: unknown): AletheRelease[] {
+export function parseReleases(payload: unknown): AthenaRelease[] {
   if (!Array.isArray(payload)) return []
-  const releases: AletheRelease[] = []
+  const releases: AthenaRelease[] = []
   for (const item of payload) {
     if (typeof item !== 'object' || item === null) continue
     const release = item as Record<string, unknown>
@@ -54,13 +54,13 @@ export function parseReleases(payload: unknown): AletheRelease[] {
   return releases
 }
 
-export function olderReleases(releases: AletheRelease[], current: string): AletheRelease[] {
+export function olderReleases(releases: AthenaRelease[], current: string): AthenaRelease[] {
   return releases
     .filter((release) => compareVersions(release.version, current) < 0)
     .sort((a, b) => compareVersions(b.version, a.version))
 }
 
-export async function fetchAletheReleases(): Promise<AletheRelease[]> {
+export async function fetchAthenaReleases(): Promise<AthenaRelease[]> {
   const response = await fetch(RELEASES_API_URL, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: { Accept: 'application/vnd.github+json' },

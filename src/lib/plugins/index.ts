@@ -25,7 +25,7 @@ export {
   recordLegacyTodosFlag,
   TODOS_PLUGIN_ID,
 } from './legacyMigration'
-export type { AletheGlobal } from './localTransport'
+export type { AthenaGlobal } from './localTransport'
 export { canInvoke, capabilityMatches, grants, isValidCapability } from './permissions'
 export {
   commandContributions,

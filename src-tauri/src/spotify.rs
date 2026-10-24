@@ -576,7 +576,7 @@ fn wait_for_oauth_callback(expected_state: &str) -> Result<String, String> {
             }
         }
 
-        let success_html = b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><body style='background:#0d0d0d;color:#e8e8e8;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0'><div style='text-align:center'><h1 style='font-weight:500'>Conectado ao Spotify</h1><p style='color:#888'>Pode fechar essa aba e voltar pro Alethe.</p></div></body></html>";
+        let success_html = b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><body style='background:#0d0d0d;color:#e8e8e8;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0'><div style='text-align:center'><h1 style='font-weight:500'>Conectado ao Spotify</h1><p style='color:#888'>Pode fechar essa aba e voltar pro Athena.</p></div></body></html>";
         let _ = stream.write_all(success_html);
         let _ = stream.flush();
 
@@ -888,7 +888,7 @@ mod tests {
 
     fn temp_path(label: &str, file_name: &str) -> (PathBuf, PathBuf) {
         let directory = std::env::temp_dir().join(format!(
-            "alethe-spotify-{label}-{}-{}",
+            "athena-spotify-{label}-{}-{}",
             std::process::id(),
             nanoid::nanoid!(8)
         ));

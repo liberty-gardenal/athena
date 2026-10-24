@@ -5,6 +5,7 @@ import {
   Clock,
   GripVertical,
   Maximize2,
+  MessageSquare,
   Minimize2,
   Network,
   PanelLeftClose,
@@ -12,6 +13,7 @@ import {
   Pin,
   PinOff,
   RefreshCw,
+  SquareTerminal,
   Trash2,
   X,
 } from 'lucide-react'
@@ -34,6 +36,7 @@ import {
   getClaudeSessionTitle,
   getCodexSessionTitle,
   getPtyCwd,
+  killPty,
   openInVscode,
 } from '../../lib/tauri'
 import {
@@ -43,9 +46,11 @@ import {
   type Terminal as TerminalEntry,
   type Theme,
 } from '../../lib/types'
+import { useClaudeChatStore } from '../../stores/claudeChatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { ClaudeChatView } from '../ClaudeChatView'
 import { GhosttySurface } from '../GhosttySurface'
 import { AgentIcon, VSCodeIcon } from '../icons/AgentIcons'
 import { SubTabsLane } from '../SubTabsLane'
@@ -102,7 +107,9 @@ export const TerminalPane = memo(function TerminalPane({
     if (!node) return
     node.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
     const focusInput = () => {
-      const textarea = node.querySelector<HTMLTextAreaElement>('.xterm-helper-textarea')
+      const textarea = node.querySelector<HTMLTextAreaElement>(
+        '.xterm-helper-textarea, textarea[data-chat-input]',
+      )
       textarea?.focus()
     }
     focusInput()
@@ -139,6 +146,8 @@ export const TerminalPane = memo(function TerminalPane({
   const setSubTabInitialInput = useProjectsStore((s) => s.setSubTabInitialInput)
   const setSubTabHandoff = useProjectsStore((s) => s.setSubTabHandoff)
   const setSubTabCompletionUnread = useProjectsStore((s) => s.setSubTabCompletionUnread)
+  const setSubTabView = useProjectsStore((s) => s.setSubTabView)
+  const claudeChatDefault = useProjectsStore((s) => s.preferences.claudeChatView ?? true)
   const deleteTerminalWithWorktreeCleanup = useProjectsStore(
     (s) => s.deleteTerminalWithWorktreeCleanup,
   )
@@ -187,6 +196,36 @@ export const TerminalPane = memo(function TerminalPane({
     }
     return args
   }, [activeTab?.extraArgs, activeTab?.handoff, activeTab?.type])
+
+  // Claude tabs open as a chat unless the tab or the preference asks for the terminal. A read-only
+  // session viewer always stays a terminal: it mirrors a session, it cannot drive one.
+  const chatView =
+    activeTab?.type === 'claude' &&
+    !terminal.gsdSyncViewer &&
+    (activeTab.view ?? (claudeChatDefault ? 'chat' : 'terminal')) === 'chat'
+
+  const [viewSwitching, setViewSwitching] = useState(false)
+  // Only one process may drive a conversation, so the side being left is ended first. The
+  // terminal then resumes the same session id, and the chat reopens on its transcript.
+  const onToggleChatView = async () => {
+    if (activeTab?.type !== 'claude' || viewSwitching) return
+    setViewSwitching(true)
+    try {
+      if (chatView) {
+        await useClaudeChatStore.getState().dispose(activeTab.id)
+        setSubTabView(projectId, terminal.id, activeTab.id, 'terminal')
+      } else {
+        if (activeTab.ptyId) {
+          await killPty(activeTab.ptyId).catch(() => undefined)
+          setSubTabPtyId(projectId, terminal.id, activeTab.id, null)
+        }
+        await useClaudeChatStore.getState().dispose(activeTab.id)
+        setSubTabView(projectId, terminal.id, activeTab.id, 'chat')
+      }
+    } finally {
+      setViewSwitching(false)
+    }
+  }
 
   const effectiveLaneVisible = terminal.tabs.length > 1 ? true : terminal.laneVisible === true
   const topbarPinned = terminal.topbarPinned !== false
@@ -299,7 +338,7 @@ export const TerminalPane = memo(function TerminalPane({
           timestamp: Date.now(),
         })
       }
-      window.dispatchEvent(new CustomEvent('alethe:terminal-resize-request', { detail: { ptyId } }))
+      window.dispatchEvent(new CustomEvent('athena:terminal-resize-request', { detail: { ptyId } }))
       requestPaneFocus(terminal.id)
       window.setTimeout(() => requestPaneFocus(terminal.id), 160)
       return true
@@ -317,8 +356,8 @@ export const TerminalPane = memo(function TerminalPane({
       const matchesPty = Boolean(detail?.ptyId && detail.ptyId === activeTab?.ptyId)
       if (matchesTerminal || matchesPty) void onRestart()
     }
-    window.addEventListener('alethe:terminal-restart-request', onRestartRequest)
-    return () => window.removeEventListener('alethe:terminal-restart-request', onRestartRequest)
+    window.addEventListener('athena:terminal-restart-request', onRestartRequest)
+    return () => window.removeEventListener('athena:terminal-restart-request', onRestartRequest)
   })
 
   const onDisable = () => setTerminalDisabled(projectId, terminal.id, !terminal.disabled)
@@ -606,6 +645,18 @@ export const TerminalPane = memo(function TerminalPane({
               >
                 <VSCodeIcon size={12} />
               </button>
+              {activeTab?.type === 'claude' && !terminal.gsdSyncViewer ? (
+                <button
+                  type="button"
+                  className={styles.action}
+                  onClick={() => void onToggleChatView()}
+                  title={chatView ? t('claudeChat.viewTerminal') : t('claudeChat.viewChat')}
+                  aria-label={chatView ? t('claudeChat.viewTerminal') : t('claudeChat.viewChat')}
+                  disabled={terminal.disabled || viewSwitching}
+                >
+                  {chatView ? <SquareTerminal size={12} /> : <MessageSquare size={12} />}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className={styles.action}
@@ -638,7 +689,18 @@ export const TerminalPane = memo(function TerminalPane({
                   <Network size={12} />
                 </button>
               ) : null}
-              {activeTab?.ptyId ? (
+              {chatView && activeTab ? (
+                <button
+                  type="button"
+                  className={styles.action}
+                  onClick={() => void useClaudeChatStore.getState().restart(activeTab.id)}
+                  title={t('claudeChat.restart')}
+                  aria-label={t('claudeChat.restart')}
+                  disabled={terminal.disabled}
+                >
+                  <RefreshCw size={12} />
+                </button>
+              ) : activeTab?.ptyId ? (
                 <button
                   type="button"
                   className={styles.action}
@@ -697,6 +759,25 @@ export const TerminalPane = memo(function TerminalPane({
               agentType={activeTab?.type ?? 'shell'}
               terminalTheme={terminalTheme}
               onReactivate={onDisable}
+            />
+          ) : activeTab && chatView ? (
+            <ClaudeChatView
+              key={activeTab.id}
+              projectId={projectId}
+              terminalId={terminal.id}
+              tab={activeTab}
+              cwd={activeTab.cwd?.trim() || terminal.cwd?.trim() || ''}
+              extraArgs={runtimeExtraArgs}
+              terminalTheme={terminalTheme}
+              onTurnComplete={() => {
+                setSubTabCompletionUnread(projectId, terminal.id, activeTab.id, true)
+                if (!activeTab.handoff) return
+                void completeAgentHandoff(activeTab.handoff.id)
+                  .then(() => setSubTabHandoff(projectId, terminal.id, activeTab.id, undefined))
+                  .catch((cause) =>
+                    console.warn('[handoff] could not clean the completed packet:', cause),
+                  )
+              }}
             />
           ) : activeTab ? (
             <>

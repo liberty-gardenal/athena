@@ -22,6 +22,8 @@ import {
   type AgentType,
   type BrowserEngine,
   type BrowserPaneOptions,
+  type ClaudeChatSettings,
+  type ClaudeTabView,
   type CustomAgentDefinition,
   EMPTY_PROJECTS_FILE,
   type GridLayout,
@@ -337,6 +339,13 @@ export type ProjectsState = ProjectsFile & {
     terminalId: string,
     tabId: string,
     handoff: AgentHandoffBootstrap | undefined,
+  ) => void
+  setSubTabView: (projectId: string, terminalId: string, tabId: string, view: ClaudeTabView) => void
+  setSubTabChatSettings: (
+    projectId: string,
+    terminalId: string,
+    tabId: string,
+    chat: ClaudeChatSettings,
   ) => void
 
   // preferences / cli

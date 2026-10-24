@@ -1,11 +1,11 @@
-# Alethe Brand and Design Tokens
+# Athena Brand and Design Tokens
 
 This file documents the public app assets and the core design tokens used by the interface.
 
 ## Logo and Icons
 
-- Main mark: [src/assets/alethe-mark.svg](../src/assets/alethe-mark.svg)
-- Loading mark: [src/assets/alethe-loading-mark.png](../src/assets/alethe-loading-mark.png)
+- Main mark: [src/assets/athena-mark.svg](../src/assets/athena-mark.svg)
+- Loading mark: [src/assets/athena-loading-mark.png](../src/assets/athena-loading-mark.png)
 - Default profile avatar: [src/assets/default-profile.svg](../src/assets/default-profile.svg)
 - App icons: [src-tauri/icons/](../src-tauri/icons/)
 
@@ -111,4 +111,4 @@ Common usage:
 
 ## Trademark
 
-The Alethe name, logo, and official branding are reserved for official builds. See [TRADEMARK.md](../TRADEMARK.md).
+The Athena name, logo, and official branding are reserved for official builds. See [TRADEMARK.md](../TRADEMARK.md).

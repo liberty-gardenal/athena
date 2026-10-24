@@ -23,7 +23,7 @@ export type BuiltinAgentType =
  */
 export type AgentType = BuiltinAgentType | (string & {})
 
-/** Providers whose subscription usage Alethe can read. */
+/** Providers whose subscription usage Athena can read. */
 export type UsageProviderId = 'claude' | 'codex' | 'antigravity' | 'kimi'
 
 export const AGENT_TYPE_LABELS: Record<BuiltinAgentType, string> = {
@@ -239,6 +239,17 @@ export type SubTab = {
   runtimeProfile?: AgentRuntimeProfile
   /** Route this agent's API traffic through the local 9router proxy. */
   useRouter9?: boolean
+  /** Claude tabs only: the structured chat or the raw terminal. Unset follows the preference. */
+  view?: ClaudeTabView
+  /** Model and permission mode last picked in the chat composer. */
+  chat?: ClaudeChatSettings
+}
+
+export type ClaudeTabView = 'chat' | 'terminal'
+
+export type ClaudeChatSettings = {
+  model?: string
+  permissionMode?: string
 }
 
 export type AgentHandoffBootstrap = {
@@ -603,7 +614,7 @@ export type RuleSet = {
   text: string
 }
 
-/** Which 9router install Alethe runs: the one it manages, or one the user installed themselves. */
+/** Which 9router install Athena runs: the one it manages, or one the user installed themselves. */
 export type Router9Source = 'managed' | 'external'
 
 /** Local 9router proxy. Opt-in and off by default — nothing is installed or started implicitly. */
@@ -680,7 +691,7 @@ export type OrchestrationSettings = {
   defaultTimeoutSeconds: number
   /** Codex plugin ids (`name@marketplace`) turned off in worker threads. */
   workerDisabledPlugins: string[]
-  /** Kind/effort/quota rules that pick a role when the planner leaves the choice to Alethe. */
+  /** Kind/effort/quota rules that pick a role when the planner leaves the choice to Athena. */
   routing: RoutingSettings
   /** Portable preferences exported for the bundled MCP-free orchestration skill. */
   skill: OrchestrationSkillSettings
@@ -793,7 +804,7 @@ export type Preferences = {
   spotifyClientId: string
   /** Runtime-only input. Persistence strips it after the backend migrates legacy values. */
   spotifyClientSecret: string
-  /** Exibe a atividade atual do Alethe no perfil do Discord. */
+  /** Exibe a atividade atual do Athena no perfil do Discord. */
   discordRichPresenceEnabled: boolean
   /**
    * Consent to read each provider's usage: doing so uses the credentials of the installed CLI and
@@ -879,6 +890,8 @@ export type Preferences = {
   workspaceGridLayoutHistory?: GridLayoutHistoryEntry[]
 
   nativeTerminalMacos?: boolean
+  /** Open Claude tabs in the chat view instead of the terminal. Unset means on. */
+  claudeChatView?: boolean
   /**
    * Absolute path to the binary plain shell tabs spawn. Null keeps the per-platform auto-detect
    * (`pwsh` → `powershell` on Windows, `$SHELL` elsewhere).
@@ -894,10 +907,10 @@ export type Preferences = {
 
   gsdSyncModelChain?: string[]
 
-  /** `null` means "use Alethe's built-ins"; any array — including an empty one — is the person's own list. */
+  /** `null` means "use Athena's built-ins"; any array — including an empty one — is the person's own list. */
   orchestratorShortcuts: OrchestratorShortcut[] | null
 
-  /** null means "use Alethe's"; any array — empty included — is the person's own list. */
+  /** null means "use Athena's"; any array — empty included — is the person's own list. */
   workerRuleSets: RuleSet[] | null
 
   router9?: Router9Preferences

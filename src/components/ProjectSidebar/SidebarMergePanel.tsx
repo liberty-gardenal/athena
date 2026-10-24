@@ -39,7 +39,7 @@ import { MergeTree } from './MergeTree'
 import styles from './SidebarMergePanel.module.css'
 
 /** Initial prompt for the Branch Reviewer — agent-facing (appears in its own
- *  terminal, not in the Alethe UI), so it lives outside i18n, same as
+ *  terminal, not in the Athena UI), so it lives outside i18n, same as
  *  conflictPrompt() in mergeStore. Doesn't implement/fix anything on its
  *  own — only evaluates and responds to the user in its own terminal. */
 function reviewPrompt(branch: string, target: string): string {
@@ -54,7 +54,7 @@ function reviewPrompt(branch: string, target: string): string {
 }
 
 /** Agent-facing prompt for the PR reviewer (shown in its terminal, not in the
- *  Alethe UI) — out of i18n scope, same convention as reviewPrompt() above.
+ *  Athena UI) — out of i18n scope, same convention as reviewPrompt() above.
  *  Never commits, pushes, merges, or comments on GitHub by itself. */
 function pullRequestReviewPrompt(branch: string, target: string, pr: PullRequestSummary): string {
   return (
@@ -274,7 +274,7 @@ export function SidebarMergePanel() {
             projectName: proj.name,
             terminalId: term.id,
             worktreeAgentId: term.worktreeAgentId,
-            branchName: `alethe/agent-${term.worktreeAgentId}`,
+            branchName: `athena/agent-${term.worktreeAgentId}`,
             worktreePath: term.cwd,
             agentName: term.name,
             agentType: activeTab?.type ?? 'shell',

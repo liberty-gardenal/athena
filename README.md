@@ -2,35 +2,33 @@
 
 <br />
 <div align="center">
-  <a href="https://github.com/Kc1t/alethe-agents">
-    <img src="./src/assets/theme-icons/elite-indigo.png" alt="Alethe Logo" width="160">
+  <a href="https://github.com/liberty-gardenal/athena">
+    <img src="./docs/brand/athena-app-icon.png" alt="Athena" width="160">
   </a>
 
-  <h1 align="center">Alethe</h1>
+  <h1 align="center">Athena</h1>
 
   <p align="center">
     <b>The multi-agent coding workspace.</b>
     <br />
     Run Claude Code, Codex, Copilot and your shells side by side — in one local-first desktop app.
-    <br />
-    <a href="./README.zh-CN.md">中文说明</a>
   </p>
 
   <p align="center">
-    <a href="https://github.com/Kc1t/alethe-agents/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Kc1t/alethe-agents/ci.yml?branch=main&label=ci&style=flat-square"></a>
-    <a href="https://github.com/Kc1t/alethe-agents/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Kc1t/alethe-agents?style=flat-square"></a>
-    <a href="https://github.com/Kc1t/alethe-agents/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/Kc1t/alethe-agents?style=flat-square"></a>
-    <a href="https://github.com/Kc1t/alethe-agents/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/Kc1t/alethe-agents?style=flat-square"></a>
-    <a href="https://github.com/Kc1t/alethe-agents/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Kc1t/alethe-agents?style=flat-square"></a>
-    <a href="https://github.com/Kc1t/alethe-agents/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/Kc1t/alethe-agents?style=flat-square"></a>
+    <a href="https://github.com/liberty-gardenal/athena/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/liberty-gardenal/athena/ci.yml?branch=main&label=ci&style=flat-square"></a>
+    <a href="https://github.com/liberty-gardenal/athena/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/liberty-gardenal/athena?style=flat-square"></a>
+    <a href="https://github.com/liberty-gardenal/athena/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/liberty-gardenal/athena?style=flat-square"></a>
+    <a href="https://github.com/liberty-gardenal/athena/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/liberty-gardenal/athena?style=flat-square"></a>
+    <a href="https://github.com/liberty-gardenal/athena/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/liberty-gardenal/athena?style=flat-square"></a>
+    <a href="https://github.com/liberty-gardenal/athena/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/liberty-gardenal/athena?style=flat-square"></a>
   </p>
 
   <p align="center">
-    <a href="https://github.com/Kc1t/alethe-agents/releases">Download</a>
+    <a href="https://github.com/liberty-gardenal/athena/releases">Download</a>
     ·
-    <a href="https://github.com/Kc1t/alethe-agents/issues/new?labels=bug">Report Bug</a>
+    <a href="https://github.com/liberty-gardenal/athena/issues/new?labels=bug">Report Bug</a>
     ·
-    <a href="https://github.com/Kc1t/alethe-agents/issues/new?labels=enhancement">Request Feature</a>
+    <a href="https://github.com/liberty-gardenal/athena/issues/new?labels=enhancement">Request Feature</a>
     ·
     <a href="./SECURITY.md">Security</a>
     ·
@@ -40,28 +38,27 @@
   </p>
 </div>
 
+> [!NOTE]
+> Athena is an independent fork of [Alethe](https://github.com/Kc1t/alethe-agents) by Kauã Miguel.
+> On top of it, Claude tabs open as a chat with rendered Markdown, tool cards, diffs, permission
+> prompts, and model and mode pickers, instead of a raw terminal. See [Credits](#credits).
+
 > [!IMPORTANT]
-> Alethe is an early public release. The desktop app is free, open source, and local-first, not
+> Athena is an early public release. The desktop app is free, open source, and local-first, not
 > local-only: update checks and provider usage polling are on by default, while other network features
 > are optional or action-triggered. Manual GitHub Gist Sync is already available; first-party hosted
 > sync or cloud backup may be offered separately later. See the
 > [privacy and data-flow guide](./docs/PRIVACY.md).
 
-<div align="center">
-
-https://github.com/user-attachments/assets/e5e52485-51e8-476c-acf3-4a5a5400dacf
-
-</div>
-
-## What Alethe Is
+## What Athena Is
 
 One agent in one terminal is easy. Five agents across three repositories is the actual job — and
 that is where terminal tabs stop working: sessions get lost, MCP servers drift out of sync between
 agents, and nobody knows which agent is doing what, where.
 
-**Alethe is a desktop workspace built for that.** Every agent runs in a real PTY inside a persistent
+**Athena is a desktop workspace built for that.** Every agent runs in a real PTY inside a persistent
 project layout, keeps its own session and history, and stays alive when you rearrange the UI. On top
-of that, Alethe manages the things agents share: their CLIs, their MCP servers, their skills, and the
+of that, Athena manages the things agents share: their CLIs, their MCP servers, their skills, and the
 conversations you move between them.
 
 Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, React, and `xterm.js`.
@@ -70,29 +67,8 @@ Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, Rea
 
 ## Supported Platforms
 
-<table>
-  <tr>
-    <th width="33.33%">macOS</th>
-    <th width="33.33%">Windows</th>
-    <th width="33.33%">Linux</th>
-  </tr>
-  <tr>
-    <td align="center">
-      <img src="./docs/screenshots/alethe-macos.png" alt="Alethe running on macOS" width="100%">
-    </td>
-    <td align="center">
-      <img src="./docs/screenshots/alethe-windows.png" alt="Alethe running on Windows" width="100%">
-    </td>
-    <td align="center">
-      <img src="./docs/screenshots/alethe-linux.png" alt="Alethe running on Linux" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center">Available on macOS</td>
-    <td align="center">Available on Windows</td>
-    <td align="center">Available on Linux</td>
-  </tr>
-</table>
+Athena builds for macOS, Windows, and Linux from the same codebase. Windows is the most tested
+platform; macOS and Linux need more validation.
 
 ## Agents
 
@@ -113,14 +89,14 @@ Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, Rea
 | <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/shell-dark.svg"><img src="./docs/assets/agents/shell-light.svg" width="28" height="28" alt=""></picture> | **Shell** | pwsh / bash / zsh | The plain terminal, same pane model |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/wsl-dark.svg"><img src="./docs/assets/agents/wsl-light.svg" width="28" height="28" alt=""></picture> | **WSL** | `wsl.exe` | The default distro, as a plain shell (Windows) |
 
-Missing CLIs can be installed, updated, and uninstalled from inside Alethe — it probes the machine
+Missing CLIs can be installed, updated, and uninstalled from inside Athena — it probes the machine
 for Node, npm, WinGet, Scoop, and Chocolatey and offers only the methods that actually work there,
 preferring each vendor's official installer. Already-installed CLIs are discovered across PATH,
 registry, npm/pnpm/Volta/fnm/nvm/Bun/Cargo/Scoop/Chocolatey, and can be pointed at a custom path.
 A plugin can add an agent of its own to this list.
 
 Agents can optionally be routed through [9router](https://github.com/decolua/9router), a local proxy
-that spreads traffic across providers with automatic fallback. Alethe installs and runs a private,
+that spreads traffic across providers with automatic fallback. Athena installs and runs a private,
 version-pinned copy without touching your global npm packages. Routing is off by default and applies
 only to terminals opened after it is switched on.
 
@@ -162,7 +138,7 @@ only to terminals opened after it is switched on.
 - A plugin can contribute a workspace pane, a sidebar tab, a command palette entry, a full theme, or
   a new agent provider. It declares what it needs in its manifest, and the app refuses anything it
   did not ask for.
-- **Plugin catalogue**: plugins published by other people are listed inside Alethe with their
+- **Plugin catalogue**: plugins published by other people are listed inside Athena with their
   permissions spelled out, and a listing that ships a package installs — and updates — in one click.
   The index pins every package to a SHA-256 checksum, so what runs is what the listing was reviewed
   against. An installed plugin arrives switched off and goes through a trust dialog before it runs.
@@ -170,7 +146,7 @@ only to terminals opened after it is switched on.
 **Publishing a plugin**
 
 A plugin is a folder whose name matches the `id` in its `plugin.json`, next to a `main.js` bundle
-that binds against `window.alethe` (React included — never bundle your own). The manifest declares
+that binds against `window.athena` (React included — never bundle your own). The manifest declares
 the tabs, commands and capabilities; the code implements them.
 
 1. **Try it locally.** Drop the folder into `<profile>/plugins/<id>/`, or use Preferences ▸ Plugins
@@ -179,7 +155,7 @@ the tabs, commands and capabilities; the code implements them.
    `zip -r my-plugin.zip my-plugin && sha256sum my-plugin.zip`.
 3. **Get it listed.** Open a pull request against this repository adding one entry to
    [`plugins.json`](plugins.json) with `id`, `name`, `downloadUrl` and — to make it installable from
-   inside Alethe — `package.url` and `package.sha256`. Re-hash whenever the zip changes.
+   inside Athena — `package.url` and `package.sha256`. Re-hash whenever the zip changes.
 4. Once merged, the listing reaches everyone within six hours, or immediately on *Refresh*.
 
 Listing is a human reading your pull request, not an audit: the plugin still arrives disabled and
@@ -204,7 +180,7 @@ script, released as a checksummed zip and installed from the catalogue.
 - Todos per project with a Pomodoro timer, isolated profiles, local backup export/import, UI and
   terminal themes, EN, pt-BR, and zh-CN.
 - **Orchestration board**: a lead agent delegates units of work to Claude and Codex workers that
-  Alethe runs in parallel — each optionally in its own git worktree, each reporting status, cost,
+  Athena runs in parallel — each optionally in its own git worktree, each reporting status, cost,
   tokens and diff on its card, and each able to ask you before it leaves its sandbox. Off by default.
 - **Local voice dictation** with an on-device model, and **cloud sync** of your preferences through
   a GitHub sign-in — both optional.
@@ -235,17 +211,17 @@ experience. Coherence over volume.
 
 ## Install
 
-Use the published installers from [Releases](https://github.com/Kc1t/alethe-agents/releases).
+Use the published installers from [Releases](https://github.com/liberty-gardenal/athena/releases).
 
 > [!WARNING]
-> Windows builds are **not code-signed yet**, so Defender may flag `alethe.exe` as
+> Windows builds are **not code-signed yet**, so Defender may flag `athena.exe` as
 > `Trojan:Win32/Bearfoos.A!ml` and quarantine it. The `!ml` suffix denotes a machine-learning
 > heuristic rather than a publisher signature, and terminal-multiplexer behavior such as spawning
 > child processes and creating PTYs can produce false positives. Verify that the download came from
 > the official Releases page; do not bypass a warning for an artifact from another source.
 
 To recover it: **Windows Security → Virus & threat protection → Protection history → Actions →
-Restore**, then add an exclusion for `%LOCALAPPDATA%\Alethe` (and `src-tauri/target` if you build
+Restore**, then add an exclusion for `%LOCALAPPDATA%\Athena` (and `src-tauri/target` if you build
 from source). Reports of incorrect detection go to
 [Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission). macOS builds are
 not notarized yet either — right-click the app and choose **Open** to bypass Gatekeeper. Signing and
@@ -254,8 +230,8 @@ notarization are on the [roadmap](#roadmap).
 ## Run From Source
 
 ```sh
-git clone https://github.com/Kc1t/alethe-agents.git
-cd alethe-agents
+git clone https://github.com/liberty-gardenal/athena.git
+cd athena
 npm install
 npm run app
 ```
@@ -276,16 +252,16 @@ npm run tauri build  # installers → src-tauri/target/release/bundle/
 
 ## Terminal Command
 
-Install the `alethe` command from **Settings ▸ Integrations ▸ Terminal command**:
+Install the `athena` command from **Settings ▸ Integrations ▸ Terminal command**:
 
 ```bash
-alethe                # opens the current folder as a project
-alethe ~/some/project # opens the given folder
+athena                # opens the current folder as a project
+athena ~/some/project # opens the given folder
 ```
 
-If the folder is already a project, it is brought into the workspace instead of duplicated. If Alethe
-is already running, the existing window is focused. The command lands in `~/.local/bin/alethe`
-(macOS/Linux) or `%LOCALAPPDATA%\Alethe\bin\alethe.cmd` (Windows) — reinstall it after moving the app.
+If the folder is already a project, it is brought into the workspace instead of duplicated. If Athena
+is already running, the existing window is focused. The command lands in `~/.local/bin/athena`
+(macOS/Linux) or `%LOCALAPPDATA%\Athena\bin\athena.cmd` (Windows) — reinstall it after moving the app.
 
 ## Roadmap
 
@@ -302,122 +278,11 @@ is already running, the existing window is focused. The command lands in `~/.loc
 Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, project layout, and
 house rules. The easiest ways to help:
 
-- Pick an issue labeled [`good first issue`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [`help wanted`](https://github.com/Kc1t/alethe-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) — comment to claim it.
+- Pick an issue labeled [`good first issue`](https://github.com/liberty-gardenal/athena/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [`help wanted`](https://github.com/liberty-gardenal/athena/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) — comment to claim it.
 - Report a bug with clear reproduction steps, or request a feature with the workflow it improves.
 - Improve docs, screenshots, and platform validation — Linux and macOS are the least tested.
 
 For larger changes, open an issue first so the direction can be discussed.
-
-## Built with Alethe
-
-Projects and products built with Alethe as the workspace — agents running in parallel, shells alongside them, sessions resumed across days.
-
-<!-- showcase:start -->
-
-_Nothing here yet._ Built something with Alethe? Add it to [`SHOWCASE.md`](SHOWCASE.md) — it's one line and a pull request, and you end up in the contributors list too.
-
-<!-- showcase:end -->
-
-See [`SHOWCASE.md`](SHOWCASE.md) for the full list and how to submit.
-
-## Watch Alethe in Action
-
-See Alethe in real development workflows and learn how to orchestrate coding agents in parallel.
-
-<table>
-  <tr>
-    <th width="38%">Video</th>
-    <th>What you will see</th>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://www.youtube.com/watch?v=8jvrucR7QCU&amp;t=54s">
-        <img src="https://i.ytimg.com/vi/8jvrucR7QCU/hqdefault.jpg" alt="Stop Using One AI Agent at a Time: Orchestrate AI Agents" width="100%">
-      </a>
-    </td>
-    <td>
-      <strong><a href="https://www.youtube.com/watch?v=8jvrucR7QCU&amp;t=54s">Stop Using One AI Agent at a Time: Orchestrate AI Agents</a></strong>
-      <br><br>
-      A practical introduction to coordinating multiple AI coding agents instead of working with only one at a time.
-      <br><br>
-      <sub>Kauã Miguel - Dev · Portuguese</sub>
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://www.youtube.com/watch?v=reUN7CkMbgM&amp;t=100s">
-        <img src="https://i.ytimg.com/vi/reUN7CkMbgM/hqdefault.jpg" alt="A Day in the Life of a Software Developer — Devlog 1" width="100%">
-      </a>
-    </td>
-    <td>
-      <strong><a href="https://www.youtube.com/watch?v=reUN7CkMbgM&amp;t=100s">A Day in the Life of a Software Developer — Devlog 1</a></strong>
-      <br><br>
-      A real-world developer workflow showing Alethe as part of the day-to-day coding process.
-      <br><br>
-      <sub>Guilherme Dev · Portuguese</sub>
-    </td>
-  </tr>
-</table>
-
-## Also On Mobile
-
-https://github.com/user-attachments/assets/ae3aed75-2ead-43c4-a9ca-fd29d83b7e1d
-
-## Contributors
-
-Thanks to everyone helping shape Alethe.
-
-<p align="center">
-
-  <!-- contributors:start -->
-  <a href="https://github.com/Kc1t"><img src="https://github.com/Kc1t.png?size=100" width="80" height="80" alt="Kc1t" title="Kc1t" /></a>
-  <a href="https://github.com/HumbertoCG18"><img src="https://github.com/HumbertoCG18.png?size=100" width="80" height="80" alt="HumbertoCG18" title="HumbertoCG18" /></a>
-  <a href="https://github.com/Jbnado"><img src="https://github.com/Jbnado.png?size=100" width="80" height="80" alt="Jbnado" title="Jbnado" /></a>
-  <a href="https://github.com/MiguelSilvaPorto"><img src="https://github.com/MiguelSilvaPorto.png?size=100" width="80" height="80" alt="MiguelSilvaPorto" title="MiguelSilvaPorto" /></a>
-  <a href="https://github.com/HayatoG"><img src="https://github.com/HayatoG.png?size=100" width="80" height="80" alt="HayatoG" title="HayatoG" /></a>
-  <a href="https://github.com/Kc1tDev"><img src="https://github.com/Kc1tDev.png?size=100" width="80" height="80" alt="Kc1tDev" title="Kc1tDev" /></a>
-  <a href="https://github.com/lucapohl-angel"><img src="https://github.com/lucapohl-angel.png?size=100" width="80" height="80" alt="lucapohl-angel" title="lucapohl-angel" /></a>
-  <a href="https://github.com/slegarraga"><img src="https://github.com/slegarraga.png?size=100" width="80" height="80" alt="slegarraga" title="slegarraga" /></a>
-  <a href="https://github.com/HyperTechDevelopment"><img src="https://github.com/HyperTechDevelopment.png?size=100" width="80" height="80" alt="HyperTechDevelopment" title="HyperTechDevelopment" /></a>
-  <a href="https://github.com/S1LV4"><img src="https://github.com/S1LV4.png?size=100" width="80" height="80" alt="S1LV4" title="S1LV4" /></a>
-  <a href="https://github.com/pinhaum"><img src="https://github.com/pinhaum.png?size=100" width="80" height="80" alt="pinhaum" title="pinhaum" /></a>
-  <a href="https://github.com/AiurArtanis"><img src="https://github.com/AiurArtanis.png?size=100" width="80" height="80" alt="AiurArtanis" title="AiurArtanis" /></a>
-  <a href="https://github.com/1arley"><img src="https://github.com/1arley.png?size=100" width="80" height="80" alt="1arley" title="1arley" /></a>
-  <a href="https://github.com/potatoiscompiled"><img src="https://github.com/potatoiscompiled.png?size=100" width="80" height="80" alt="potatoiscompiled" title="potatoiscompiled" /></a>
-  <a href="https://github.com/GustavoAlmeidaDoNascimento"><img src="https://github.com/GustavoAlmeidaDoNascimento.png?size=100" width="80" height="80" alt="GustavoAlmeidaDoNascimento" title="GustavoAlmeidaDoNascimento" /></a>
-  <a href="https://github.com/chintanparmar011"><img src="https://github.com/chintanparmar011.png?size=100" width="80" height="80" alt="chintanparmar011" title="chintanparmar011" /></a>
-  <a href="https://github.com/jo20132012"><img src="https://github.com/jo20132012.png?size=100" width="80" height="80" alt="jo20132012" title="jo20132012" /></a>
-  <a href="https://github.com/AshSgDe29071999"><img src="https://github.com/AshSgDe29071999.png?size=100" width="80" height="80" alt="AshSgDe29071999" title="AshSgDe29071999" /></a>
-  <a href="https://github.com/sthevan027"><img src="https://github.com/sthevan027.png?size=100" width="80" height="80" alt="sthevan027" title="sthevan027" /></a>
-  <a href="https://github.com/rlevidev"><img src="https://github.com/rlevidev.png?size=100" width="80" height="80" alt="rlevidev" title="rlevidev" /></a>
-  <a href="https://github.com/mapsiva"><img src="https://github.com/mapsiva.png?size=100" width="80" height="80" alt="mapsiva" title="mapsiva" /></a>
-  <a href="https://github.com/moisesz10"><img src="https://github.com/moisesz10.png?size=100" width="80" height="80" alt="moisesz10" title="moisesz10" /></a>
-  <a href="https://github.com/verdejodev"><img src="https://github.com/verdejodev.png?size=100" width="80" height="80" alt="verdejodev" title="verdejodev" /></a>
-  <a href="https://github.com/SrAmaral"><img src="https://github.com/SrAmaral.png?size=100" width="80" height="80" alt="SrAmaral" title="SrAmaral" /></a>
-  <a href="https://github.com/diegoliveiraa"><img src="https://github.com/diegoliveiraa.png?size=100" width="80" height="80" alt="diegoliveiraa" title="diegoliveiraa" /></a>
-  <a href="https://github.com/VicktorMS"><img src="https://github.com/VicktorMS.png?size=100" width="80" height="80" alt="VicktorMS" title="VicktorMS" /></a>
-  <a href="https://github.com/rad4manthys"><img src="https://github.com/rad4manthys.png?size=100" width="80" height="80" alt="rad4manthys" title="rad4manthys" /></a>
-  <a href="https://github.com/valencestoredigital-design"><img src="https://github.com/valencestoredigital-design.png?size=100" width="80" height="80" alt="valencestoredigital-design" title="valencestoredigital-design" /></a>
-  <a href="https://github.com/lucianoschirmer"><img src="https://github.com/lucianoschirmer.png?size=100" width="80" height="80" alt="lucianoschirmer" title="lucianoschirmer" /></a>
-  <a href="https://github.com/lb1192176991-lab"><img src="https://github.com/lb1192176991-lab.png?size=100" width="80" height="80" alt="lb1192176991-lab" title="lb1192176991-lab" /></a>
-  <a href="https://github.com/hgshreyas"><img src="https://github.com/hgshreyas.png?size=100" width="80" height="80" alt="hgshreyas" title="hgshreyas" /></a>
-  <a href="https://github.com/fernando-c-lima"><img src="https://github.com/fernando-c-lima.png?size=100" width="80" height="80" alt="fernando-c-lima" title="fernando-c-lima" /></a>
-  <a href="https://github.com/feejunior"><img src="https://github.com/feejunior.png?size=100" width="80" height="80" alt="feejunior" title="feejunior" /></a>
-  <a href="https://github.com/eudehh"><img src="https://github.com/eudehh.png?size=100" width="80" height="80" alt="eudehh" title="eudehh" /></a>
-  <a href="https://github.com/dudukings1"><img src="https://github.com/dudukings1.png?size=100" width="80" height="80" alt="dudukings1" title="dudukings1" /></a>
-  <a href="https://github.com/davidwallaci"><img src="https://github.com/davidwallaci.png?size=100" width="80" height="80" alt="davidwallaci" title="davidwallaci" /></a>
-  <a href="https://github.com/tomatotomata"><img src="https://github.com/tomatotomata.png?size=100" width="80" height="80" alt="tomatotomata" title="tomatotomata" /></a>
-  <a href="https://github.com/ThiagoSales17"><img src="https://github.com/ThiagoSales17.png?size=100" width="80" height="80" alt="ThiagoSales17" title="ThiagoSales17" /></a>
-  <a href="https://github.com/opedrooz"><img src="https://github.com/opedrooz.png?size=100" width="80" height="80" alt="opedrooz" title="opedrooz" /></a>
-  <a href="https://github.com/devmatheusmota"><img src="https://github.com/devmatheusmota.png?size=100" width="80" height="80" alt="devmatheusmota" title="devmatheusmota" /></a>
-  <a href="https://github.com/JohnPss"><img src="https://github.com/JohnPss.png?size=100" width="80" height="80" alt="JohnPss" title="JohnPss" /></a>
-  <a href="https://github.com/GabrielKLopes"><img src="https://github.com/GabrielKLopes.png?size=100" width="80" height="80" alt="GabrielKLopes" title="GabrielKLopes" /></a>
-  <a href="https://github.com/floze-the-genius"><img src="https://github.com/floze-the-genius.png?size=100" width="80" height="80" alt="floze-the-genius" title="floze-the-genius" /></a>
-  <a href="https://github.com/claude"><img src="https://github.com/claude.png?size=100" width="80" height="80" alt="claude" title="claude" /></a>
-  <a href="https://github.com/aryansk"><img src="https://github.com/aryansk.png?size=100" width="80" height="80" alt="aryansk" title="aryansk" /></a>
-  <a href="https://github.com/sousaakira"><img src="https://github.com/sousaakira.png?size=100" width="80" height="80" alt="sousaakira" title="sousaakira" /></a>
-  <!-- contributors:end -->
-</p>
 
 ## License
 
@@ -425,16 +290,17 @@ The source code is distributed under **AGPL-3.0-or-later**. Modifications and co
 works that are distributed, or made available to users over a network, must provide their
 corresponding source under the same license. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
-Official hosted services, such as sync, backup, billing, or cloud features, may be proprietary and
-offered separately. The code license does not grant rights to the **Alethe** name, logo, application
-icon, or official branding. Modified builds must be independently branded, and commercial use of
-the Alethe brand requires prior written permission from Kauã Miguel. See
-[`TRADEMARK.md`](TRADEMARK.md).
+## Credits
+
+Athena is an independent fork of [Alethe](https://github.com/Kc1t/alethe-agents), created by
+[Kauã Miguel](https://github.com/Kc1t). It keeps Alethe's copyright and license notices. The
+Alethe name, logo, application icon, and branding belong to their author and are not used here;
+Athena is not affiliated with or endorsed by Alethe. See [`TRADEMARK.md`](TRADEMARK.md).
 
 ## Community
 
 - Security reports: [`SECURITY.md`](SECURITY.md)
 - Privacy and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md)
-- Maintainer: [Kc1t](https://github.com/Kc1t)
-- Project: <https://github.com/Kc1t/alethe-agents>
-- Bugs and feature requests: <https://github.com/Kc1t/alethe-agents/issues>
+- Maintainer: [liberty-gardenal](https://github.com/liberty-gardenal)
+- Project: <https://github.com/liberty-gardenal/athena>
+- Bugs and feature requests: <https://github.com/liberty-gardenal/athena/issues>

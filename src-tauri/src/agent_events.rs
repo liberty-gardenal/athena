@@ -26,7 +26,7 @@ fn check_token(request: &tiny_http::Request) -> bool {
     request
         .headers()
         .iter()
-        .any(|h| h.field.equiv("X-Alethe-Token") && h.value.as_str() == expected)
+        .any(|h| h.field.equiv("X-Athena-Token") && h.value.as_str() == expected)
 }
 
 fn listener_addr(port: u16) -> String {
@@ -105,7 +105,7 @@ fn claude_hooks_settings(
             "type": "http",
             "url": url,
             "timeout": 5,
-            "headers": { "X-Alethe-Token": token, "X-Alethe-Planner": planner_id }
+            "headers": { "X-Athena-Token": token, "X-Athena-Planner": planner_id }
         } ] }
     ]);
 
@@ -127,8 +127,8 @@ fn claude_hooks_settings(
                         "-s", "-m", "4", "--noproxy", "*", "-o", sink,
                         "-H", "Content-Type:application/json",
                         "-H", "Expect:",
-                        "-H", format!("X-Alethe-Token:{token}"),
-                        "-H", format!("X-Alethe-Planner:{planner_id}"),
+                        "-H", format!("X-Athena-Token:{token}"),
+                        "-H", format!("X-Athena-Planner:{planner_id}"),
                         "--data-binary", "@-",
                         url
                     ],
@@ -185,7 +185,7 @@ pub fn agent_hooks_settings_path(
         .collect();
     let variant = if orchestrator { "full" } else { "session" };
     let path = hook_settings_dir()?.join(format!(
-        "alethe-agent-hooks-{port}-{variant}-{safe_planner}.json"
+        "athena-agent-hooks-{port}-{variant}-{safe_planner}.json"
     ));
     let mut settings = claude_hooks_settings(&endpoint, init_token(), &planner_id, orchestrator);
     // Capture rides in the same file, so one writer owns it and the scope is this terminal.
@@ -218,8 +218,8 @@ fn hook_settings_dir() -> Result<PathBuf, String> {
         let dir = std::env::var_os("XDG_RUNTIME_DIR")
             .map(PathBuf::from)
             .filter(|dir| dir.is_absolute())
-            .map(|dir| dir.join("alethe"))
-            .or_else(|| dirs_next::cache_dir().map(|dir| dir.join("alethe").join("runtime")))
+            .map(|dir| dir.join("athena"))
+            .or_else(|| dirs_next::cache_dir().map(|dir| dir.join("athena").join("runtime")))
             .ok_or_else(|| "no private folder for the agent hook settings".to_string())?;
         ensure_private_dir(&dir)?;
         Ok(dir)
@@ -247,7 +247,7 @@ fn write_private_file(path: &Path, body: &[u8]) -> Result<(), String> {
     let parent = path
         .parent()
         .ok_or_else(|| format!("{} has no folder", path.display()))?;
-    let temporary = parent.join(format!(".alethe-agent-hooks-{}.tmp", nanoid::nanoid!(12)));
+    let temporary = parent.join(format!(".athena-agent-hooks-{}.tmp", nanoid::nanoid!(12)));
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -274,7 +274,7 @@ mod private_file_tests {
     use std::os::unix::fs::PermissionsExt;
 
     fn scratch(label: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("alethe-hooks-{label}-{}", nanoid::nanoid!(8)))
+        std::env::temp_dir().join(format!("athena-hooks-{label}-{}", nanoid::nanoid!(8)))
     }
 
     // The hook settings carry the listener token: only their owner may read them (#116).
@@ -307,8 +307,8 @@ mod private_file_tests {
     }
 }
 
-const CODEX_HOOKS_MARK_START: &str = "# alethe-managed-hooks-start";
-const CODEX_HOOKS_MARK_END: &str = "# alethe-managed-hooks-end";
+const CODEX_HOOKS_MARK_START: &str = "# athena-managed-hooks-start";
+const CODEX_HOOKS_MARK_END: &str = "# athena-managed-hooks-end";
 
 // The listener port moves between runs, so it must not reach the filename: Codex would read a
 // changed command and ask to trust the hooks again. The exe path keeps dev and prod apart.
@@ -318,7 +318,7 @@ fn install_tag() -> &'static str {
         use sha2::{Digest, Sha256};
         let exe = std::env::current_exe()
             .map(|p| p.to_string_lossy().to_lowercase())
-            .unwrap_or_else(|_| "alethe".to_string());
+            .unwrap_or_else(|_| "athena".to_string());
         let digest = Sha256::digest(exe.as_bytes());
         digest.iter().take(4).map(|b| format!("{b:02x}")).collect()
     })
@@ -336,51 +336,51 @@ fn toml_string(value: &str) -> String {
 /// like Claude Code's, so a PowerShell forwarder is piped Codex's hook JSON on stdin. One script
 /// per install, never per terminal or per port: Codex asks to trust .codex/config.toml again
 /// whenever it changes, so the endpoint lives inside the script and the terminal identifies itself
-/// through ALETHE_PLANNER at run time.
+/// through ATHENA_PLANNER at run time.
 fn write_codex_hook_forwarder(port: u16) -> Result<PathBuf, String> {
     let endpoint = listener_endpoint(port);
     let token = init_token();
     let script = format!(
         "$body = [Console]::In.ReadToEnd()\r\n\
-         $planner = $env:ALETHE_PLANNER\r\n\
+         $planner = $env:ATHENA_PLANNER\r\n\
          try {{\r\n\
-         \x20\x20Invoke-RestMethod -Uri '{endpoint}/hook' -Method Post -Body $body -ContentType 'application/json' -Headers @{{ 'X-Alethe-Token' = '{token}'; 'X-Alethe-Planner' = $planner; 'X-Alethe-Agent' = 'codex' }} | Out-Null\r\n\
+         \x20\x20Invoke-RestMethod -Uri '{endpoint}/hook' -Method Post -Body $body -ContentType 'application/json' -Headers @{{ 'X-Athena-Token' = '{token}'; 'X-Athena-Planner' = $planner; 'X-Athena-Agent' = 'codex' }} | Out-Null\r\n\
          }} catch {{}}\r\n",
         endpoint = endpoint,
         token = ps_escape(token),
     );
     let path =
-        std::env::temp_dir().join(format!("alethe-codex-hook-forward-{}.ps1", install_tag()));
+        std::env::temp_dir().join(format!("athena-codex-hook-forward-{}.ps1", install_tag()));
     std::fs::write(&path, script).map_err(|e| format!("write_failed:{e}"))?;
     Ok(path)
 }
 
-const CODEX_MCP_MARK_START: &str = "# alethe-managed-mcp-start";
-const CODEX_MCP_MARK_END: &str = "# alethe-managed-mcp-end";
+const CODEX_MCP_MARK_START: &str = "# athena-managed-mcp-start";
+const CODEX_MCP_MARK_END: &str = "# athena-managed-mcp-end";
 
 /// Codex's MCP client only declares servers via `command`/`args` (stdio), unlike Claude Code's
-/// remote `http` support — this script bridges stdin/stdout JSON-RPC to Alethe's `/mcp` endpoint.
+/// remote `http` support — this script bridges stdin/stdout JSON-RPC to Athena's `/mcp` endpoint.
 fn write_codex_mcp_bridge(port: u16) -> Result<PathBuf, String> {
     let endpoint = listener_endpoint(port);
     let token = init_token();
     let script = format!(
-        "$planner = $env:ALETHE_PLANNER\r\n\
+        "$planner = $env:ATHENA_PLANNER\r\n\
          while ($line = [Console]::In.ReadLine()) {{\r\n\
          \x20\x20if ([string]::IsNullOrWhiteSpace($line)) {{ continue }}\r\n\
          \x20\x20try {{\r\n\
-         \x20\x20\x20\x20$resp = Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri '{endpoint}/mcp' -Method Post -Body $line -ContentType 'application/json' -Headers @{{ 'X-Alethe-Token' = '{token}'; 'X-Alethe-Planner' = $planner }}\r\n\
+         \x20\x20\x20\x20$resp = Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri '{endpoint}/mcp' -Method Post -Body $line -ContentType 'application/json' -Headers @{{ 'X-Athena-Token' = '{token}'; 'X-Athena-Planner' = $planner }}\r\n\
          \x20\x20\x20\x20if ($resp.Content) {{\r\n\
          \x20\x20\x20\x20\x20\x20[Console]::Out.WriteLine($resp.Content)\r\n\
          \x20\x20\x20\x20\x20\x20[Console]::Out.Flush()\r\n\
          \x20\x20\x20\x20}}\r\n\
          \x20\x20}} catch {{\r\n\
-         \x20\x20\x20\x20[Console]::Error.WriteLine('[alethe-mcp] request failed: ' + $_.Exception.Message)\r\n\
+         \x20\x20\x20\x20[Console]::Error.WriteLine('[athena-mcp] request failed: ' + $_.Exception.Message)\r\n\
          \x20\x20}}\r\n\
          }}\r\n",
         endpoint = endpoint,
         token = ps_escape(token),
     );
-    let path = std::env::temp_dir().join(format!("alethe-codex-mcp-bridge-{}.ps1", install_tag()));
+    let path = std::env::temp_dir().join(format!("athena-codex-mcp-bridge-{}.ps1", install_tag()));
     std::fs::write(&path, script).map_err(|e| format!("write_failed:{e}"))?;
     Ok(path)
 }
@@ -424,15 +424,15 @@ fn codex_mcp_config_write_inner(repo: String, _planner_id: String) -> Result<(),
 
     let script_toml = toml_string(&script_path.to_string_lossy());
     body.push_str(&format!(
-        "\n{CODEX_MCP_MARK_START}\n[mcp_servers.alethe]\ncommand = \"powershell.exe\"\nargs = [\"-NoProfile\", \"-ExecutionPolicy\", \"Bypass\", \"-File\", {script_toml}]\n{CODEX_MCP_MARK_END}\n",
+        "\n{CODEX_MCP_MARK_START}\n[mcp_servers.athena]\ncommand = \"powershell.exe\"\nargs = [\"-NoProfile\", \"-ExecutionPolicy\", \"Bypass\", \"-File\", {script_toml}]\n{CODEX_MCP_MARK_END}\n",
     ));
 
     std::fs::write(&path, body).map_err(|e| format!("write_failed:{e}"))
 }
 
-/// Writes (idempotently, replacing its own prior block) the `[mcp_servers.alethe]` section that
+/// Writes (idempotently, replacing its own prior block) the `[mcp_servers.athena]` section that
 /// registers this Codex terminal as an orchestrator planner — so a Codex-driven session can call
-/// `alethe_delegate` too, same as a Claude terminal already can.
+/// `athena_delegate` too, same as a Claude terminal already can.
 #[tauri::command]
 pub async fn codex_mcp_config_write(
     app: tauri::AppHandle,
@@ -509,7 +509,7 @@ fn codex_hooks_config_write_inner(repo: String, _planner_id: String) -> Result<(
 }
 
 /// Writes (idempotently, replacing its own prior block) the `[hooks]` section that reports this
-/// Codex terminal's own subagents back to Alethe, tagged with `planner_id` so the orchestrator
+/// Codex terminal's own subagents back to Athena, tagged with `planner_id` so the orchestrator
 /// canvas can hang them off the terminal that spawned them.
 #[tauri::command]
 pub async fn codex_hooks_config_write(repo: String, planner_id: String) -> Result<(), String> {
@@ -568,13 +568,13 @@ pub fn start_listener(app: AppHandle) {
 
             // processo real (claude/codex/opencode) via
             // `curl -X POST /spawn -d '{"agent":"codex","task":"...","mode":"exec"}'`.
-            // O Alethe emite `agent-spawn`; o front sobe um PTY worker. Campos:
+            // O Athena emite `agent-spawn`; o front sobe um PTY worker. Campos:
 
             if url.starts_with("/mcp") {
                 let planner = request
                     .headers()
                     .iter()
-                    .find(|h| h.field.equiv("X-Alethe-Planner"))
+                    .find(|h| h.field.equiv("X-Athena-Planner"))
                     .map(|h| h.value.as_str().to_string());
                 let app = app.clone();
                 std::thread::spawn(move || {
@@ -664,7 +664,7 @@ pub fn start_listener(app: AppHandle) {
                 let payload = serde_json::json!({ "agent": "codex", "task": task });
                 let _ = app.emit("agent-spawn", &payload);
                 let _ = request.respond(tiny_http::Response::from_string(
-                    "queued no terminal codex do Alethe",
+                    "queued no terminal codex do Athena",
                 ));
                 continue;
             }
@@ -705,7 +705,7 @@ pub fn start_listener(app: AppHandle) {
                     if let Some(planner) = request
                         .headers()
                         .iter()
-                        .find(|h| h.field.equiv("X-Alethe-Planner"))
+                        .find(|h| h.field.equiv("X-Athena-Planner"))
                         .map(|h| h.value.as_str().to_string())
                     {
                         if let Some(object) = payload.as_object_mut() {
@@ -721,7 +721,7 @@ pub fn start_listener(app: AppHandle) {
                     let source_agent = request
                         .headers()
                         .iter()
-                        .find(|h| h.field.equiv("X-Alethe-Agent"))
+                        .find(|h| h.field.equiv("X-Athena-Agent"))
                         .map(|h| h.value.as_str().to_string())
                         .unwrap_or_else(|| "claude".to_string());
                     if let Some(object) = payload.as_object_mut() {
@@ -763,8 +763,8 @@ mod tests {
             .collect();
 
         assert_eq!(handler["type"], "command");
-        assert!(args.contains(&"X-Alethe-Token:tok_en-1"));
-        assert!(args.contains(&"X-Alethe-Planner:pty-1"));
+        assert!(args.contains(&"X-Athena-Token:tok_en-1"));
+        assert!(args.contains(&"X-Athena-Planner:pty-1"));
         assert!(args.contains(&"@-"));
         assert_eq!(args.last(), Some(&"http://127.0.0.1:9123/hook"));
     }
@@ -796,7 +796,7 @@ mod tests {
 
     #[test]
     fn toml_string_escapes_windows_paths() {
-        let path = r#"C:\Users\kauam\AppData\Local\Temp\alethe-\"bridge\".ps1"#;
+        let path = r#"C:\Users\kauam\AppData\Local\Temp\athena-\"bridge\".ps1"#;
         let document = format!("path = {}", toml_string(path))
             .parse::<toml_edit::DocumentMut>()
             .expect("generated path should be valid TOML");

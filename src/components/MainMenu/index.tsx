@@ -198,7 +198,7 @@ export function MainMenu() {
           void action(async () => {
             const target = await saveFile({
               title: t('menu.exportLogsTitle'),
-              defaultPath: `alethe-logs-${new Date().toISOString().slice(0, 10)}.zip`,
+              defaultPath: `athena-logs-${new Date().toISOString().slice(0, 10)}.zip`,
               filters: [{ name: t('menu.logsFilter'), extensions: ['zip'] }],
             })
             if (target) await exportLogs(target)
@@ -215,7 +215,7 @@ export function MainMenu() {
           void action(async () => {
             const target = await saveFile({
               title: t('menu.exportBackupTitle'),
-              defaultPath: `alethe-backup-${new Date().toISOString().slice(0, 10)}.alethe.zip`,
+              defaultPath: `athena-backup-${new Date().toISOString().slice(0, 10)}.athena.zip`,
               filters: [{ name: t('menu.backupFilter'), extensions: ['zip'] }],
             })
             if (target) announceBackup(await exportProfileState(target))

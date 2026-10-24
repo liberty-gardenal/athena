@@ -26,9 +26,9 @@ import { CURRENT_VERSION, formatReleaseDate } from '../../../lib/changelogData'
 import { saveFile } from '../../../lib/dialog'
 import { getLocale, intlLocale, useT } from '../../../lib/i18n'
 import {
-  type AletheRelease,
   ALL_RELEASES_URL,
-  fetchAletheReleases,
+  type AthenaRelease,
+  fetchAthenaReleases,
   olderReleases,
   releasePageUrl,
 } from '../../../lib/releases'
@@ -40,7 +40,7 @@ import styles from '../PreferencesModal.module.css'
 import about from './AboutPage.module.css'
 import { SettingsSection } from './primitives'
 
-const REPO_URL = 'https://github.com/Kc1t/alethe-agents'
+const REPO_URL = 'https://github.com/liberty-gardenal/athena'
 
 const CREATOR_LINKS: { label: string; url: string; Icon: LucideIcon }[] = [
   { label: 'GitHub', url: 'https://github.com/Kc1t', Icon: Github },
@@ -107,9 +107,9 @@ function VersionSection({ version }: { version: string }) {
           <div className={about.identity}>
             <span className={about.appMark} aria-hidden="true" />
             <div className={styles.versionCardCopy}>
-              <strong>Alethe</strong>
+              <strong>Athena</strong>
               <span>
-                {tauriVersion ? `com.kc1t.alethe · Tauri ${tauriVersion}` : 'com.kc1t.alethe'}
+                {tauriVersion ? `com.libertygardenal.athena · Tauri ${tauriVersion}` : 'com.libertygardenal.athena'}
               </span>
             </div>
           </div>
@@ -258,7 +258,7 @@ type ReleaseList =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'error'; error: string }
-  | { status: 'ready'; releases: AletheRelease[] }
+  | { status: 'ready'; releases: AthenaRelease[] }
 
 function OlderVersionsSection({ version }: { version: string }) {
   const t = useT()
@@ -272,7 +272,7 @@ function OlderVersionsSection({ version }: { version: string }) {
   const load = async () => {
     setList({ status: 'loading' })
     try {
-      setList({ status: 'ready', releases: olderReleases(await fetchAletheReleases(), current) })
+      setList({ status: 'ready', releases: olderReleases(await fetchAthenaReleases(), current) })
     } catch (err) {
       setList({ status: 'error', error: err instanceof Error ? err.message : String(err) })
     }
@@ -282,7 +282,7 @@ function OlderVersionsSection({ version }: { version: string }) {
     setError('')
     const target = await saveFile({
       title: t('menu.exportBackupTitle'),
-      defaultPath: `alethe-backup-${new Date().toISOString().slice(0, 10)}.alethe.zip`,
+      defaultPath: `athena-backup-${new Date().toISOString().slice(0, 10)}.athena.zip`,
       filters: [{ name: t('menu.backupFilter'), extensions: ['zip'] }],
     })
     if (!target) return
@@ -502,7 +502,7 @@ function InfoSection() {
     },
     {
       label: t('prefs.aboutSource'),
-      action: 'github.com/Kc1t/alethe-agents',
+      action: 'github.com/liberty-gardenal/athena',
       Icon: ExternalLink,
       run: () => openInBrowser(REPO_URL),
     },

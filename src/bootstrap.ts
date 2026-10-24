@@ -1,7 +1,7 @@
 import { applyBootAppearance } from './lib/bootAppearance'
 
 if (import.meta.env.DEV) {
-  document.title = '(DEV) Alethe'
+  document.title = '(DEV) Athena'
 }
 
 // Mark the platform as soon as the bundled entry starts evaluating, before

@@ -95,7 +95,7 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
   const active = activeOffer
     ? null
     : (groups.find((group) => group.name === selected) ?? groups[0] ?? null)
-  const activeBundled = active?.fromAlethe
+  const activeBundled = active?.fromAthena
     ? (catalog.find((skill) => skill.name === active.name) ?? null)
     : null
 
@@ -201,7 +201,7 @@ export function SkillsBrowser({ dark }: { dark: boolean }) {
       <aside className={styles.list}>
         {offers.length > 0 ? (
           <>
-            <div className={styles.listTitle}>{t('skills.fromAlethe')}</div>
+            <div className={styles.listTitle}>{t('skills.fromAthena')}</div>
             {offers.map((skill) => (
               <button
                 key={skill.name}
@@ -349,7 +349,7 @@ function BundledSkillView({
       <header className={styles.detailHead}>
         <div className={styles.detailTitleRow}>
           <span className={styles.detailName}>{skill.name}</span>
-          <span className={styles.badge}>{t('skills.badgeAlethe')}</span>
+          <span className={styles.badge}>{t('skills.badgeAthena')}</span>
           <InstallButton skill={skill} busy={busy} onInstall={onInstall} />
         </div>
         {skill.description ? <p className={styles.description}>{skill.description}</p> : null}
@@ -411,8 +411,8 @@ function SkillDetailView({
       <header className={styles.detailHead}>
         <div className={styles.detailTitleRow}>
           <span className={styles.detailName}>{group.name}</span>
-          {group.fromAlethe ? (
-            <span className={styles.badge}>{t('skills.badgeAlethe')}</span>
+          {group.fromAthena ? (
+            <span className={styles.badge}>{t('skills.badgeAthena')}</span>
           ) : null}
           {bundledSkill ? (
             <InstallButton

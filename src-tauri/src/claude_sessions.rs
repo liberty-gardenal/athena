@@ -249,6 +249,26 @@ fn claude_session_exists_inner(cwd: &str, session_id: &str) -> Result<bool, Stri
         .any(|entry| entry.path().join(&file_name).is_file()))
 }
 
+/// The transcript file for `session_id`, looked up under `cwd`'s project folder first and then
+/// under every project, since a session moved between folders keeps its original directory.
+pub(crate) fn find_session_file(cwd: &str, session_id: &str) -> Option<PathBuf> {
+    if !is_session_file_stem(session_id) {
+        return None;
+    }
+    let file_name = format!("{session_id}.jsonl");
+    if let Ok(dirs) = project_dirs_for_cwd(cwd) {
+        if let Some(found) = dirs.iter().map(|dir| dir.join(&file_name)).find(|p| p.is_file()) {
+            return Some(found);
+        }
+    }
+    let root = claude_projects_dir()?;
+    fs::read_dir(root)
+        .ok()?
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path().join(&file_name))
+        .find(|path| path.is_file())
+}
+
 #[tauri::command]
 pub async fn claude_session_exists(cwd: String, session_id: String) -> Result<bool, String> {
     tokio::task::spawn_blocking(move || claude_session_exists_inner(&cwd, &session_id))
@@ -738,8 +758,8 @@ mod encode_cwd_tests {
     #[test]
     fn folds_spaces_underscores_and_punctuation() {
         assert_eq!(
-            encode_cwd_for_claude(r"D:\kauam\Documents\Github\Projects\Alethe Game"),
-            "D--kauam-Documents-Github-Projects-Alethe-Game"
+            encode_cwd_for_claude(r"D:\kauam\Documents\Github\Projects\Athena Game"),
+            "D--kauam-Documents-Github-Projects-Athena-Game"
         );
         assert_eq!(
             encode_cwd_for_claude(r"D:\kauam\Documents\Github\Verzel\app_cartao_avenida"),
@@ -763,7 +783,7 @@ mod encode_cwd_tests {
     #[test]
     fn finds_the_hashed_directory_of_an_overlong_path() {
         let root = std::env::temp_dir().join(format!(
-            "alethe-claude-dirs-{}-{:?}",
+            "athena-claude-dirs-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));
@@ -782,8 +802,8 @@ mod encode_cwd_tests {
     #[test]
     fn folds_the_dot_of_a_worktree_path() {
         assert_eq!(
-            encode_cwd_for_claude("/home/user/repo/.alethe/worktrees/cl-a1b2c3"),
-            "-home-user-repo--alethe-worktrees-cl-a1b2c3"
+            encode_cwd_for_claude("/home/user/repo/.athena/worktrees/cl-a1b2c3"),
+            "-home-user-repo--athena-worktrees-cl-a1b2c3"
         );
     }
 

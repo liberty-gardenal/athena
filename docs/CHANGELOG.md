@@ -10,7 +10,27 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Changed
+- **Alethe is now Athena.** This project is an independent fork of
+  [Alethe](https://github.com/Kc1t/alethe-agents) by Kauã Miguel, renamed with its own owl logo,
+  app icons, home artwork and installer art. It installs as a separate app
+  (`com.libertygardenal.athena`) with its own data folder, keychain entries and `athena` terminal
+  command, so it never reads or overwrites an Alethe install. Update checks point at Athena's own
+  releases. Plugins from the Alethe catalog keep working. Entries below this release describe
+  Alethe's history.
+
 ### Added
+- **Claude chat view.** Claude tabs now open as a chat, like the Claude Code extension for VS Code
+  and Antigravity, instead of a raw terminal. Replies render as Markdown with copyable code blocks,
+  each tool call is a compact card with its command, diff or output, and permission prompts,
+  questions and plan approvals appear as buttons above the input. The input supports pasted or
+  attached images, a `/` command menu, a model picker fed by your account, a permission mode picker
+  (Ask before edits, Edit automatically, Plan mode, Auto mode, Bypass permissions; Shift+Tab cycles
+  them), a Stop button (Esc) and a context meter. The chat resumes the tab's Claude session with its
+  history, and a header button switches any tab between chat and terminal on the same conversation.
+  Turn it off in Preferences → Terminal to keep Claude tabs in the terminal. When no Claude Code CLI
+  is installed, the chat uses the one bundled with the Claude Code extension in VS Code, Antigravity
+  or Cursor.
 - **Leftover processes in Memory analytics.** Dev servers and runtimes still running after the
   terminal that started them closed (Node, Python, shells, agent CLIs) are listed with how long they
   have been running, when they started, their folder, and their memory, each with an End button and

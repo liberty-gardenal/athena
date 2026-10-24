@@ -1,4 +1,4 @@
-# Alethe — working guide (AI)
+# Athena — working guide (AI)
 
 > Identical in content to [`AGENTS.md`](AGENTS.md) in this directory. Keep both in sync.
 > Contributing from outside? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, project
@@ -6,12 +6,17 @@
 
 ## 1. What it is
 
-**Alethe** is a **Windows-first** desktop app that organizes, operates, and resumes multiple coding
+> Athena is an independent fork of [Alethe](https://github.com/Kc1t/alethe-agents) by Kauã Miguel.
+> Keep `LICENSE`, `NOTICE` and `TRADEMARK.md` intact, and never use the Alethe name or art as
+> Athena's branding. Identifiers kept for plugin compatibility: the catalog URL in
+> `src-tauri/src/plugin_catalog.rs` and the `alethe.jev` plugin id.
+
+**Athena** is a **Windows-first** desktop app that organizes, operates, and resumes multiple coding
 agents (Claude Code, Codex, OpenCode) and shells in parallel, inside a persistent workspace with
 real terminals (PTYs), layouts, themes, history, and RAM control.
 
 > Tagline: **Reveal the state of every agent, shell, and project.**
-> Status: functional MVP in polish. Identifier: `com.kc1t.alethe`.
+> Status: functional MVP in polish. Identifier: `com.libertygardenal.athena`.
 
 ## 2. Commands (from `package.json`)
 
@@ -34,7 +39,7 @@ The folder depends on the Build Tools version: `2022\BuildTools` for Visual Stud
 `C:\Program Files (x86)\Microsoft Visual Studio\Installer`) prints the installed one.
 
 When returning the path of a generated installer, always report the **full absolute path on the PC**
-(for example, `D:\project\src-tauri\target\release\bundle\nsis\Alethe_setup.exe`), never just the
+(for example, `D:\project\src-tauri\target\release\bundle\nsis\Athena_setup.exe`), never just the
 path relative to the repository.
 
 
@@ -89,7 +94,7 @@ streaming through the Tauri events `pty://data/{id}` and `pty://exit/{id}`.
 - OAuth tokens (Spotify, Claude) are stored in **plaintext** in app data; do not log or expose them.
 - The Windows build requires `vcvars64`. The Rust toolchain on `C:` can be corrupted by Windows
   Defender — prefer building from `D:`.
-- Local data: `%APPDATA%/Alethe/` (profiles, `projects.json`, scrollback `*.bin`, `spawn.log`).
+- Local data: `%APPDATA%/Athena/` (profiles, `projects.json`, scrollback `*.bin`, `spawn.log`).
 
 ## 7. Going deeper
 

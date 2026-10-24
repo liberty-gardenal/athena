@@ -10,6 +10,7 @@ mod backup;
 mod browser_pane;
 mod browser_session;
 mod cdp;
+mod claude_chat;
 mod claude_sessions;
 mod claude_usage;
 mod cli_launch;
@@ -180,7 +181,7 @@ pub fn run() {
                     None => "another process".to_string(),
                 };
                 eprintln!(
-                    "[single-instance] Alethe is already running ({owner}); focusing its window."
+                    "[single-instance] Athena is already running ({owner}); focusing its window."
                 );
             }
             ProbeOutcome::StaleOwner { pid } => {
@@ -191,7 +192,7 @@ pub fn run() {
                 eprintln!(
                     "[single-instance] {owner} holds the D-Bus name but did not answer within \
                      1s, so no window will open. End the stuck instance \
-                     (`busctl --user list | grep alethe`) and try again."
+                     (`busctl --user list | grep athena`) and try again."
                 );
                 std::process::exit(1);
             }
@@ -222,6 +223,7 @@ pub fn run() {
         .manage(planning::PlanningWatchers::default())
         .manage(cli_launch::PendingOpen::default())
         .manage(orchestrator::OrchestratorState::default())
+        .manage(claude_chat::ClaudeChatSessions::default())
         .manage(router9::Router9Process::default())
         .manage(ai_memory::AiMemoryProcess::default())
         .manage(speech::SpeechState::default())
@@ -230,7 +232,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .register_uri_scheme_protocol("alethe-plugin", |ctx, request| {
+        .register_uri_scheme_protocol("athena-plugin", |ctx, request| {
             plugin_assets::serve(ctx.app_handle(), &request)
         });
 
@@ -245,7 +247,7 @@ pub fn run() {
         .setup(move |app| {
             #[cfg(debug_assertions)]
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_title("(DEV) Alethe");
+                let _ = window.set_title("(DEV) Athena");
             }
 
             #[cfg(target_os = "linux")]
@@ -278,7 +280,7 @@ pub fn run() {
             // Keep the terminal launcher available after installation.
             #[cfg(not(debug_assertions))]
             let _ = cli_shim::cli_shim_install();
-            // `alethe <path>` com o app fechado: guarda o alvo agora, o
+            // `athena <path>` com o app fechado: guarda o alvo agora, o
 
             cli_launch::capture_cold_start(app.handle());
             event_bus::set_app_handle(app.handle().clone());
@@ -296,7 +298,7 @@ pub fn run() {
             pty::cleanup_orphan_scrollback(app.handle());
             agent_events::start_listener(app.handle().clone());
 
-            // reporta working/idle real de volta pro Alethe (ver opencode_bridge.rs).
+            // reporta working/idle real de volta pro Athena (ver opencode_bridge.rs).
             opencode_bridge::ensure_installed();
             session_watcher::start_watcher(app.handle().clone());
 
@@ -319,6 +321,11 @@ pub fn run() {
             agent_events::agent_hooks_token,
             agent_events::set_agent_canvas_mirror,
             agent_events::agent_canvas_mirror,
+            claude_chat::claude_chat_start,
+            claude_chat::claude_chat_send,
+            claude_chat::claude_chat_stop,
+            claude_chat::claude_chat_running,
+            claude_chat::claude_chat_history,
             orchestrator::orchestrator_mcp_config_path,
             orchestrator::orchestrator_jobs,
             orchestrator::orchestrator_set_concurrency,
@@ -646,12 +653,15 @@ pub fn run() {
             ping,
         ])
         .build(context)
-        .expect("error while building alethe")
+        .expect("error while building athena")
         .run(move |_app_handle, event| {
             // emitir `Exit`; esperar esse evento deixa shells/agentes vivos
 
             if let tauri::RunEvent::ExitRequested { .. } = event {
                 pty::kill_all_sessions_background(&sessions_for_exit);
+                _app_handle
+                    .state::<claude_chat::ClaudeChatSessions>()
+                    .kill_all();
                 browser_session::kill_running_session(
                     &_app_handle.state::<browser_session::BrowserSessionState>(),
                 );
@@ -676,6 +686,7 @@ fn quit_app(app: tauri::AppHandle, sessions: tauri::State<'_, PtySessions>) {
     // best-effort explicit teardown runs in the background so a slow process tree cannot block exit.
     let started = std::time::Instant::now();
     let sessions = pty::kill_all_sessions_background(sessions.inner());
+    app.state::<claude_chat::ClaudeChatSessions>().kill_all();
     let _ = logging::record_app_event(
         "app.quit".to_string(),
         format!(

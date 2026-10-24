@@ -14,12 +14,12 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 use crate::paths::{activity_stats_file_path, app_data_dir};
 use crate::profiles::profile_data_dir_for_id;
 
-const MANIFEST_NAME: &str = "alethe-backup.json";
+const MANIFEST_NAME: &str = "athena-backup.json";
 const MANIFEST_FORMAT: u32 = 1;
 const IMAGE_FIELDS: &[&str] = &["iconUrl", "profileImageUrl"];
 const MAX_EMBEDDED_IMAGE_BYTES: usize = 4 * 1024 * 1024;
 const IMAGE_TIMEOUT: Duration = Duration::from_secs(15);
-const IMAGE_USER_AGENT: &str = "Mozilla/5.0 (compatible; Alethe backup)";
+const IMAGE_USER_AGENT: &str = "Mozilla/5.0 (compatible; Athena backup)";
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -550,7 +550,7 @@ mod tests {
 
     fn scratch(label: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!(
-            "alethe-{label}-{}-{}",
+            "athena-{label}-{}-{}",
             std::process::id(),
             nanoid::nanoid!(8)
         ));
@@ -604,8 +604,8 @@ mod tests {
         assert!(is_device_bound_entry("cloud_sync.json"));
         assert!(is_device_bound_entry("MCP\\Backups\\codex-user-2.toml"));
         assert!(!is_device_bound_entry("projects.json"));
-        assert!(is_manifest_entry("alethe-backup.json"));
-        assert!(!is_manifest_entry("plugins/alethe-backup.json"));
+        assert!(is_manifest_entry("athena-backup.json"));
+        assert!(!is_manifest_entry("plugins/athena-backup.json"));
     }
 
     #[test]

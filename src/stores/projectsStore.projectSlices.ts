@@ -585,7 +585,7 @@ export function createProjectsSlice({
               runAsAdmin: tab.runAsAdmin,
             })
             window.dispatchEvent(
-              new CustomEvent('alethe:terminal-resize-request', { detail: { ptyId: tab.ptyId } }),
+              new CustomEvent('athena:terminal-resize-request', { detail: { ptyId: tab.ptyId } }),
             )
           } catch (restartErr) {
             console.warn(
@@ -703,7 +703,7 @@ export function createProjectsSlice({
                   runAsAdmin: tab.runAsAdmin,
                 })
                 window.dispatchEvent(
-                  new CustomEvent('alethe:terminal-resize-request', {
+                  new CustomEvent('athena:terminal-resize-request', {
                     detail: { ptyId: tab.ptyId },
                   }),
                 )

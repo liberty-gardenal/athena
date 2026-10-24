@@ -154,8 +154,8 @@ pub fn codex_app_server_start(
             "method": "initialize",
             "params": {
                 "clientInfo": {
-                    "name": "alethe-agent-sandbox",
-                    "title": "Alethe Agent Sandbox",
+                    "name": "athena-agent-sandbox",
+                    "title": "Athena Agent Sandbox",
                     "version": env!("CARGO_PKG_VERSION")
                 }
             }

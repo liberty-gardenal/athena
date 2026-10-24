@@ -261,7 +261,7 @@ export function useXtermSession(params: {
     if (!container) return
 
     if (import.meta.env.DEV) {
-      console.debug('[Alethe][xterm] mount', {
+      console.debug('[Athena][xterm] mount', {
         sessionPersistenceKey,
         retryKey,
         ptyId: ptyIdRef.current,
@@ -555,7 +555,7 @@ export function useXtermSession(params: {
       if (disposed || writeRecoveryPending || id !== ptyIdRef.current) return
       writeRecoveryPending = true
       window.dispatchEvent(
-        new CustomEvent('alethe:terminal-restart-request', { detail: { ptyId: id } }),
+        new CustomEvent('athena:terminal-restart-request', { detail: { ptyId: id } }),
       )
       window.setTimeout(() => {
         writeRecoveryPending = false
@@ -784,7 +784,7 @@ export function useXtermSession(params: {
       try {
         fitAddon.fit()
       } catch (error) {
-        if (import.meta.env.DEV) console.error('[Alethe][xterm] fit failed', error)
+        if (import.meta.env.DEV) console.error('[Athena][xterm] fit failed', error)
 
         return
       }
@@ -794,7 +794,7 @@ export function useXtermSession(params: {
       try {
         terminal.refresh(0, Math.max(0, terminal.rows - 1))
       } catch (error) {
-        if (import.meta.env.DEV) console.error('[Alethe][xterm] refresh failed', error)
+        if (import.meta.env.DEV) console.error('[Athena][xterm] refresh failed', error)
       }
       clampHorizontalScroll()
       const force = forceNextResize
@@ -844,9 +844,9 @@ export function useXtermSession(params: {
     }
     const onZoomChanged = remeasureFont
     const onFontChanged = remeasureFont
-    window.addEventListener('alethe:zoom-changed', onZoomChanged)
-    window.addEventListener('alethe:terminal-font-changed', onFontChanged)
-    window.addEventListener('alethe:terminal-resize-request', onResizeRequest)
+    window.addEventListener('athena:zoom-changed', onZoomChanged)
+    window.addEventListener('athena:terminal-font-changed', onFontChanged)
+    window.addEventListener('athena:terminal-resize-request', onResizeRequest)
 
     const initialFitTimer = window.setTimeout(() => {
       scheduleResize()
@@ -1247,7 +1247,7 @@ export function useXtermSession(params: {
         const launchEnv = {
           ...(preparedRuntime.env ?? {}),
           ...router9Env,
-          ALETHE_PLANNER: ptyId,
+          ATHENA_PLANNER: ptyId,
         }
 
         // Prepare optional integrations before spawning.
@@ -1310,7 +1310,7 @@ export function useXtermSession(params: {
           await codexHooksConfigWrite(cwd, ptyId).catch(() => undefined)
           if (disposed) return
 
-          // Registers this Codex terminal as a planner too, so it can call alethe_delegate.
+          // Registers this Codex terminal as a planner too, so it can call athena_delegate.
           await codexMcpConfigWrite(cwd, ptyId, plannerLabelFor(ptyId, command), command).catch(
             () => undefined,
           )
@@ -1496,7 +1496,7 @@ export function useXtermSession(params: {
           removeSession(sessionPersistenceKey)
           emitSessionId?.(undefined)
           terminal.write(
-            '\r\n\x1b[33m[alethe] Codex session is busy — opening a fresh session…\x1b[0m\r\n',
+            '\r\n\x1b[33m[athena] Codex session is busy — opening a fresh session…\x1b[0m\r\n',
           )
           void killPty(response.id).catch(() => {})
           setRetryKey((value) => value + 1)
@@ -1580,7 +1580,7 @@ export function useXtermSession(params: {
             removeSession(sessionPersistenceKey)
             emitSessionId?.(undefined)
             terminal.write(
-              '\r\n\x1b[33m[alethe] sessão anterior indisponível — reabrindo sessão nova…\x1b[0m\r\n',
+              '\r\n\x1b[33m[athena] sessão anterior indisponível — reabrindo sessão nova…\x1b[0m\r\n',
             )
             setRetryKey((v) => v + 1)
             return
@@ -1591,7 +1591,7 @@ export function useXtermSession(params: {
               `[pty-launch] ${command} exited after ${elapsed}ms (code ${payload.code ?? '—'}) — no retry`,
             )
             terminal.write(
-              `\r\n\x1b[31m[alethe] ${command} encerrou imediatamente (code ${payload.code ?? '—'}).\x1b[0m\r\n` +
+              `\r\n\x1b[31m[athena] ${command} encerrou imediatamente (code ${payload.code ?? '—'}).\x1b[0m\r\n` +
                 '\x1b[90mVerifique a instalação do CLI ou configure o caminho nas preferências.\x1b[0m\r\n',
             )
           }
@@ -1728,7 +1728,7 @@ export function useXtermSession(params: {
 
     return () => {
       if (import.meta.env.DEV) {
-        console.debug('[Alethe][xterm] unmount', {
+        console.debug('[Athena][xterm] unmount', {
           sessionPersistenceKey,
           retryKey,
           ptyId: ptyIdRef.current,
@@ -1746,9 +1746,9 @@ export function useXtermSession(params: {
       window.removeEventListener('focus', restoreLastTerminalFocus)
       document.removeEventListener('visibilitychange', restoreLastTerminalFocus)
       container.removeEventListener('contextmenu', onContextMenu)
-      window.removeEventListener('alethe:zoom-changed', onZoomChanged)
-      window.removeEventListener('alethe:terminal-font-changed', onFontChanged)
-      window.removeEventListener('alethe:terminal-resize-request', onResizeRequest)
+      window.removeEventListener('athena:zoom-changed', onZoomChanged)
+      window.removeEventListener('athena:terminal-font-changed', onFontChanged)
+      window.removeEventListener('athena:terminal-resize-request', onResizeRequest)
       ro.disconnect()
       if (resizeTimer !== null) window.clearTimeout(resizeTimer)
       cancelScheduledFlush()

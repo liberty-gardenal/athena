@@ -45,8 +45,8 @@
   font-display: block;
 }
 @font-face {
-  font-family: 'Alethe Terminal Symbols';
-  src: url('../assets/fonts/AletheTerminalSymbols-Regular.woff') format('woff');
+  font-family: 'Athena Terminal Symbols';
+  src: url('../assets/fonts/AthenaTerminalSymbols-Regular.woff') format('woff');
   font-weight: 400;
   font-style: normal;
   font-display: block;
@@ -103,7 +103,7 @@
   --text-tertiary: #8b8b95;
   --text-quaternary: #6b6b75;
 
-  /* accent (off-white em dark — segue Alethe) */
+  /* accent (off-white em dark — segue Athena) */
   --accent: #f3f4f6;
   --accent-strong: #ffffff;
   --accent-on: #101114;
@@ -171,7 +171,7 @@
   --project-gray: #64748b;
   --project-black: #0a0a0a;
 
-  /* foco dotted (Alethe focus mode) */
+  /* foco dotted (Athena focus mode) */
   --focus-ring: #38bdf8;
 
   /* shape-tabs-lane casa com chrome do pane */

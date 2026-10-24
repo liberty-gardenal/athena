@@ -205,11 +205,11 @@ export async function resetLastSession(): Promise<ResetLastSessionResult> {
         command: target.agent,
         cwd: cwd || undefined,
         extraArgs,
-        env: { ALETHE_PLANNER: target.ptyId },
+        env: { ATHENA_PLANNER: target.ptyId },
       })
       if (claudeExtras) recordClaudeLaunch(target.ptyId, claudeExtras.orchestrator)
       window.dispatchEvent(
-        new CustomEvent('alethe:terminal-resize-request', { detail: { ptyId: target.ptyId } }),
+        new CustomEvent('athena:terminal-resize-request', { detail: { ptyId: target.ptyId } }),
       )
 
       saveSession(target.ptyId, {

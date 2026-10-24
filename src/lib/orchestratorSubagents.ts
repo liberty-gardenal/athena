@@ -34,7 +34,7 @@ export function nativeSubagentJobs(
       status: statusOf(node),
       threadId: null,
       outcome: node.result,
-      // Alethe never picked an agent for these: the planner spawned them inside its own process.
+      // Athena never picked an agent for these: the planner spawned them inside its own process.
       routing: null,
       seconds: node.endedAt
         ? Math.round((node.endedAt - node.startedAt) / 1000)

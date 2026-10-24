@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   compareVersions,
-  fetchAletheReleases,
+  fetchAthenaReleases,
   olderReleases,
   parseReleases,
   releasePageUrl,
@@ -12,14 +12,14 @@ const githubReleases = [
   {
     tag_name: 'v1.7.0',
     published_at: '2026-09-20T12:00:00Z',
-    assets: [{ name: 'Alethe_1.7.0_x64-setup.exe' }, { name: 'latest.json' }],
+    assets: [{ name: 'Athena_1.7.0_x64-setup.exe' }, { name: 'latest.json' }],
   },
   { tag_name: 'v1.8.0-beta.1', prerelease: true, assets: [{ name: 'latest.json' }] },
   { tag_name: 'v1.6.0', published_at: '2026-08-17T12:00:00Z', assets: [{ name: 'latest.json' }] },
   { tag_name: 'v1.9.0', draft: true, assets: [{ name: 'latest.json' }] },
-  { tag_name: 'v1.10.0', published_at: '2026-11-01T12:00:00Z', assets: [{ name: 'Alethe.msi' }] },
+  { tag_name: 'v1.10.0', published_at: '2026-11-01T12:00:00Z', assets: [{ name: 'Athena.msi' }] },
   { tag_name: 'v1.2.1', published_at: '2026-06-29T12:00:00Z', assets: [] },
-  { tag_name: 'v1.2.3', published_at: '2026-07-01T12:00:00Z', assets: [{ name: 'Alethe.msi' }] },
+  { tag_name: 'v1.2.3', published_at: '2026-07-01T12:00:00Z', assets: [{ name: 'Athena.msi' }] },
   { tag_name: 'nightly', assets: [] },
   null,
   'v0.1.0',
@@ -55,7 +55,7 @@ describe('releases', () => {
 
   it('builds the release page from the version, not from the response', () => {
     expect(releasePageUrl('1.6.0')).toBe(
-      'https://github.com/Kc1t/alethe-agents/releases/tag/v1.6.0',
+      'https://github.com/liberty-gardenal/athena/releases/tag/v1.6.0',
     )
   })
 
@@ -64,6 +64,6 @@ describe('releases', () => {
       'fetch',
       vi.fn(async () => new Response('rate limited', { status: 403 })),
     )
-    await expect(fetchAletheReleases()).rejects.toThrow('GitHub returned 403')
+    await expect(fetchAthenaReleases()).rejects.toThrow('GitHub returned 403')
   })
 })

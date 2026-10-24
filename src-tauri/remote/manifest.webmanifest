@@ -1,7 +1,7 @@
 {
-  "name": "Alethe Remote",
-  "short_name": "Alethe",
-  "description": "Alethe LAN remote workspace",
+  "name": "Athena Remote",
+  "short_name": "Athena",
+  "description": "Athena LAN remote workspace",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

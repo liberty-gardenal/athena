@@ -54,6 +54,8 @@ type SubTabsSlice = Pick<
   | 'setSubTabName'
   | 'setSubTabInitialInput'
   | 'setSubTabHandoff'
+  | 'setSubTabView'
+  | 'setSubTabChatSettings'
 >
 
 export function createSubTabsSlice({ updateTerminal, updateSubTab }: SliceCtx): SubTabsSlice {
@@ -148,6 +150,16 @@ export function createSubTabsSlice({ updateTerminal, updateSubTab }: SliceCtx): 
 
     setSubTabHandoff: (projectId, terminalId, tabId, handoff) =>
       updateSubTab(projectId, terminalId, tabId, (s) => ({ ...s, handoff })),
+
+    setSubTabView: (projectId, terminalId, tabId, view) =>
+      updateSubTab(projectId, terminalId, tabId, (s) => (s.view === view ? s : { ...s, view })),
+
+    setSubTabChatSettings: (projectId, terminalId, tabId, chat) =>
+      updateSubTab(projectId, terminalId, tabId, (s) =>
+        s.chat?.model === chat.model && s.chat?.permissionMode === chat.permissionMode
+          ? s
+          : { ...s, chat: { ...s.chat, ...chat } },
+      ),
   }
 }
 

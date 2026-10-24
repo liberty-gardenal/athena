@@ -132,7 +132,7 @@ function InspectorBody({ projectId, terminal }: { projectId: string; terminal: T
         setSubTabSessionId(projectId, terminal.id, activeTab.id, launch.sessionId)
       }
       window.dispatchEvent(
-        new CustomEvent('alethe:terminal-resize-request', { detail: { ptyId: activeTab.ptyId } }),
+        new CustomEvent('athena:terminal-resize-request', { detail: { ptyId: activeTab.ptyId } }),
       )
     } catch (err) {
       window.alert(

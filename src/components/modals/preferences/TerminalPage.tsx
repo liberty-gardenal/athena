@@ -86,8 +86,8 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
     setFontDraft(next)
     if (next === preferences.terminalFontFamily) return
     setPreferences({ terminalFontFamily: next })
-    // Mounted terminals reread the font and refit, the way they follow `alethe:zoom-changed`.
-    window.dispatchEvent(new CustomEvent('alethe:terminal-font-changed'))
+    // Mounted terminals reread the font and refit, the way they follow `athena:zoom-changed`.
+    window.dispatchEvent(new CustomEvent('athena:terminal-font-changed'))
   }
 
   const onPickShellPath = async () => {
@@ -377,6 +377,21 @@ export function TerminalPage({ enabledCount }: { enabledCount: number }) {
             ? t('prefs.experimentalPermissionsBypassHint')
             : t('prefs.experimentalPermissionsAskHint')}
         </p>
+      </SettingsSection>
+
+      <SettingsSection
+        id="claude-chat-view"
+        title={t('prefs.claudeChatView')}
+        description={t('prefs.claudeChatViewDesc')}
+      >
+        <label className={styles.checkboxCard}>
+          <input
+            type="checkbox"
+            checked={preferences.claudeChatView ?? true}
+            onChange={(e) => setPreferences({ claudeChatView: e.target.checked })}
+          />
+          <span>{t('prefs.claudeChatViewEnable')}</span>
+        </label>
       </SettingsSection>
 
       {isMacOS() ? (

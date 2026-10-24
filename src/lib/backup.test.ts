@@ -22,8 +22,8 @@ describe('backup', () => {
   })
 
   it("sends the profile's local state along with the export", async () => {
-    localStorage.setItem('alethe:default:promptHistory:pty-1', '["npm test"]')
-    localStorage.setItem('alethe:work:promptHistory:pty-2', '["ls"]')
+    localStorage.setItem('athena:default:promptHistory:pty-1', '["npm test"]')
+    localStorage.setItem('athena:work:promptHistory:pty-2', '["ls"]')
 
     await exportProfileState('C:/backups/a.zip')
     await exportProfileState('C:/backups/b.zip', 'work')
@@ -40,7 +40,7 @@ describe('backup', () => {
     setStorageNamespace('restored')
     await importProfileState('C:/backups/a.zip')
     expect(importBackup).toHaveBeenCalledWith('C:/backups/a.zip')
-    expect(localStorage.getItem('alethe:restored:promptHistory:pty-1')).toBe('["npm test"]')
+    expect(localStorage.getItem('athena:restored:promptHistory:pty-1')).toBe('["npm test"]')
   })
 
   it('says what the backup holds and what it had to leave out', () => {

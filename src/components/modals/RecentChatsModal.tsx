@@ -162,7 +162,15 @@ export function RecentChatsModal() {
   const openHere = async (entry: ChatEntry) => {
     if (!project || !targetTerminal) return
     const tab = targetTab
-    if (!tab?.ptyId) return
+    if (!tab) return
+    // A Claude tab in the chat view has no terminal to relaunch; pointing the tab at the session is
+    // enough, the chat reopens on it.
+    if (!tab.ptyId && agent === 'claude') {
+      setSubTabSessionId(project.id, targetTerminal.id, tab.id, entry.id)
+      closeModal()
+      return
+    }
+    if (!tab.ptyId) return
     setBusyId(entry.id)
     try {
       await resumeSessionInPane({

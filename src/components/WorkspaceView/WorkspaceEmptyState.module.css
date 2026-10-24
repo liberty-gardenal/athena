@@ -13,8 +13,8 @@
   aspect-ratio: 1;
   background: var(--fg);
   opacity: 0.045;
-  mask: url('../../assets/alethe-mark.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/alethe-mark.svg') center / contain no-repeat;
+  mask: url('../../assets/athena-mark.svg') center / contain no-repeat;
+  -webkit-mask: url('../../assets/athena-mark.svg') center / contain no-repeat;
 }
 
 .actions {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { fetchAletheReleases } from '../../../lib/releases'
+import { fetchAthenaReleases } from '../../../lib/releases'
 import { openInBrowser } from '../../../lib/tauri/filesystem'
 import { EMPTY_PROJECTS_FILE } from '../../../lib/types'
 import { installRelease } from '../../../lib/updater'
@@ -25,7 +25,7 @@ vi.mock('../../../lib/backup', () => ({
 }))
 
 vi.mock('../../../lib/dialog', () => ({
-  saveFile: vi.fn(async () => 'C:/backups/alethe.zip'),
+  saveFile: vi.fn(async () => 'C:/backups/athena.zip'),
 }))
 
 vi.mock('../../../lib/updater', () => ({
@@ -36,7 +36,7 @@ vi.mock('../../../lib/updater', () => ({
 
 vi.mock('../../../lib/releases', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../lib/releases')>()),
-  fetchAletheReleases: vi.fn(async () => [
+  fetchAthenaReleases: vi.fn(async () => [
     { version: '1.7.0', publishedAt: '2026-09-20T12:00:00Z', installable: true },
     { version: '1.6.0', publishedAt: '2026-08-17T12:00:00Z', installable: true },
     { version: '1.2.3', publishedAt: '2026-07-01T12:00:00Z', installable: false },
@@ -53,7 +53,7 @@ describe('AboutPage', () => {
     render(<AboutPage />)
     expect(screen.getByText('Kauã Miguel')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Kauã Miguel' })).toBeInTheDocument()
-    expect(await screen.findByText('com.kc1t.alethe · Tauri 2.8.0')).toBeInTheDocument()
+    expect(await screen.findByText('com.libertygardenal.athena · Tauri 2.8.0')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Instagram' }))
     expect(openInBrowser).toHaveBeenCalledWith('https://www.instagram.com/kc1t_dev')
   })
@@ -62,9 +62,9 @@ describe('AboutPage', () => {
     render(<AboutPage />)
     fireEvent.click(screen.getByRole('button', { name: 'Open a pull request' }))
     fireEvent.click(screen.getByRole('button', { name: 'Report a bug' }))
-    expect(openInBrowser).toHaveBeenCalledWith('https://github.com/Kc1t/alethe-agents/compare')
+    expect(openInBrowser).toHaveBeenCalledWith('https://github.com/liberty-gardenal/athena/compare')
     expect(openInBrowser).toHaveBeenCalledWith(
-      'https://github.com/Kc1t/alethe-agents/issues/new?template=bug_report.yml',
+      'https://github.com/liberty-gardenal/athena/issues/new?template=bug_report.yml',
     )
   })
 
@@ -73,7 +73,7 @@ describe('AboutPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show older versions' }))
 
     const older = await screen.findByText('v1.6.0')
-    expect(fetchAletheReleases).toHaveBeenCalledTimes(1)
+    expect(fetchAthenaReleases).toHaveBeenCalledTimes(1)
     const list = older.closest('ul') as HTMLElement
     expect(within(list).queryByText('v1.7.0')).not.toBeInTheDocument()
     const row = older.closest('li') as HTMLElement
@@ -93,7 +93,7 @@ describe('AboutPage', () => {
     const row = (await screen.findByText('v1.2.3')).closest('li') as HTMLElement
     fireEvent.click(within(row).getByRole('button', { name: 'Download' }))
     expect(openInBrowser).toHaveBeenCalledWith(
-      'https://github.com/Kc1t/alethe-agents/releases/tag/v1.2.3',
+      'https://github.com/liberty-gardenal/athena/releases/tag/v1.2.3',
     )
     expect(installRelease).not.toHaveBeenCalled()
   })
