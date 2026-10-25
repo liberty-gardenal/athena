@@ -1,0 +1,330 @@
+// HTTP routes for Athena sync. Plain node:http, no framework.
+import { readFileSync } from 'node:fs'
+
+import {
+  createRateLimiter,
+  DUMMY_HASH,
+  hashPassword,
+  hashToken,
+  newSessionToken,
+  verifyPassword,
+} from './auth.js'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const DOC_RE = /^[a-z][a-z0-9-]{0,31}$/
+
+export const DEFAULT_CONFIG = {
+  /** Documents a client may store. Anything else is refused. */
+  documents: ['preferences', 'projects', 'sessions'],
+  maxBodyBytes: 2 * 1024 * 1024,
+  sessionTtlMs: 180 * DAY_MS,
+  /** `open` lets anyone create an email account; `closed` allows GitHub sign-in only. */
+  registration: 'open',
+  maxUsers: 100,
+  githubApi: 'https://api.github.com',
+}
+
+class HttpError extends Error {
+  constructor(status, code) {
+    super(code)
+    this.status = status
+    this.code = code
+  }
+}
+
+function send(res, status, body) {
+  const data = body === undefined ? '' : JSON.stringify(body)
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+  })
+  res.end(data)
+}
+
+async function readJson(req, maxBytes) {
+  const declared = Number(req.headers['content-length'] ?? 0)
+  if (declared > maxBytes) throw new HttpError(413, 'payload_too_large')
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > maxBytes) throw new HttpError(413, 'payload_too_large')
+    chunks.push(chunk)
+  }
+  if (size === 0) return {}
+  try {
+    const value = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error()
+    return value
+  } catch {
+    throw new HttpError(400, 'invalid_json')
+  }
+}
+
+/** The mobile remote web app, read once at startup. */
+const MOBILE_FILES = {
+  '/m': ['index.html', 'text/html; charset=utf-8'],
+  '/m/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/m/app.css': ['app.css', 'text/css; charset=utf-8'],
+  '/m/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
+  '/m/icon.png': ['icon.png', 'image/png'],
+  '/m/jsqr.js': ['jsqr.js', 'text/javascript; charset=utf-8'],
+  '/m/agents/claude.png': ['agents/claude.png', 'image/png'],
+  '/m/agents/codex.png': ['agents/codex.png', 'image/png'],
+  '/m/agents/antigravity.png': ['agents/antigravity.png', 'image/png'],
+  '/m/agents/freebuff.png': ['agents/freebuff.png', 'image/png'],
+  '/m/agents/hermes.png': ['agents/hermes.png', 'image/png'],
+}
+const mobileCache = new Map()
+function mobileFile(name) {
+  if (!mobileCache.has(name)) {
+    try {
+      mobileCache.set(name, readFileSync(new URL(`../web/${name}`, import.meta.url)))
+    } catch {
+      mobileCache.set(name, null)
+    }
+  }
+  return mobileCache.get(name)
+}
+
+function sendFile(res, body, type) {
+  res.writeHead(200, {
+    'content-type': type,
+    'cache-control': 'no-cache',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'no-referrer',
+    // The pairing screen scans QR codes with the camera; nothing else is allowed.
+    'permissions-policy': 'camera=(self), microphone=(), geolocation=()',
+    'x-frame-options': 'DENY',
+    // Everything the page needs is its own files and the relay socket on this host.
+    'content-security-policy':
+      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
+      "connect-src 'self' wss: ws:; manifest-src 'self'; base-uri 'none'; form-action 'none'; " +
+      "frame-ancestors 'none'",
+  })
+  res.end(body)
+}
+
+function publicUser(user) {
+  return {
+    login: user.login,
+    name: user.name ?? null,
+    avatarUrl: user.avatar_url ?? null,
+    plan: 'free',
+    provider: user.github_id ? 'github' : 'email',
+  }
+}
+
+/** The address nginx saw. The server listens on loopback only, so the header is trusted. */
+function clientIp(req) {
+  const real = req.headers['x-real-ip']
+  return typeof real === 'string' && real ? real : (req.socket.remoteAddress ?? 'unknown')
+}
+
+export function createApp({
+  store,
+  relay,
+  fetchImpl = fetch,
+  now = () => Date.now(),
+  config = {},
+}) {
+  const cfg = { ...DEFAULT_CONFIG, ...config }
+  const pairLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 })
+  const authLimiter = createRateLimiter({ limit: 10, windowMs: 15 * 60 * 1000 })
+  const registerLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 })
+
+  function issueSession(user) {
+    const token = newSessionToken()
+    store.createSession(hashToken(token), user.id, now(), cfg.sessionTtlMs)
+    return { token, user: publicUser(user) }
+  }
+
+  function authenticate(req) {
+    const header = req.headers.authorization ?? ''
+    const match = /^Bearer\s+(\S+)$/.exec(header)
+    if (!match) throw new HttpError(401, 'unauthorized')
+    const hash = hashToken(match[1])
+    const session = store.sessionByHash(hash)
+    if (!session || session.expires_at < now()) throw new HttpError(401, 'unauthorized')
+    const user = store.userById(session.user_id)
+    if (!user) throw new HttpError(401, 'unauthorized')
+    store.touchSession(hash, now())
+    return { user, hash }
+  }
+
+  function guardUserLimit() {
+    if (store.countUsers() >= cfg.maxUsers) throw new HttpError(403, 'user_limit_reached')
+  }
+
+  async function githubLogin(req) {
+    const body = await readJson(req, 16 * 1024)
+    const accessToken = typeof body.access_token === 'string' ? body.access_token : ''
+    if (!accessToken) throw new HttpError(400, 'missing_access_token')
+    if (!authLimiter.take(`gh:${clientIp(req)}`)) throw new HttpError(429, 'too_many_attempts')
+    const response = await fetchImpl(`${cfg.githubApi}/user`, {
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        accept: 'application/vnd.github+json',
+        'user-agent': 'athena-sync',
+      },
+    })
+    if (response.status === 401) throw new HttpError(401, 'github_token_rejected')
+    if (!response.ok) throw new HttpError(502, 'github_unavailable')
+    const profile = await response.json()
+    if (typeof profile?.id !== 'number' || typeof profile?.login !== 'string') {
+      throw new HttpError(502, 'github_unavailable')
+    }
+    if (cfg.allowedGithubLogins?.length && !cfg.allowedGithubLogins.includes(profile.login.toLowerCase())) {
+      throw new HttpError(403, 'account_not_allowed')
+    }
+    const user = store.upsertGithubUser(
+      {
+        id: profile.id,
+        login: profile.login,
+        name: typeof profile.name === 'string' ? profile.name : null,
+        avatarUrl: typeof profile.avatar_url === 'string' ? profile.avatar_url : null,
+      },
+      now(),
+    )
+    return issueSession(user)
+  }
+
+  async function register(req) {
+    if (cfg.registration !== 'open') throw new HttpError(403, 'registration_closed')
+    if (!registerLimiter.take(`reg:${clientIp(req)}`)) throw new HttpError(429, 'too_many_attempts')
+    const body = await readJson(req, 16 * 1024)
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const password = typeof body.password === 'string' ? body.password : ''
+    const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : ''
+    if (!EMAIL_RE.test(email) || email.length > 254) throw new HttpError(400, 'invalid_email')
+    if (password.length < 8 || password.length > 200) throw new HttpError(400, 'weak_password')
+    if (store.userByEmail(email)) throw new HttpError(409, 'email_taken')
+    guardUserLimit()
+    const user = store.createEmailUser(email, await hashPassword(password), name || null, now())
+    return issueSession(user)
+  }
+
+  async function login(req) {
+    const body = await readJson(req, 16 * 1024)
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const password = typeof body.password === 'string' ? body.password : ''
+    if (!authLimiter.take(`login:${clientIp(req)}:${email}`)) {
+      throw new HttpError(429, 'too_many_attempts')
+    }
+    const user = email ? store.userByEmail(email) : undefined
+    const ok = await verifyPassword(password, user?.password_hash ?? DUMMY_HASH)
+    if (!user || !user.password_hash || !ok) throw new HttpError(401, 'invalid_credentials')
+    return issueSession(user)
+  }
+
+  function docName(raw) {
+    if (!DOC_RE.test(raw) || !cfg.documents.includes(raw)) throw new HttpError(404, 'unknown_document')
+    return raw
+  }
+
+  async function handle(req, res) {
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    const path = url.pathname.replace(/\/+$/, '') || '/'
+    const method = req.method ?? 'GET'
+
+    if (method === 'GET' && path === '/health') return send(res, 200, { ok: true })
+    if (method === 'GET' && path === '/') {
+      return send(res, 200, {
+        service: 'athena-sync',
+        registration: cfg.registration,
+        documents: cfg.documents,
+      })
+    }
+    if (method === 'GET' && MOBILE_FILES[path]) {
+      const [name, type] = MOBILE_FILES[path]
+      const body = mobileFile(name)
+      if (!body) throw new HttpError(404, 'not_found')
+      return sendFile(res, body, type)
+    }
+    // The phone trades the single-use code from the desktop's QR for its own session.
+    if (method === 'POST' && path === '/relay/pair' && relay) {
+      if (!pairLimiter.take(`pair:${clientIp(req)}`)) throw new HttpError(429, 'too_many_attempts')
+      const body = await readJson(req, 4 * 1024)
+      const userId = relay.redeemPairing(body.code)
+      const user = userId ? store.userById(userId) : undefined
+      if (!user) throw new HttpError(401, 'pairing_expired')
+      return send(res, 200, issueSession(user))
+    }
+    if (method === 'POST' && path === '/auth/github') return send(res, 200, await githubLogin(req))
+    if (method === 'POST' && path === '/auth/register') return send(res, 201, await register(req))
+    if (method === 'POST' && path === '/auth/login') return send(res, 200, await login(req))
+
+    const { user, hash } = authenticate(req)
+
+    if (method === 'POST' && path === '/auth/logout') {
+      store.deleteSession(hash)
+      return send(res, 204)
+    }
+    if (method === 'GET' && path === '/me') return send(res, 200, { user: publicUser(user) })
+    if (method === 'POST' && path === '/relay/pairing' && relay) {
+      const { code, expiresAt } = relay.createPairing(user.id)
+      const host = typeof req.headers.host === 'string' ? req.headers.host : 'localhost'
+      const scheme = req.headers['x-forwarded-proto'] === 'http' ? 'http' : 'https'
+      return send(res, 200, { code, expiresAt, url: `${scheme}://${host}/m#pair=${code}` })
+    }
+    if (method === 'DELETE' && path === '/me') {
+      store.deleteUser(user.id)
+      return send(res, 204)
+    }
+    if (method === 'GET' && path === '/sync') {
+      return send(res, 200, {
+        documents: store.listDocs(user.id).map((d) => ({
+          doc: d.doc,
+          revision: d.revision,
+          updatedAt: d.updated_at,
+        })),
+      })
+    }
+    const docMatch = /^\/sync\/([^/]+)$/.exec(path)
+    if (docMatch) {
+      const doc = docName(docMatch[1])
+      if (method === 'GET') {
+        const row = store.getDoc(user.id, doc)
+        if (!row) return send(res, 404, { error: 'no_remote' })
+        return send(res, 200, {
+          payload: JSON.parse(row.payload),
+          revision: row.revision,
+          updatedAt: row.updated_at,
+        })
+      }
+      if (method === 'PUT') {
+        const body = await readJson(req, cfg.maxBodyBytes)
+        if (!('payload' in body)) throw new HttpError(400, 'missing_payload')
+        const current = store.getDoc(user.id, doc)
+        // A client that read revision N may only write over N; anything newer came from another
+        // device and must be pulled first.
+        if (
+          typeof body.baseRevision === 'number' &&
+          current &&
+          current.revision !== body.baseRevision
+        ) {
+          return send(res, 409, {
+            error: 'revision_conflict',
+            revision: current.revision,
+            updatedAt: current.updated_at,
+          })
+        }
+        const row = store.putDoc(user.id, doc, JSON.stringify(body.payload), now())
+        return send(res, 200, { revision: row.revision, updatedAt: row.updated_at })
+      }
+    }
+    throw new HttpError(404, 'not_found')
+  }
+
+  return async function requestListener(req, res) {
+    try {
+      await handle(req, res)
+    } catch (error) {
+      if (error instanceof HttpError) return send(res, error.status, { error: error.code })
+      console.error('[athena-sync]', error)
+      if (!res.headersSent) send(res, 500, { error: 'internal' })
+    }
+  }
+}
