@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest'
+
+import { createChatState, historyToState, reduceChatEvent } from './protocol'
+
+const agentCall = (id: string, input: Record<string, unknown>, parent: string | null = null) => ({
+  type: 'assistant',
+  parent_tool_use_id: parent,
+  message: {
+    id: `m-${id}`,
+    content: [{ type: 'tool_use', id, name: 'Agent', input }],
+  },
+})
+
+// The sequence Claude Code 2.1.310 printed for one `lister` subagent (trimmed).
+const LIVE = [
+  agentCall('toolu_1', {
+    description: 'List files in working folder',
+    subagent_type: 'lister',
+    prompt: 'List the files.',
+    model: 'fable',
+  }),
+  {
+    type: 'system',
+    subtype: 'task_started',
+    task_id: 'a02a',
+    tool_use_id: 'toolu_1',
+    description: 'List files in working folder',
+    subagent_type: 'lister',
+    is_backgrounded: false,
+    prompt: 'List the files.',
+  },
+  {
+    type: 'system',
+    subtype: 'task_progress',
+    task_id: 'a02a',
+    tool_use_id: 'toolu_1',
+    description: 'Running List entries in the working directory',
+    usage: { total_tokens: 49257, tool_uses: 1, duration_ms: 2889 },
+    last_tool_name: 'Bash',
+  },
+  {
+    type: 'system',
+    subtype: 'task_updated',
+    task_id: 'a02a',
+    patch: { status: 'completed', end_time: 1792955904378 },
+  },
+  {
+    type: 'system',
+    subtype: 'task_notification',
+    task_id: 'a02a',
+    tool_use_id: 'toolu_1',
+    status: 'completed',
+    summary: 'a.txt\nb.txt',
+    usage: { total_tokens: 55341, tool_uses: 1, duration_ms: 4475 },
+  },
+  {
+    type: 'user',
+    message: {
+      content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'a.txt\nb.txt' }],
+    },
+    tool_use_result: {
+      status: 'completed',
+      resolvedModel: 'claude-fable-5-1',
+      totalDurationMs: 4481,
+      totalTokens: 55341,
+      totalToolUseCount: 1,
+    },
+  },
+]
+
+describe('subagent tasks', () => {
+  it('follows a subagent from the Agent call to its result', () => {
+    let state = createChatState()
+    state = reduceChatEvent(state, LIVE[0])
+    expect(state.tasks.toolu_1).toMatchObject({
+      status: 'running',
+      model: 'fable',
+      agentType: 'lister',
+    })
+    state = reduceChatEvent(state, LIVE[1])
+    state = reduceChatEvent(state, LIVE[2])
+    expect(state.tasks.toolu_1).toMatchObject({
+      taskId: 'a02a',
+      tokens: 49257,
+      lastTool: 'Bash',
+      activity: 'Running List entries in the working directory',
+    })
+    for (const event of LIVE.slice(3)) state = reduceChatEvent(state, event)
+    expect(state.taskOrder).toEqual(['toolu_1'])
+    expect(state.tasks.toolu_1).toMatchObject({
+      status: 'completed',
+      summary: 'a.txt\nb.txt',
+      tokens: 55341,
+      durationMs: 4481,
+      model: 'claude-fable-5-1',
+    })
+  })
+
+  it('nests an agent started by another agent and marks failures', () => {
+    let state = createChatState()
+    state = reduceChatEvent(state, agentCall('lead', { description: 'Plan' }))
+    state = reduceChatEvent(state, agentCall('child', { description: 'Search' }, 'lead'))
+    expect(state.tasks.child.parentId).toBe('lead')
+    state = reduceChatEvent(state, {
+      type: 'user',
+      parent_tool_use_id: 'lead',
+      message: {
+        content: [{ type: 'tool_result', tool_use_id: 'child', is_error: true, content: 'x' }],
+      },
+    })
+    expect(state.tasks.child.status).toBe('failed')
+    expect(state.tasks.lead.status).toBe('running')
+  })
+
+  it('keeps a background agent running after its launch returns', () => {
+    let state = reduceChatEvent(
+      createChatState(),
+      agentCall('bg', { description: 'Watch', run_in_background: true }),
+    )
+    state = reduceChatEvent(state, {
+      type: 'user',
+      message: { content: [{ type: 'tool_result', tool_use_id: 'bg', content: 'launched' }] },
+      tool_use_result: { status: 'async_launched' },
+    })
+    expect(state.tasks.bg).toMatchObject({ status: 'running', background: true })
+  })
+
+  it('rebuilds agents from a transcript, dated, and stops the unanswered ones', () => {
+    const state = historyToState(createChatState(), [
+      { ...agentCall('done', { description: 'Read' }), timestamp: '2026-10-25T10:00:00.000Z' },
+      {
+        type: 'user',
+        message: { content: [{ type: 'tool_result', tool_use_id: 'done', content: 'ok' }] },
+        toolUseResult: {
+          status: 'completed',
+          resolvedModel: 'claude-opus-5-5',
+          totalTokens: 900,
+          totalDurationMs: 3000,
+        },
+      },
+      { ...agentCall('cut', { description: 'Cut off' }), timestamp: '2026-10-25T10:01:00.000Z' },
+    ])
+    expect(state.tasks.done).toMatchObject({
+      status: 'completed',
+      model: 'claude-opus-5-5',
+      startedAt: Date.parse('2026-10-25T10:00:00.000Z'),
+    })
+    expect(state.tasks.cut.status).toBe('stopped')
+  })
+
+  it('ignores other tools and task events for unknown agents', () => {
+    let state = reduceChatEvent(createChatState(), {
+      type: 'assistant',
+      message: { id: 'm', content: [{ type: 'tool_use', id: 't', name: 'Bash', input: {} }] },
+    })
+    state = reduceChatEvent(state, {
+      type: 'system',
+      subtype: 'task_updated',
+      task_id: 'nope',
+      patch: {},
+    })
+    expect(state.taskOrder).toEqual([])
+  })
+})
