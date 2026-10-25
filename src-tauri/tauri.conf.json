@@ -43,9 +43,19 @@
           "athena-plugin:",
           "http://athena-plugin.localhost",
           "http:",
-          "https:"
+          "https:",
+          "athena-media:",
+          "http://athena-media.localhost"
         ],
-        "media-src": ["'self'", "asset:", "http://asset.localhost", "mediastream:", "blob:"],
+        "media-src": [
+          "'self'",
+          "asset:",
+          "http://asset.localhost",
+          "mediastream:",
+          "blob:",
+          "athena-media:",
+          "http://athena-media.localhost"
+        ],
         "font-src": ["'self'", "athena-plugin:", "http://athena-plugin.localhost"],
         "connect-src": [
           "'self'",

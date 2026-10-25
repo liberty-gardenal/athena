@@ -99,6 +99,8 @@ describe('production renderer security policy', () => {
       'http://athena-plugin.localhost',
       'http:',
       'https:',
+      'athena-media:',
+      'http://athena-media.localhost',
     ])
     expect(directives.get('media-src')).toEqual([
       "'self'",
@@ -106,6 +108,8 @@ describe('production renderer security policy', () => {
       'http://asset.localhost',
       'mediastream:',
       'blob:',
+      'athena-media:',
+      'http://athena-media.localhost',
     ])
     expect(directives.get('font-src')).toEqual([
       "'self'",
@@ -147,6 +151,7 @@ describe('production renderer security policy', () => {
       'core:window:allow-is-minimized',
       'core:window:allow-set-icon',
       'core:window:allow-set-title',
+      'core:window:allow-set-badge-count',
       'core:webview:allow-create-webview',
       'core:webview:allow-webview-close',
       'core:webview:allow-webview-hide',

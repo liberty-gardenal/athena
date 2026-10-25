@@ -1,12 +1,11 @@
-import { convertFileSrc } from '@tauri-apps/api/core'
-
+import { LocalImage } from '../ui/LocalImage'
 import styles from './ImagePreview.module.css'
 
 export function ImagePreview({ path, className }: { path: string; className?: string }) {
   return (
-    <img
+    <LocalImage
+      path={path}
       className={`${styles.image} ${className ?? ''}`}
-      src={convertFileSrc(path)}
       alt=""
       draggable={false}
     />
