@@ -330,3 +330,101 @@
     transform: rotate(360deg);
   }
 }
+
+/* ---- Athena account card ---- */
+
+.accountForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.accountForm .link {
+  align-self: flex-start;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--fg-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.guestRow {
+  display: flex;
+  gap: 8px;
+}
+
+.guestRow .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.guestRow .btnGhost {
+  flex: none;
+  white-space: nowrap;
+}
+
+.elsewhere {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.elsewhereTitle {
+  margin: 6px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.elsewhereList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.elsewhereItem {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 0;
+  font-size: 12px;
+}
+
+.elsewhereName {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.elsewhereMeta {
+  flex: none;
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
+
+.elsewhereItem .link {
+  flex: none;
+}

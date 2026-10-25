@@ -1,4 +1,3 @@
-import { convertFileSrc } from '@tauri-apps/api/core'
 import {
   GitBranch,
   Globe2,
@@ -13,7 +12,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useOnEscape } from '../../hooks/useOnEscape'
 import type { MessageKey, TFunction } from '../../lib/i18n'
-import { extractMediaItems, splitPromotedMedia, type MediaItem } from '../../lib/orchestratorMedia'
+import { extractMediaItems, type MediaItem, splitPromotedMedia } from '../../lib/orchestratorMedia'
 import { type ShellControl, shellControls } from '../../lib/orchestratorShells'
 import { shortcutsForJob } from '../../lib/orchestratorShortcuts'
 import { basename } from '../../lib/paths'
@@ -24,8 +23,8 @@ import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { MarkdownRenderer } from '../MarkdownPane/MarkdownRenderer'
 import { Modal } from '../modals/Modal'
+import { LocalImage } from '../ui/LocalImage'
 import { XTermView } from '../XTermView'
-import styles from './OrchestratorInspector.module.css'
 import {
   AgentGlyph,
   contextShare,
@@ -36,6 +35,7 @@ import {
   pathOf,
   statusTitle,
 } from './nodeFormat'
+import styles from './OrchestratorInspector.module.css'
 
 export type InspectorTarget =
   { kind: 'worker'; job: OrchestratorJob } | { kind: 'shell'; shell: OrchestratorShell }
@@ -284,12 +284,16 @@ function WorkerBody({
                       title={item.value}
                       onClick={() => onPreviewMedia(item)}
                     >
-                      <img
-                        className={styles.mediaThumb}
-                        src={item.kind === 'image-local' ? convertFileSrc(item.value) : item.value}
-                        alt=""
-                        loading="lazy"
-                      />
+                      {item.kind === 'image-local' ? (
+                        <LocalImage
+                          path={item.value}
+                          className={styles.mediaThumb}
+                          alt=""
+                          loading="lazy"
+                        />
+                      ) : (
+                        <img className={styles.mediaThumb} src={item.value} alt="" loading="lazy" />
+                      )}
                       <span className={styles.mediaCaption}>{basename(item.value)}</span>
                     </button>
                   ),
@@ -304,15 +308,15 @@ function WorkerBody({
                 width={720}
               >
                 <div className={styles.mediaPreviewBody}>
-                  <img
-                    className={styles.mediaPreviewImage}
-                    src={
-                      previewMedia.kind === 'image-local'
-                        ? convertFileSrc(previewMedia.value)
-                        : previewMedia.value
-                    }
-                    alt=""
-                  />
+                  {previewMedia.kind === 'image-local' ? (
+                    <LocalImage
+                      path={previewMedia.value}
+                      className={styles.mediaPreviewImage}
+                      alt=""
+                    />
+                  ) : (
+                    <img className={styles.mediaPreviewImage} src={previewMedia.value} alt="" />
+                  )}
                   <div className={styles.mediaPreviewPath} title={previewMedia.value}>
                     {previewMedia.value}
                   </div>

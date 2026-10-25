@@ -216,6 +216,29 @@ describe('AsciiEffect scheduling', () => {
     expect(getImageData).toHaveBeenCalledTimes(2)
   })
 
+  it('freezes after the idle window and wakes on a pointer move or window focus', () => {
+    let clock = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => clock)
+    const { container } = render(
+      <AsciiEffect imageSrc="background.png" variant="flow" idleFreezeMs={5000} />,
+    )
+    expect(frameCallbacks.size).toBe(1)
+
+    runFrame(1000)
+    expect(frameCallbacks.size).toBe(1)
+    clock = 7000
+    runFrame(7000)
+    expect(frameCallbacks.size).toBe(0)
+
+    fireEvent.pointerMove(container.firstElementChild as Element, { clientX: 10, clientY: 10 })
+    expect(frameCallbacks.size).toBe(1)
+
+    window.dispatchEvent(new Event('blur'))
+    expect(frameCallbacks.size).toBe(0)
+    window.dispatchEvent(new Event('focus'))
+    expect(frameCallbacks.size).toBe(1)
+  })
+
   it('cancels and resumes the loop as document visibility changes', () => {
     render(<AsciiEffect imageSrc="background.png" variant="flow" />)
     expect(frameCallbacks.size).toBe(1)

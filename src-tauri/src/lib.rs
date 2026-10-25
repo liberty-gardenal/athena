@@ -1,15 +1,21 @@
 mod activity_stats;
+mod agent_auth;
 mod agent_cost;
 mod agent_events;
 mod agent_library;
 mod ai_memory;
 mod ai_memory_hooks;
+mod brain;
+mod brain_core;
+mod media_scheme;
+mod studio;
 mod antigravity_sessions;
 mod antigravity_usage;
 mod backup;
 mod browser_pane;
 mod browser_session;
 mod cdp;
+mod claude_accounts;
 mod claude_chat;
 mod claude_sessions;
 mod claude_usage;
@@ -35,11 +41,15 @@ mod ghostty_bridge;
 mod ghostty_ffi;
 mod git_control;
 mod github_pr;
+mod github_repos;
 mod github_sync;
 mod graphify;
 mod handoff;
 mod health_probe;
 mod jev;
+mod cloud_relay;
+mod hermes_motor;
+mod keychain;
 mod kimi_usage;
 mod leftover_processes;
 mod logging;
@@ -224,8 +234,15 @@ pub fn run() {
         .manage(cli_launch::PendingOpen::default())
         .manage(orchestrator::OrchestratorState::default())
         .manage(claude_chat::ClaudeChatSessions::default())
+        .manage(claude_accounts::ClaudeLogins::default())
+        .manage(agent_auth::AgentLogins::default())
+        .manage(hermes_motor::HermesLogins::default())
+        .manage(hermes_motor::HermesDashboard::default())
+        .manage(cloud_relay::CloudRelay::default())
         .manage(router9::Router9Process::default())
         .manage(ai_memory::AiMemoryProcess::default())
+        .manage(brain::BrainState::default())
+        .manage(media_scheme::MediaRoots::default())
         .manage(speech::SpeechState::default())
         .manage(release_install::PendingRelease::default())
         .plugin(tauri_plugin_dialog::init())
@@ -234,6 +251,11 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .register_uri_scheme_protocol("athena-plugin", |ctx, request| {
             plugin_assets::serve(ctx.app_handle(), &request)
+        })
+        // Video reads megabytes per request, so it is answered off the main thread.
+        .register_asynchronous_uri_scheme_protocol("athena-media", |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            std::thread::spawn(move || responder.respond(media_scheme::serve(&app, &request)));
         });
 
     #[cfg(desktop)]
@@ -321,7 +343,37 @@ pub fn run() {
             agent_events::agent_hooks_token,
             agent_events::set_agent_canvas_mirror,
             agent_events::agent_canvas_mirror,
+            github_repos::github_account,
+            github_repos::github_repo_list,
+            github_repos::github_repo_create,
+            github_repos::github_link_folder,
+            agent_auth::agent_auth_status,
+            agent_auth::agent_auth_login,
+            agent_auth::agent_auth_cancel,
+            agent_auth::agent_auth_logout,
+            claude_accounts::claude_accounts_list,
+            claude_accounts::claude_account_add,
+            claude_accounts::claude_account_login,
+            claude_accounts::claude_account_login_cancel,
+            claude_accounts::claude_account_set_active,
+            claude_accounts::claude_account_rename,
+            claude_accounts::claude_account_remove,
+            claude_accounts::claude_account_usage,
             claude_chat::claude_chat_start,
+            claude_chat::hermes_remote_home,
+            claude_chat::hermes_setup_info,
+            claude_chat::hermes_resolve_server,
+            hermes_motor::hermes_motor_login,
+            hermes_motor::hermes_motor_input,
+            hermes_motor::hermes_motor_cancel,
+            hermes_motor::hermes_motor_set_key,
+            hermes_motor::hermes_motor_status,
+            hermes_motor::hermes_dashboard_open,
+            cloud_relay::cloud_relay_start,
+            cloud_relay::cloud_relay_stop,
+            cloud_relay::cloud_relay_send,
+            cloud_relay::cloud_relay_connected,
+            cloud_relay::cloud_relay_pairing,
             claude_chat::claude_chat_send,
             claude_chat::claude_chat_stop,
             claude_chat::claude_chat_running,
@@ -467,6 +519,12 @@ pub fn run() {
             cloud_sync::cloud_sync_logout,
             cloud_sync::cloud_sync_push,
             cloud_sync::cloud_sync_pull,
+            cloud_sync::cloud_sync_password,
+            cloud_sync::cloud_sync_delete_account,
+            cloud_sync::cloud_sync_push_doc,
+            cloud_sync::cloud_sync_pull_doc,
+            cloud_sync::cloud_sync_remote_revisions,
+            cloud_sync::cloud_sync_repo_remotes,
             github_pr::github_pr_find,
             github_pr::github_pr_merge,
             github_pr::github_pr_list_mine,
@@ -595,6 +653,7 @@ pub fn run() {
             scheduler::trigger_scheduler_tick,
             scheduler::cancel_task,
             project_detector::detect_project_stack,
+            project_detector::list_run_scripts,
             contract_check::contract_check,
             health_probe::health_probe,
             graphify::graphify_ensure_graph,
@@ -608,6 +667,27 @@ pub fn run() {
             graphify::graphify_diff_snapshot,
             graphify::graphify_rollback,
             graphify::graphify_prune_snapshots,
+            media_scheme::media_allow,
+            studio::studio_list_runs,
+            studio::studio_read_run,
+            studio::studio_write_review,
+            studio::studio_waveform,
+            studio::studio_probe,
+            brain::brain_default_vault,
+            brain::brain_binary,
+            brain::brain_open,
+            brain::brain_close,
+            brain::brain_stats,
+            brain::brain_reindex,
+            brain::brain_search,
+            brain::brain_read,
+            brain::brain_note_info,
+            brain::brain_graph,
+            brain::brain_launch,
+            brain::brain_open_in_obsidian,
+            brain::brain_mcp_config_path,
+            brain::brain_codex_config_write,
+            brain::brain_opencode_config_write,
             ai_memory::ai_memory_detect,
             ai_memory::ai_memory_mcp_config_path,
             ai_memory::ai_memory_opencode_config_write,
@@ -666,6 +746,8 @@ pub fn run() {
                     &_app_handle.state::<browser_session::BrowserSessionState>(),
                 );
                 router9::stop_managed(&_app_handle.state::<router9::Router9Process>());
+                _app_handle.state::<hermes_motor::HermesDashboard>().stop();
+                _app_handle.state::<cloud_relay::CloudRelay>().stop();
                 ai_memory::stop_managed(&_app_handle.state::<ai_memory::AiMemoryProcess>());
             }
 

@@ -20,14 +20,14 @@ const ICON_FILES: Record<AppIconTheme, string> = {
 }
 
 export const APP_ICON_OPTIONS: { id: AppIconTheme; label: string }[] = [
-  { id: 'elite-original', label: 'Elite Original' },
-  { id: 'elite-pure-black', label: 'Elite Pure Black' },
-  { id: 'elite-indigo', label: 'Elite Indigo' },
-  { id: 'elite-blush', label: 'Elite Blush' },
+  { id: 'elite-pure-black', label: 'Athena Black' },
+  { id: 'elite-original', label: 'Athena Light' },
+  { id: 'elite-indigo', label: 'Athena Graphite' },
+  { id: 'elite-blush', label: 'Athena Amber' },
 ]
 
 export function normalizeAppIconTheme(value: unknown): AppIconTheme {
-  return typeof value === 'string' && value in ICON_FILES ? (value as AppIconTheme) : 'elite-indigo'
+  return typeof value === 'string' && value in ICON_FILES ? (value as AppIconTheme) : 'elite-pure-black'
 }
 
 function preferredSize(): number {
@@ -36,7 +36,7 @@ function preferredSize(): number {
 }
 
 export function getThemeIcon(theme: AppIconTheme, size = preferredSize()): string {
-  const file = ICON_FILES[theme] ?? ICON_FILES['elite-indigo']
+  const file = ICON_FILES[theme] ?? ICON_FILES['elite-pure-black']
   return ICON_URLS[`../assets/theme-icons/${size}/${file}`] ?? ''
 }
 

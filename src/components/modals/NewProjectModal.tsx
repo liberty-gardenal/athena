@@ -1,10 +1,10 @@
-import { Folder, GitBranch, Network, Palette, Terminal } from 'lucide-react'
+import { Folder, Network, Palette, Terminal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { pickDirectory } from '../../lib/dialog'
 import { AGENT_SANDBOX_ENABLED } from '../../lib/featureFlags'
 import { useT } from '../../lib/i18n'
-import { cloneGithubRepo, readProjectMarker } from '../../lib/tauri'
+import { cloneGithubRepo, githubLinkFolder, readProjectMarker } from '../../lib/tauri'
 import { GROUP_COLORS, type Project } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -12,6 +12,7 @@ import { useUiStore } from '../../stores/uiStore'
 import { Dropdown } from '../ui/Dropdown'
 import { ColorPalettePopover } from './ColorPalettePopover'
 import controls from './controls.module.css'
+import { GithubRepoField, type RepoLinkMode } from './GithubRepoField'
 import { ImageInput } from './ImageInput'
 import { Modal } from './Modal'
 import { WslPathPicker } from './WslPathPicker'
@@ -25,6 +26,7 @@ export function NewProjectModal() {
   } | null
   const closeModal = useUiStore((s) => s.closeModal)
   const createProject = useProjectsStore((s) => s.createProject)
+  const setProjectDefaultCwd = useProjectsStore((s) => s.setProjectDefaultCwd)
   const setActiveProject = useProjectsStore((s) => s.setActiveProject)
   const openModal = useUiStore((s) => s.openModal_)
   const setActiveView = useUiStore((s) => s.setActiveView)
@@ -36,6 +38,9 @@ export function NewProjectModal() {
   const [iconUrl, setIconUrl] = useState('')
   const [defaultCwd, setDefaultCwd] = useState('')
   const [githubUrl, setGithubUrl] = useState('')
+  const [linkMode, setLinkMode] = useState<RepoLinkMode>('clone')
+  const [firstCommit, setFirstCommit] = useState(true)
+  const [folderMatchesRepo, setFolderMatchesRepo] = useState(false)
   const [mode, setMode] = useState<'standard' | 'agentSandbox'>('standard')
   const [groupId, setGroupId] = useState<string | null>(context?.groupId ?? null)
   const [isColorPopoverOpen, setIsColorPopoverOpen] = useState(false)
@@ -53,6 +58,9 @@ export function NewProjectModal() {
     setIconUrl('')
     setDefaultCwd('')
     setGithubUrl('')
+    setLinkMode('clone')
+    setFirstCommit(true)
+    setFolderMatchesRepo(false)
     setMode('standard')
     setGroupId(context?.groupId ?? null)
     setIsColorPopoverOpen(false)
@@ -98,6 +106,46 @@ export function NewProjectModal() {
     if (!trimmed) return
     if (mode === 'agentSandbox' && !defaultCwd.trim()) return
     const trimmedGithub = mode === 'agentSandbox' ? '' : githubUrl.trim()
+    const folder = defaultCwd.trim()
+    // The chosen folder is the project: it is already this repository, or it gets linked to it.
+    if (trimmedGithub && folder && (folderMatchesRepo || linkMode === 'link')) {
+      const project = createProject({
+        name: trimmed,
+        mode,
+        color,
+        iconUrl: iconUrl.trim() || undefined,
+        groupId,
+        defaultCwd: folder,
+        githubUrl: trimmedGithub,
+      })
+      const shouldCommit = !folderMatchesRepo && firstCommit
+      const linkNeeded = !folderMatchesRepo
+      reset()
+      setActiveProject(project.id)
+      openModal('newTerminal', { projectId: project.id })
+      if (!linkNeeded) return
+      try {
+        const outcome = await githubLinkFolder({
+          folder,
+          url: trimmedGithub,
+          firstCommit: shouldCommit,
+        })
+        if (outcome.blockedFiles.length) {
+          pushToast({
+            title: t('crud.github.blockedTitle'),
+            body: t('crud.github.blockedBody', { files: outcome.blockedFiles.join(', ') }),
+          })
+        } else {
+          pushToast({
+            title: t('crud.github.linkedTitle'),
+            body: outcome.pushed ? t('crud.github.linkedPushed') : t('crud.github.linkedBody'),
+          })
+        }
+      } catch (err) {
+        pushToast({ title: t('crud.github.linkFailed'), body: String(err) })
+      }
+      return
+    }
     const project = createProject({
       name: trimmed,
       mode,
@@ -123,7 +171,9 @@ export function NewProjectModal() {
         // The chosen folder (if any) becomes the clone's parent; an empty
         // string lets the backend resolve the default. The folder name comes
         // from the repo URL.
-        await cloneGithubRepo(trimmedGithub, defaultCwd.trim())
+        const clonedDir = await cloneGithubRepo(trimmedGithub, defaultCwd.trim())
+        // Terminals of a cloned project open inside the clone.
+        if (clonedDir) setProjectDefaultCwd(project.id, clonedDir)
         pushToast({
           title: t('crud.repoClonedTitle'),
           body: t('crud.repoClonedBody'),
@@ -291,22 +341,17 @@ export function NewProjectModal() {
       </div>
 
       {mode === 'agentSandbox' ? null : (
-        <div className={controls.field}>
-          <label
-            className={controls.label}
-            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-          >
-            <GitBranch size={12} />
-            <span>{t('crud.githubUrlLabel')}</span>
-          </label>
-          <input
-            className={controls.input}
-            value={githubUrl}
-            onChange={(e) => setGithubUrl(e.target.value)}
-            placeholder="https://github.com/user/repository"
-          />
-          <span className={controls.hint}>{t('crud.githubUrlHint')}</span>
-        </div>
+        <GithubRepoField
+          value={githubUrl}
+          onChange={setGithubUrl}
+          folder={defaultCwd}
+          projectName={name}
+          linkMode={linkMode}
+          onLinkModeChange={setLinkMode}
+          firstCommit={firstCommit}
+          onFirstCommitChange={setFirstCommit}
+          onFolderMatchChange={setFolderMatchesRepo}
+        />
       )}
 
       <div className={controls.field}>

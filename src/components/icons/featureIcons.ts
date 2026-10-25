@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   AppWindow,
   Bot,
+  Brain,
   BrainCircuit,
   GitPullRequest,
   Network,
@@ -10,6 +11,7 @@ import {
   Sparkles,
   SquareMousePointer,
   SquareTerminal,
+  Clapperboard,
 } from 'lucide-react'
 
 import type { FeatureId } from '../../lib/types'
@@ -22,6 +24,8 @@ export const FEATURE_ICONS: Record<FeatureId, LucideIcon> = {
   orchestrator: Network,
   graphify: Share2,
   aiMemory: BrainCircuit,
+  secondBrain: Brain,
+  studio: Clapperboard,
   gsdSync: Sparkles,
   prs: GitPullRequest,
   wsl: SquareTerminal,

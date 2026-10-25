@@ -249,12 +249,24 @@ export async function githubSyncPull(): Promise<GithubSyncStatus> {
 export type CloudSyncStatus = {
   configured: boolean
   connected: boolean
+  /** False until Athena's GitHub OAuth App is registered; the GitHub option stays hidden. */
+  github_enabled: boolean
+  server_url: string
   login: string | null
   name: string | null
   avatar_url: string | null
   plan: string | null
+  provider: 'github' | 'email' | null
   last_push_ms: number | null
   last_pull_ms: number | null
+}
+
+export type CloudDocumentName = 'preferences' | 'projects' | 'sessions'
+
+export type CloudDocument = {
+  payload: unknown
+  revision: number
+  updatedAt: number
 }
 
 export type CloudDeviceStart = {
@@ -291,6 +303,41 @@ export async function cloudSyncPush(payload: unknown): Promise<CloudSyncStatus> 
 
 export async function cloudSyncPull(): Promise<unknown> {
   return invoke<unknown>('cloud_sync_pull')
+}
+
+export async function cloudSyncPassword(args: {
+  email: string
+  password: string
+  name?: string
+  register: boolean
+}): Promise<CloudSyncStatus> {
+  return invoke<CloudSyncStatus>('cloud_sync_password', args)
+}
+
+export async function cloudSyncDeleteAccount(): Promise<CloudSyncStatus> {
+  return invoke<CloudSyncStatus>('cloud_sync_delete_account')
+}
+
+export async function cloudSyncPushDoc(
+  doc: CloudDocumentName,
+  payload: unknown,
+): Promise<CloudSyncStatus> {
+  return invoke<CloudSyncStatus>('cloud_sync_push_doc', { doc, payload })
+}
+
+export async function cloudSyncPullDoc(doc: CloudDocumentName): Promise<CloudDocument> {
+  return invoke<CloudDocument>('cloud_sync_pull_doc', { doc })
+}
+
+/** Per document: [server revision, revision this device last saw]. */
+export async function cloudSyncRemoteRevisions(): Promise<Record<string, [number, number]>> {
+  return invoke<Record<string, [number, number]>>('cloud_sync_remote_revisions')
+}
+
+export async function cloudSyncRepoRemotes(
+  paths: string[],
+): Promise<Record<string, string | null>> {
+  return invoke<Record<string, string | null>>('cloud_sync_repo_remotes', { paths })
 }
 
 // --- RFC-001 — Event Bus & Observabilidade ---

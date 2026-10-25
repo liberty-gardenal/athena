@@ -4,7 +4,11 @@ This file documents the public app assets and the core design tokens used by the
 
 ## Logo and Icons
 
-- Main mark: [src/assets/athena-mark.svg](../src/assets/athena-mark.svg)
+- Source art: [docs/brand/athena-logo-source.jpg](brand/athena-logo-source.jpg), Athena in profile with a crested helmet, pixel-art, black and white, inside a Greek-key frame.
+- App icon: [docs/brand/athena-app-icon.png](brand/athena-app-icon.png), built from the frameless square art [docs/brand/athena-art-square.png](brand/athena-art-square.png) as a rounded tile with macOS padding. Regenerate the platform icons with `npx tauri icon docs/brand/athena-app-icon.png -o src-tauri/icons`.
+- Small sizes (window icons, avatar, About): [src/assets/athena-logo.png](../src/assets/athena-logo.png), the simplified helmet mark [docs/brand/athena-mark-small.png](brand/athena-mark-small.png) on a black rounded tile. Use it below 64 px; the full art turns to noise there.
+- Home and loading art: [src/assets/home-bg-right.png](../src/assets/home-bg-right.png) (copy in [docs/brand/athena-home-art.png](brand/athena-home-art.png)). Flat greyscale vector shapes on black with the figure on the right two thirds; the ASCII effect turns each flat grey area into soft dot texture, so keep large smooth tones and few fine lines.
+- Silhouette: [src/assets/athena-mark.png](../src/assets/athena-mark.png), white on transparent, used as a CSS mask so it takes the theme's colour.
 - Loading mark: [src/assets/athena-loading-mark.png](../src/assets/athena-loading-mark.png)
 - Default profile avatar: [src/assets/default-profile.svg](../src/assets/default-profile.svg)
 - App icons: [src-tauri/icons/](../src-tauri/icons/)

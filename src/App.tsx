@@ -4,41 +4,32 @@ import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Group as PanelGroup, Panel, Separator, usePanelRef } from 'react-resizable-panels'
 
 import styles from './App.module.css'
-import { InAppNotifications } from './components/InAppNotifications'
-import homeBackground from './assets/home-bg-right.png'
+import homeBackground from './assets/home-bg-right.webp'
 import { AgentSandbox } from './components/AgentSandbox'
 import { ContributedModals } from './components/ContributedModals'
 import { DictationButton } from './components/DictationButton'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { FocusOverlay } from './components/FocusOverlay'
 import { GsdSyncActivityView } from './components/GsdSyncActivityView'
+import { InAppNotifications } from './components/InAppNotifications'
 import { LinkViewerOverlay } from './components/LinkViewerOverlay'
 import { MainMenu } from './components/MainMenu'
 import { AddBrowserModal } from './components/modals/AddBrowserModal'
 import { AddContentModal } from './components/modals/AddContentModal'
-import { AiUsageModal } from './components/modals/AiUsageModal'
 import { AuditModal } from './components/modals/AuditModal'
 import { EditGroupModal } from './components/modals/EditGroupModal'
 import { EditProjectModal } from './components/modals/EditProjectModal'
 import { FindJumpModal } from './components/modals/FindJumpModal'
-import { FsBrowserModal } from './components/modals/FsBrowserModal'
 import { HandoffModal } from './components/modals/HandoffModal'
 import { McpIntroModal } from './components/modals/McpIntroModal'
-import { McpManagerModal } from './components/modals/McpManagerModal'
 import { NewGroupModal } from './components/modals/NewGroupModal'
 import { NewProjectModal } from './components/modals/NewProjectModal'
 import { NewSubTabModal } from './components/modals/NewSubTabModal'
 import { NewTerminalModal } from './components/modals/NewTerminalModal'
 import { OnboardingModal } from './components/modals/OnboardingModal'
-import { PluginMarketplaceModal } from './components/modals/PluginMarketplaceModal'
-import { PreferencesModal } from './components/modals/PreferencesModal'
-import { ProfilesModal } from './components/modals/ProfilesModal'
 import { ProjectGridModal } from './components/modals/ProjectGridModal'
-import { RecentChatsModal } from './components/modals/RecentChatsModal'
-import { RemoteControlModal } from './components/modals/RemoteControlModal'
 import { ResetCreditModal } from './components/modals/ResetCreditModal'
 import { SuspendGroupModal } from './components/modals/SuspendGroupModal'
-import { SyncModal } from './components/modals/SyncModal'
 import { ThemePickerModal } from './components/modals/ThemePickerModal'
 import { TopbarSettingsModal } from './components/modals/TopbarSettingsModal'
 import { UpdateModal } from './components/modals/UpdateModal'
@@ -53,12 +44,15 @@ import { VoiceCommand } from './components/VoiceCommand'
 import { WorkspaceView } from './components/WorkspaceView'
 import { useAgentBrowserOffers } from './hooks/useAgentBrowserOffers'
 import { useAgentHookBridge } from './hooks/useAgentHookBridge'
-import { useCodexSessionBridge } from './hooks/useCodexSessionBridge'
-import { useAiMemoryAutoStart } from './hooks/useAiMemoryAutoStart'
 import { useAgentsSidebarAutoOpen } from './hooks/useAgentsSidebarAutoOpen'
+import { useAiMemoryAutoStart } from './hooks/useAiMemoryAutoStart'
 import { useCliOpenRequests } from './hooks/useCliOpenRequests'
 import { useCloseConfirmation } from './hooks/useCloseConfirmation'
+import { useCloudAutoSync } from './hooks/useCloudAutoSync'
+import { useCloudRelay } from './hooks/useCloudRelay'
+import { useCodexSessionBridge } from './hooks/useCodexSessionBridge'
 import { useDiscordPresence } from './hooks/useDiscordPresence'
+import { useDockBadge } from './hooks/useDockBadge'
 import { useKeybindings } from './hooks/useKeybindings'
 import { useOrchestrationSettingsSync } from './hooks/useOrchestrationSettingsSync'
 import { useRemoteControlService } from './hooks/useRemoteControlService'
@@ -67,6 +61,7 @@ import { useRouter9AutoStart } from './hooks/useRouter9AutoStart'
 import { startActivityTracker } from './lib/activityTracker'
 import { resumeAgentCanvasMirror } from './lib/agentCanvasMirror'
 import { APP_SHELL_ID } from './lib/appShell'
+import { rememberBootAppearance } from './lib/bootAppearance'
 import { AGENT_SANDBOX_ENABLED } from './lib/featureFlags'
 import { intlLocale, translate, useT } from './lib/i18n'
 import { applyLegacyPluginMigrations } from './lib/plugins'
@@ -78,14 +73,64 @@ import {
   orchestratorDefaultRuleSets,
   orchestratorSetRuleSets,
 } from './lib/tauri'
-import { rememberBootAppearance } from './lib/bootAppearance'
 import { loadThemeIconBytes } from './lib/themeIcons'
 import { useAppliedTheme } from './lib/themes'
 import { checkForUpdate } from './lib/updater'
 import { useSidebarViews } from './lib/viewPlacement'
+import { installWindowActivity } from './lib/windowActivity'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
 
+const HermesAssistant = lazy(() =>
+  import('./components/HermesAssistant').then((module) => ({ default: module.HermesAssistant })),
+)
+const SecondBrain = lazy(() =>
+  import('./components/SecondBrain').then((module) => ({ default: module.SecondBrain })),
+)
+const Studio = lazy(() =>
+  import('./components/Studio').then((module) => ({ default: module.Studio })),
+)
+// Opened on demand, so their code (and the preference pages, marketplace, MCP manager…) is not
+// part of what the app parses before its first frame.
+const PreferencesModal = lazy(() =>
+  import('./components/modals/PreferencesModal').then((module) => ({
+    default: module.PreferencesModal,
+  })),
+)
+const PluginMarketplaceModal = lazy(() =>
+  import('./components/modals/PluginMarketplaceModal').then((module) => ({
+    default: module.PluginMarketplaceModal,
+  })),
+)
+const McpManagerModal = lazy(() =>
+  import('./components/modals/McpManagerModal').then((module) => ({
+    default: module.McpManagerModal,
+  })),
+)
+const ProfilesModal = lazy(() =>
+  import('./components/modals/ProfilesModal').then((module) => ({ default: module.ProfilesModal })),
+)
+const FsBrowserModal = lazy(() =>
+  import('./components/modals/FsBrowserModal').then((module) => ({
+    default: module.FsBrowserModal,
+  })),
+)
+const RecentChatsModal = lazy(() =>
+  import('./components/modals/RecentChatsModal').then((module) => ({
+    default: module.RecentChatsModal,
+  })),
+)
+const SyncModal = lazy(() =>
+  import('./components/modals/SyncModal').then((module) => ({ default: module.SyncModal })),
+)
+const AiUsageModal = lazy(() =>
+  import('./components/modals/AiUsageModal').then((module) => ({ default: module.AiUsageModal })),
+)
+const RemoteControlModal = lazy(() =>
+  import('./components/modals/RemoteControlModal').then((module) => ({
+    default: module.RemoteControlModal,
+  })),
+)
 const AgentCanvasPOC = lazy(() =>
   import('./components/AgentCanvasPOC').then((module) => ({ default: module.AgentCanvasPOC })),
 )
@@ -106,6 +151,9 @@ const MemoryAnalyticsModal = lazy(() =>
 const LEFT_SIDEBAR_MIN_PX = 220
 const LEFT_SIDEBAR_MAX_PX = 380
 const RIGHT_SIDEBAR_MIN_PX = 260
+// Before any poller mounts, so the first one already knows whether the window is in front.
+installWindowActivity()
+
 const RIGHT_SIDEBAR_MAX_PX = 420
 const WORKSPACE_MIN_PX = 240
 
@@ -128,6 +176,8 @@ function LoadingScreen({ reducedMotion = false }: { reducedMotion?: boolean }) {
           mouseRadius={260}
           mouseStrength={16}
           scale={1}
+          frameRate={20}
+          idleFreezeMs={4000}
           fit="cover"
           colors={['var(--fg-muted)', 'var(--fg)']}
           backgroundColor="transparent"
@@ -216,6 +266,9 @@ export default function App() {
   useCodexSessionBridge()
   useAgentsSidebarAutoOpen()
   useCliOpenRequests(hydrated)
+  useCloudAutoSync(hydrated)
+  useDockBadge(hydrated)
+  useCloudRelay(hydrated)
 
   useEffect(() => {
     void hydrate()
@@ -585,6 +638,12 @@ export default function App() {
                     <HomeView />
                   ) : activeView === 'agentSandbox' && AGENT_SANDBOX_ENABLED ? (
                     <AgentSandbox />
+                  ) : activeView === 'assistant' ? (
+                    <HermesAssistant />
+                  ) : activeView === 'brain' ? (
+                    <SecondBrain />
+                  ) : activeView === 'studio' ? (
+                    <Studio />
                   ) : activeView === 'agentCanvas' ? (
                     <AgentCanvasPOC />
                   ) : (
@@ -685,10 +744,26 @@ export default function App() {
         <AddContentModal />
         <AddBrowserModal />
         <NewSubTabModal />
-        <PreferencesModal />
-        <PluginMarketplaceModal />
-        <ProfilesModal />
-        <SyncModal />
+        {openModal === 'preferences' ? (
+          <Suspense fallback={null}>
+            <PreferencesModal />
+          </Suspense>
+        ) : null}
+        {openModal === 'pluginMarketplace' ? (
+          <Suspense fallback={null}>
+            <PluginMarketplaceModal />
+          </Suspense>
+        ) : null}
+        {openModal === 'profiles' ? (
+          <Suspense fallback={null}>
+            <ProfilesModal />
+          </Suspense>
+        ) : null}
+        {openModal === 'sync' ? (
+          <Suspense fallback={null}>
+            <SyncModal />
+          </Suspense>
+        ) : null}
         <FindJumpModal />
         <OnboardingModal />
         <WelcomeModal />
@@ -707,17 +782,37 @@ export default function App() {
         ) : null}
         <ThemePickerModal />
         <TopbarSettingsModal />
-        <AiUsageModal />
+        {openModal === 'aiUsage' ? (
+          <Suspense fallback={null}>
+            <AiUsageModal />
+          </Suspense>
+        ) : null}
         <UpdateModal />
         <WhatsNewModal />
-        <RecentChatsModal />
+        {openModal === 'recentChats' ? (
+          <Suspense fallback={null}>
+            <RecentChatsModal />
+          </Suspense>
+        ) : null}
         <HandoffModal />
-        <McpManagerModal />
+        {openModal === 'mcpManager' ? (
+          <Suspense fallback={null}>
+            <McpManagerModal />
+          </Suspense>
+        ) : null}
         <ContributedModals />
         <McpIntroModal />
-        <RemoteControlModal />
+        {openModal === 'remoteControl' ? (
+          <Suspense fallback={null}>
+            <RemoteControlModal />
+          </Suspense>
+        ) : null}
         <AuditModal />
-        <FsBrowserModal />
+        {openModal === 'fsBrowser' ? (
+          <Suspense fallback={null}>
+            <FsBrowserModal />
+          </Suspense>
+        ) : null}
       </ErrorBoundary>
       <InAppNotifications />
       {activeView === 'agentCanvas' ? <TokenHud /> : null}

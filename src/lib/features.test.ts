@@ -8,6 +8,8 @@ describe('normalizeEnabledFeatures', () => {
       browser: true,
       graphify: true,
       aiMemory: false,
+      secondBrain: false,
+      studio: false,
       mcp: true,
       playwright: false,
       orchestrator: false,
@@ -23,6 +25,8 @@ describe('normalizeEnabledFeatures', () => {
       browser: true,
       graphify: true,
       aiMemory: false,
+      secondBrain: false,
+      studio: false,
       mcp: true,
       playwright: false,
       orchestrator: false,
@@ -38,6 +42,8 @@ describe('normalizeEnabledFeatures', () => {
       browser: true,
       graphify: false,
       aiMemory: false,
+      secondBrain: false,
+      studio: false,
       mcp: true,
       playwright: false,
       orchestrator: false,
@@ -53,6 +59,8 @@ describe('normalizeEnabledFeatures', () => {
       browser: true,
       graphify: true,
       aiMemory: true,
+      secondBrain: false,
+      studio: false,
       mcp: true,
       playwright: false,
       orchestrator: false,
@@ -61,6 +69,14 @@ describe('normalizeEnabledFeatures', () => {
       wsl: true,
       agentsPanel: true,
     })
+  })
+
+  it('keeps the Second Brain off until it is turned on', () => {
+    expect(normalizeEnabledFeatures(undefined).secondBrain).toBe(false)
+    expect(normalizeEnabledFeatures({ enabledFeatures: { prs: false } }).secondBrain).toBe(false)
+    expect(normalizeEnabledFeatures({ enabledFeatures: { secondBrain: true } }).secondBrain).toBe(
+      true,
+    )
   })
 
   it('enables the Agents panel by default and backfills it for existing profiles', () => {

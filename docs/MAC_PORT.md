@@ -36,6 +36,92 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat(studio): Studio view for corte-viral runs (list runs, clip verdicts, profile checks, frame trims, review → chat), backed by `studio_*` commands
+  - Files: `src-tauri/src/studio.rs`, `src/lib/studio.ts`, `src/stores/studioStore.ts`, `src/components/Studio/`, `src/lib/tauri/studio.ts`
+  - Contract: feature id `studio` (default off); preferences gain `studioFolders: string[]`; active view `studio`; commands `studio_list_runs(roots)`, `studio_read_run(dir)`, `studio_write_review(dir, review)`, `studio_waveform(dir, media)`, `studio_probe(dir, media)`; review file `<run>/.athena/review.json` = `{ clips: { [clipId]: { decision: 'approve'|'reject'|null, note, trimIn, trimOut } }, sentAt? }`
+- `pending` · `platform` · fix(media): local media through the `athena-media://localhost/<path>` scheme (Range support, allow-list via `media_allow`) instead of the disabled asset protocol
+  - Files: `src-tauri/src/media_scheme.rs`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json` (CSP `img-src`/`media-src`), `src/lib/media.ts`, `src/components/ui/LocalImage.tsx`, `src/components/VideoPreview/index.tsx`, `src/components/ImagePreview/index.tsx`
+- `pending` · `contract` · feat(chat): master mode (team of Fable/Opus subagents via `--agents` and `--append-system-prompt`) and the live agent map from stream-json `task_*` events
+  - Files: `src/lib/claudeChat/master.ts`, `src/lib/claudeChat/protocol.ts` (`ChatTask`, `tasks`, `taskOrder`), `src/components/ClaudeChatView/AgentMap.tsx`, `src/components/ClaudeChatView/agentTasks.ts`, `src/components/ClaudeChatView/Composer.tsx`, `src/stores/claudeChatStore.ts`
+  - Contract: preferences gain `claudeChatMaster` (unset = on); Claude chats launch with `--agents <json>` (scout/builder on `fable`, architect/reviewer on `opus`) and `--append-system-prompt <lead instruction>` unless the tab already passes either; tasks come from the Agent tool call, `system` `task_started|task_progress|task_updated|task_notification`, and the Agent `tool_use_result` (`resolvedModel`, `totalTokens`, `totalDurationMs`)
+- `pending` · `contract` · feat(brain): Second Brain — SQLite FTS5 index over a markdown vault, standalone `athena-brain` stdio MCP server, injection into Claude/Codex/OpenCode terminals and Claude/ACP chats, graph view
+  - Files: `src-tauri/src/brain_core.rs`, `src-tauri/src/bin/athena-brain.rs`, `src-tauri/src/brain.rs`, `src/lib/secondBrain.ts`, `src/stores/brainStore.ts`, `src/components/SecondBrain/`, `src/components/ui/GraphCanvas.tsx`, `src/components/modals/preferences/BrainPanel.tsx`, `src/lib/claudeChat/acp.ts`, `src/stores/claudeChatStore.ts`
+  - Contract: feature id `secondBrain` (default off); preferences gain `secondBrainVault`; active view `brain`; index at `<data_local>/com.libertygardenal.athena/brain/<sha256(vault)[..12]>/index.sqlite` (schema v1); MCP server `athena-brain serve --vault <p> [--allow-write <folder>]…` with tools `brain_search`, `brain_read`, `brain_note_info`, `brain_links`, `brain_project_brief`, `brain_recent`, `brain_patch`, `brain_create`, `brain_stats`; MCP key `brain`; ACP `session/new|load` carry `mcpServers`; event `brain://changed`
+- `pending` · `ui` · feat(feedback): shared StateNotice (loading/empty/error with retry), one-click Reconnect for the cloud remote, toasts for Run start, server up and account switch
+  - Files: `src/components/ui/StateNotice.tsx`, `src/components/HermesAssistant/HermesPanel.tsx`, `src/components/modals/preferences/CloudRemoteSection.tsx`, `src/stores/devServerStore.ts`, `src/stores/claudeAccountsStore.ts`
+- `pending` · `ui` · feat(palette): ⌘K command center with native actions, suggestions and accent-insensitive fuzzy search
+  - Files: `src/lib/appCommands.ts`, `src/components/modals/FindJumpModal.tsx`, `src/hooks/useKeybindings.ts`
+- `pending` · `ui` · perf(start): WebP Home/loading art, smaller mark, font-display swap, nine modals lazy-loaded, delayed first cloud sync
+  - Files: `src/App.tsx`, `src/assets/home-art.webp`, `src/assets/home-bg-right.webp`, `src/styles/theme.css`, `src/hooks/useCloudAutoSync.ts`
+- `pending` · `ui` · perf(chat): history window with "show earlier", content-visibility on turns, 30 Hz streaming batches, phone-gated relay snapshots, composer key hints, ⌘K opens the palette
+  - Files: `src/components/ClaudeChatView/index.tsx`, `src/stores/claudeChatStore.ts`, `src/hooks/useCloudRelay.ts`, `src/hooks/useKeybindings.ts`
+- `pending` · `ui` · perf(idle): Home art freezes when idle, no blur over it, pollers and CSS animations pause while the window is inactive
+  - Files: `src/components/ui/ascii-effect.tsx`, `src/lib/windowActivity.ts`, `src/hooks/usePolling.ts`, `src/components/HomeView/HomeView.module.css`, `src/styles/theme.css`, `scripts/perf-sample.sh`
+- `pending` · `ui` · feat(remote): project pictures with agent badges on the phone list; in-page QR scanner (jsQR) to pair again
+  - Files: `src/hooks/useCloudRelay.ts` (`icons` message), `src/lib/remoteRelay.ts`, `server/sync/web/app.js`, `server/sync/web/jsqr.js`, `server/sync/web/agents/`
+  - Contract: relay message `icons { [projectId]: dataUrl }`; chat summaries gain `projectId` and `assistant`
+- `pending` · `contract` · feat(remote): cloud relay for chats (desktop connects out over WebSocket; phone web app at `<server>/m`, QR pairing)
+  - Files: `server/sync/src/relay.js`, `server/sync/src/ws.js`, `server/sync/web/`, `src-tauri/src/cloud_relay.rs`, `src/hooks/useCloudRelay.ts`, `src/lib/remoteRelay.ts`, `src/components/modals/preferences/CloudRemoteSection.tsx`
+  - Contract: preferences gain `cloudRemote`; server routes `POST /relay/pairing` (auth), `POST /relay/pair`, `GET /m*`, WebSocket `/relay` with `hello {role, token}`; messages `chats`, `chat`, `list`, `open`, `close`, `send`, `permission`, `interrupt`, `presence`
+- `pending` · `backend` · fix(hermes): SSH keepalives, automatic reconnect on exit 255, move new sessions off the `auto:` model
+  - Files: `src-tauri/src/claude_chat.rs`, `src/stores/claudeChatStore.ts`, `src/lib/claudeChat/acp.ts`, `src/components/ClaudeChatView/index.tsx`
+- `pending` · `ui` · feat(hermes): embedded Hermes dashboard over an SSH tunnel; fix(hermes): stream the OAuth sign-in output raw so links are never cut
+  - Files: `src-tauri/src/hermes_motor.rs` (`hermes_dashboard_open`), `src/components/HermesAssistant/HermesPanel.tsx`, `src/components/HermesAssistant/HermesMotor.tsx`
+- `pending` · `contract` · feat(hermes): Motor panel (OAuth sign-in in a PTY over SSH, API key written to ~/.hermes/.env via stdin) and address-based server connect
+  - Files: `src-tauri/src/hermes_motor.rs`, `src-tauri/src/claude_chat.rs` (`hermes_resolve_server`), `src/components/HermesAssistant/HermesMotor.tsx`, `src/components/HermesAssistant/index.tsx`
+  - Contract: preferences gain `hermesServerLabel`; commands `hermes_motor_login|input|cancel|set_key|status`, `hermes_resolve_server`; event `hermes-motor://output`
+- `pending` · `ui` · feat(hermes): Hermes portrait and pixel logo, gold accent in the assistant, first-connection card listing SSH hosts
+  - Files: `src/components/HermesAssistant/HermesHero.tsx`, `src/components/HermesAssistant/index.tsx`, `src-tauri/src/claude_chat.rs` (`hermes_setup_info`), `src/assets/hermes-avatar.png`, `src/assets/hermes-logo.png`
+- `pending` · `contract` · feat(hermes): personal Hermes assistant view with ACP model switching (session/set_model)
+  - Files: `src/components/HermesAssistant/index.tsx`, `src/lib/claudeChat/acp.ts`, `src/stores/claudeChatStore.ts`, `src/App.tsx`
+  - Contract: active view `assistant`; preferences gain `hermesAssistant { sessionId, model }`; the remote Hermes command is `PATH="$HOME/.local/bin:$PATH" exec hermes acp` over `ssh -T -o BatchMode=yes <host>`
+- `pending` · `contract` · feat(chat): ACP client for Hermes (local or over SSH) and Kimi; Hermes becomes a builtin agent type
+  - Files: `src/lib/claudeChat/acp.ts`, `src-tauri/src/claude_chat.rs`, `src/stores/claudeChatStore.ts`, `src/components/modals/preferences/AgentAccountsPage.tsx`, `src/lib/types.ts`
+  - Contract: agent type `hermes`; preferences gain `hermesSshHost` and `hermesRemoteDir`; `claude_chat_start` accepts `agent: "kimi" | "hermes"` and `remoteHost`; new command `hermes_remote_home`; Kimi and Hermes sub-tabs store the ACP session id as `sessionId`
+- `pending` · `contract` · feat(chat): Grok tabs open in the chat view, one headless `grok` process per message resuming the tab's session
+  - Files: `src-tauri/src/claude_chat.rs`, `src/lib/claudeChat/grok.ts`, `src/stores/claudeChatStore.ts`, `src/components/ClaudeChatView/index.tsx`
+  - Contract: `claude_chat_start` accepts `agent: "grok"` and requires a UUID `sessionId`, which the chat mints for a new conversation and stores on the sub-tab
+- `pending` · `contract` · feat(chat): Antigravity tabs open in the chat view through agy stream-json, translated to the Claude event shape
+  - Files: `src-tauri/src/claude_chat.rs`, `src/lib/claudeChat/antigravity.ts`, `src/stores/claudeChatStore.ts`, `src/components/ClaudeChatView/index.tsx`, `src/components/TerminalPane/index.tsx`
+  - Contract: `claude_chat_start` takes an optional `agent` (`claude` | `antigravity`); Antigravity sub-tabs store the agy conversation id as `sessionId`
+- `skip (the Swift app reads the Keychain with its own signed identity)` · `platform` · fix(macos): read Claude and Antigravity Keychain items through /usr/bin/security
+  - Files: `src-tauri/src/keychain.rs`, `src-tauri/src/claude_usage.rs`, `src-tauri/src/claude_accounts.rs`, `src-tauri/src/antigravity_usage.rs`
+- `pending` · `ui` · feat(jump): recent sessions ranked by attention with ⌘1–⌘6 in Find & jump
+  - Files: `src/lib/jumpRanking.ts`, `src/components/modals/FindJumpModal.tsx`
+- `pending` · `ui` · feat(macos): Dock badge with the count of finished agents and chats awaiting permission
+  - Files: `src/hooks/useDockBadge.ts`, `src/App.tsx`, `src-tauri/capabilities/default.json`
+- `pending` · `ui` · feat(chat): usage limit bar above the composer and an Account & usage panel
+  - Files: `src/components/ClaudeChatView/UsageBanner.tsx`, `src/components/ClaudeChatView/ClaudeChatView.module.css`
+- `pending` · `backend` · fix(sessions): skip Claude Code command wrapper tags in session titles; pane header rename renames the sidebar row
+  - Files: `src-tauri/src/claude_sessions.rs`, `src/components/TerminalPane/index.tsx`
+- `pending` · `contract` · feat(sidebar): Run button starts the project's dev server and opens its address in a browser pane
+  - Files: `src-tauri/src/project_detector.rs`, `src/stores/devServerStore.ts`, `src/lib/devServer.ts`, `src/components/ProjectSidebar/RunControl.tsx`
+  - Contract: projects gain an optional `runScript` (the `package.json` script the Run button starts)
+- `pending` · `ui` · feat(chat): timeline of steps, IN/OUT command boxes, thinking duration and the animated working star
+  - Files: `src/components/ClaudeChatView/ToolCard.tsx`, `src/components/ClaudeChatView/index.tsx`, `src/components/ClaudeChatView/ClaudeChatView.module.css`
+- `pending` · `ui` · feat(home): Claude account tabs on the usage card, active one framed, click to switch
+  - Files: `src/components/HomeView/UsageStrip.tsx`, `src/components/HomeView/HomeView.module.css`
+- `pending` · `backend` · fix(accounts): report expired Codex/Kimi/Antigravity sessions; decode go-keyring Keychain secrets for Antigravity
+  - Files: `src-tauri/src/agent_auth.rs`, `src-tauri/src/antigravity_usage.rs`
+- `pending` · `backend` · feat(accounts): agent accounts page with sign-in for Codex, Kimi, Grok and Antigravity status
+  - Files: `src-tauri/src/agent_auth.rs`, `src/components/modals/preferences/AgentAccountsPage.tsx`
+- `pending` · `contract` · feat(claude): several Claude accounts with shared tools and history
+  - Files: `src-tauri/src/claude_accounts.rs`, `src/stores/claudeAccountsStore.ts`, `src/components/TitleBar/ClaudeAccountsMenu.tsx`
+  - Contract: `claude-accounts.json` in app data (`accounts[{id,label,configDir,createdAt}]`, `activeId`); one `CLAUDE_CONFIG_DIR` folder per account under `claude-accounts/`, with links to the shared parts of `~/.claude`; sub-tab `chat` gains `effort` and `accountId`; preferences gain `claudeChatAutoCompact`
+- `pending` · `ui` · feat(chat): context ring with auto-compaction, command palette, mode menu with effort
+  - Files: `src/components/ClaudeChatView/Composer.tsx`, `src/components/ClaudeChatView/ChatMenus.tsx`, `src/stores/claudeChatStore.ts`
+- `pending` · `backend` · feat(github): list, create and link repositories from New project
+  - Files: `src-tauri/src/github_repos.rs`, `src/components/modals/GithubRepoField.tsx`, `src/components/modals/NewProjectModal.tsx`
+- `skip (the Swift app already uses native macOS chrome)` · `platform` · fix(macos): native title bar overlay with traffic lights and full screen
+  - Files: `src-tauri/tauri.macos.conf.json`, `src/components/TitleBar/index.tsx`
+- `pending` · `contract` · feat(brand): black-and-white default theme and new logo
+  - Files: `src/lib/types.ts`, `src/stores/projectsStore.migrations.ts`, `src/assets/athena-logo.png`
+  - Contract: preferences default `uiTheme` and `appIconTheme` to `elite-pure-black`; new `athenaMonochromeApplied` flag moves `elite-indigo` profiles once
+- `pending` · `platform` · fix(install): shell installers and a user-writable npm prefix off Windows
+  - Files: `src/lib/agentInstall.ts`
+- `pending` · `contract` · feat(sync): Athena account sync server and client
+  - Files: `server/sync/src/app.js`, `src-tauri/src/cloud_sync.rs`, `src/lib/cloudSync.ts`
+  - Contract: server API `POST /auth/{github,register,login,logout}`, `GET|DELETE /me`, `GET /sync`, `GET|PUT /sync/{preferences,projects,sessions}` with `baseRevision` and 409 on conflict; `projects` and `sessions` document shapes in `src/lib/cloudDocuments.ts`; `cloud_sync.json` gains `provider` and `revisions`
 - `pending` · `contract` · feat(chat): Claude chat view over stream-json
   - Files: `src-tauri/src/claude_chat.rs`, `src/lib/claudeChat/protocol.ts`, `src/components/ClaudeChatView/index.tsx`
   - Contract: sub-tabs in `projects.json` gain optional `view` (`chat` | `terminal`) and `chat` (`{ model?, permissionMode? }`); preferences gain optional `claudeChatView` (unset means on). No migration: absent fields keep today's defaults

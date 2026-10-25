@@ -22,7 +22,7 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { requestAppClose } from '../../hooks/useCloseConfirmation'
 import { useRouter9Runtime } from '../../hooks/useRouter9Runtime'
@@ -31,9 +31,10 @@ import { loadClaudeUsage } from '../../lib/claudeUsageCache'
 import { getCachedCodexUsage } from '../../lib/codexUsageCache'
 import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
 import { useT } from '../../lib/i18n'
+import { ClaudeAccountsMenu } from './ClaudeAccountsMenu'
 import { useSidebarViews } from '../../lib/viewPlacement'
 import { observeClaudeReset, observeCodexReset } from '../../lib/limitResetWatch'
-import { formatShortcut } from '../../lib/platform'
+import { formatShortcut, isMacOS } from '../../lib/platform'
 import { codexHeadlineWindow, hasCodexWindow, killPty, remoteControlInfo } from '../../lib/tauri'
 import { usePomodoroStore } from '../../stores/pomodoroStore'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -442,7 +443,8 @@ export function TitleBar() {
     }
   }, [setKimiUsage, usageAccess.kimi])
 
-  const win = getCurrentWindow()
+  // One handle for the bar's lifetime; a new one per render would re-run every window effect.
+  const win = useMemo(() => getCurrentWindow(), [])
 
   useEffect(() => {
     const update = (focused: boolean) => {
@@ -468,6 +470,43 @@ export function TitleBar() {
     void win.setTitle(APP_TITLE)
   }, [win])
 
+  const [accountsOpen, setAccountsOpen] = useState(false)
+
+  // macOS draws its own traffic lights over the bar (see tauri.macos.conf.json); the bar keeps
+  // room for them except in full screen, where macOS hides them.
+  const nativeChrome = isMacOS()
+  const [fullscreen, setFullscreen] = useState(false)
+  useEffect(() => {
+    if (!nativeChrome) return
+    let unlisten: (() => void) | undefined
+    let disposed = false
+    const timers: number[] = []
+    const check = () => {
+      void win
+        .isFullscreen()
+        .then((value) => {
+          if (!disposed) setFullscreen(value)
+        })
+        .catch(() => undefined)
+    }
+    // The resize fires when the full-screen animation starts, before macOS reports the new state,
+    // so the state is read again until the animation is over.
+    const update = () => {
+      timers.splice(0).forEach((id) => window.clearTimeout(id))
+      for (const delay of [0, 200, 500, 900, 1400]) timers.push(window.setTimeout(check, delay))
+    }
+    update()
+    void win.onResized(update).then((off) => {
+      if (disposed) off()
+      else unlisten = off
+    })
+    return () => {
+      disposed = true
+      timers.forEach((id) => window.clearTimeout(id))
+      unlisten?.()
+    }
+  }, [win, nativeChrome])
+
   return (
     <div
       className={styles.bar}
@@ -485,6 +524,9 @@ export function TitleBar() {
       }
     >
       <div className={styles.barStart}>
+        {nativeChrome && !fullscreen ? (
+          <div className={styles.trafficLights} data-tauri-drag-region aria-hidden />
+        ) : null}
         <button
           type="button"
           className={styles.iconBtn}
@@ -744,8 +786,11 @@ export function TitleBar() {
                 <span>{remoteConnectedLabel}</span>
               </button>
             ) : null}
-            {preferences.topbarShowClaudeUsage && claudeUsage !== null ? (
-              <div className={styles.usageWidget}>
+            {preferences.topbarShowClaudeUsage ? (
+              <div
+                className={styles.usageWidget}
+                data-menu-open={accountsOpen ? 'true' : undefined}
+              >
                 <button
                   type="button"
                   className={`${styles.usagePill} ${styles.claudeUsage}`}
@@ -753,45 +798,56 @@ export function TitleBar() {
                   data-stale={claudeUsageStale ? 'true' : undefined}
                   style={
                     {
-                      '--pill-color': usagePillColor(claudeUsage.five_hour.utilization),
+                      '--pill-color': usagePillColor(claudeUsage?.five_hour.utilization ?? 0),
                     } as React.CSSProperties
                   }
-                  onClick={() => openModal('aiUsage')}
-                  title={t('ui.titlebar.openUsageDetails')}
-                  aria-label={t('ui.titlebar.openUsageDetails')}
+                  onClick={() => setAccountsOpen(!accountsOpen)}
+                  title={t('claudeAccounts.title')}
+                  aria-label={t('claudeAccounts.title')}
+                  aria-expanded={accountsOpen}
                 >
                   <ClaudeIcon size={13} />
-                  <span>{claudeUsage.five_hour.utilization.toFixed(0)}%</span>
+                  <span>
+                    {claudeUsage ? `${claudeUsage.five_hour.utilization.toFixed(0)}%` : '—'}
+                  </span>
                 </button>
-                <div
-                  className={styles.usagePopover}
-                  role="tooltip"
-                  aria-label={t('ui.titlebar.itemClaude')}
-                >
-                  <div className={styles.usagePopoverTitle}>{t('ui.titlebar.itemClaude')}</div>
-                  <div className={styles.usagePopoverMain}>
-                    <span>{t('widget.usage5h')}</span>
-                    <strong>{formatPct(claudeUsage.five_hour.utilization)}</strong>
-                  </div>
-                  <div className={styles.usagePopoverLine}>
-                    <span>{t('widget.week')}</span>
-                    <strong>{formatPct(claudeUsage.seven_day.utilization)}</strong>
-                  </div>
-                  <div className={styles.usagePopoverLine}>
-                    <span>{t('ws.usageOpusLabel')}</span>
-                    <strong>{formatPct(claudeUsage.seven_day_opus.utilization)}</strong>
-                  </div>
-                  {(claudeUsage.model_limits ?? []).map((limit) => (
-                    <div key={limit.model} className={styles.usagePopoverLine}>
-                      <span>{t('ws.usageModelLabel', { model: limit.model.toLowerCase() })}</span>
-                      <strong>{formatPct(limit.utilization)}</strong>
+                <ClaudeAccountsMenu
+                  open={accountsOpen}
+                  onClose={() => setAccountsOpen(false)}
+                  onOpenDetails={() => openModal('aiUsage')}
+                  onManage={() => openModal('preferences', { category: 'agentAccounts' })}
+                />
+                {claudeUsage ? (
+                  <div
+                    className={styles.usagePopover}
+                    role="tooltip"
+                    aria-label={t('ui.titlebar.itemClaude')}
+                  >
+                    <div className={styles.usagePopoverTitle}>{t('ui.titlebar.itemClaude')}</div>
+                    <div className={styles.usagePopoverMain}>
+                      <span>{t('widget.usage5h')}</span>
+                      <strong>{formatPct(claudeUsage.five_hour.utilization)}</strong>
                     </div>
-                  ))}
-                  <div className={styles.usagePopoverFooter}>
-                    {t('widget.resetLabel', { w: '5h' })} ·{' '}
-                    {formatResetTime(claudeUsage.five_hour.resets_at)}
+                    <div className={styles.usagePopoverLine}>
+                      <span>{t('widget.week')}</span>
+                      <strong>{formatPct(claudeUsage.seven_day.utilization)}</strong>
+                    </div>
+                    <div className={styles.usagePopoverLine}>
+                      <span>{t('ws.usageOpusLabel')}</span>
+                      <strong>{formatPct(claudeUsage.seven_day_opus.utilization)}</strong>
+                    </div>
+                    {(claudeUsage.model_limits ?? []).map((limit) => (
+                      <div key={limit.model} className={styles.usagePopoverLine}>
+                        <span>{t('ws.usageModelLabel', { model: limit.model.toLowerCase() })}</span>
+                        <strong>{formatPct(limit.utilization)}</strong>
+                      </div>
+                    ))}
+                    <div className={styles.usagePopoverFooter}>
+                      {t('widget.resetLabel', { w: '5h' })} ·{' '}
+                      {formatResetTime(claudeUsage.five_hour.resets_at)}
+                    </div>
                   </div>
-                </div>
+                ) : null}
               </div>
             ) : null}
             {preferences.topbarShowCodexUsage && codexUsage !== null ? (
@@ -992,33 +1048,37 @@ export function TitleBar() {
             )}
           </button>
         ) : null}
-        <button
-          type="button"
-          className={styles.windowBtn}
-          onClick={() => void win.minimize()}
-          title={t('ui.titlebar.minimize')}
-          aria-label={t('ui.titlebar.minimize')}
-        >
-          <Minus size={14} />
-        </button>
-        <button
-          type="button"
-          className={styles.windowBtn}
-          onClick={() => void win.toggleMaximize()}
-          title={t('ui.titlebar.maximize')}
-          aria-label={t('ui.titlebar.maximize')}
-        >
-          <Maximize2 size={12} />
-        </button>
-        <button
-          type="button"
-          className={`${styles.windowBtn} ${styles.close}`}
-          onClick={() => void requestAppClose()}
-          title={t('ui.titlebar.close')}
-          aria-label={t('ui.titlebar.close')}
-        >
-          <X size={14} />
-        </button>
+        {nativeChrome ? null : (
+          <>
+            <button
+              type="button"
+              className={styles.windowBtn}
+              onClick={() => void win.minimize()}
+              title={t('ui.titlebar.minimize')}
+              aria-label={t('ui.titlebar.minimize')}
+            >
+              <Minus size={14} />
+            </button>
+            <button
+              type="button"
+              className={styles.windowBtn}
+              onClick={() => void win.toggleMaximize()}
+              title={t('ui.titlebar.maximize')}
+              aria-label={t('ui.titlebar.maximize')}
+            >
+              <Maximize2 size={12} />
+            </button>
+            <button
+              type="button"
+              className={`${styles.windowBtn} ${styles.close}`}
+              onClick={() => void requestAppClose()}
+              title={t('ui.titlebar.close')}
+              aria-label={t('ui.titlebar.close')}
+            >
+              <X size={14} />
+            </button>
+          </>
+        )}
       </div>
       {tabMenu ? (
         <ContextMenu

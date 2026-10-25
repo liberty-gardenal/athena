@@ -554,3 +554,22 @@ describe('projects file migration', () => {
     })
   })
 })
+
+describe('Athena black-and-white theme', () => {
+  it('moves the inherited purple default over once', () => {
+    const migrated = normalizePreferences({ uiTheme: 'elite-indigo', appIconTheme: 'elite-indigo' })
+    expect(migrated.uiTheme).toBe('elite-pure-black')
+    expect(migrated.appIconTheme).toBe('elite-pure-black')
+    expect(migrated.athenaMonochromeApplied).toBe(true)
+  })
+
+  it('keeps a theme chosen after the move, purple included', () => {
+    const kept = normalizePreferences({
+      uiTheme: 'elite-indigo',
+      appIconTheme: 'elite-indigo',
+      athenaMonochromeApplied: true,
+    })
+    expect(kept.uiTheme).toBe('elite-indigo')
+    expect(normalizePreferences({ uiTheme: 'nord' }).uiTheme).toBe('nord')
+  })
+})

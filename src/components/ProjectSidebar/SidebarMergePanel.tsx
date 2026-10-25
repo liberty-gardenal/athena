@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useGsdSyncSessionsWatcher } from '../../hooks/useGsdSyncSessions'
 import { type MessageKey, useT } from '../../lib/i18n'
+import { evaluateMergeGuard } from '../../lib/pullRequestMerge'
 import {
   detectProjectStack,
   type DiffSummaryEntry,
   gitDiffSummary,
-  gitStatus,
   githubPrFind,
   githubPrMerge,
+  gitStatus,
   type GsdProcedureStep,
   healthProbe,
   type HealthProbeResult,
@@ -26,7 +27,6 @@ import {
   worktreeRemove,
   writePty,
 } from '../../lib/tauri'
-import { evaluateMergeGuard } from '../../lib/pullRequestMerge'
 import type { AgentType } from '../../lib/types'
 import { MERGE_BUSY_PHASES, type MergePhase, useMergeStore } from '../../stores/mergeStore'
 import { getProjectRepoRoot, useProjectsStore } from '../../stores/projectsStore'

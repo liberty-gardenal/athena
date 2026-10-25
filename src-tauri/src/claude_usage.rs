@@ -82,13 +82,8 @@ fn discover_token() -> Option<String> {
         usernames.push(u.to_string());
     }
     for username in &usernames {
-        if let Ok(entry) = keyring::Entry::new(service, username) {
-            if let Ok(secret) = entry.get_password() {
-                if secret.is_empty() {
-                    continue;
-                }
-                return Some(extract_token_from_secret(&secret));
-            }
+        if let Some(secret) = crate::keychain::read_generic(service, username) {
+            return Some(extract_token_from_secret(&secret));
         }
     }
 
@@ -111,10 +106,21 @@ fn extract_token_from_secret(secret: &str) -> String {
     secret.to_string()
 }
 
+/// Usage of the active Claude account (see `claude_accounts`).
 #[tauri::command]
-pub async fn get_claude_usage() -> Result<ClaudeUsage, String> {
-    let token = discover_token().ok_or_else(|| "no_token".to_string())?;
+pub async fn get_claude_usage(app: tauri::AppHandle) -> Result<ClaudeUsage, String> {
+    let config_dir = crate::claude_accounts::config_dir_for(&app, None).unwrap_or(None);
+    let token = tokio::task::spawn_blocking(move || match config_dir {
+        Some(dir) => crate::claude_accounts::token_for(Some(&dir)),
+        None => discover_token(),
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or_else(|| "no_token".to_string())?;
+    usage_with_token(&token).await
+}
 
+pub async fn usage_with_token(token: &str) -> Result<ClaudeUsage, String> {
     let client = http_client();
     let resp = client
         .get("https://api.anthropic.com/api/oauth/usage")

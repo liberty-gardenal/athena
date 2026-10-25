@@ -1,28 +1,28 @@
-import { convertFileSrc } from '@tauri-apps/api/core'
 import { Bot } from 'lucide-react'
 import { useState } from 'react'
 
 import { isAgentEnabled } from '../../../lib/agentProviders'
 import {
-  CUSTOM_AGENT_ACCENT_TOKENS,
-  CUSTOM_AGENT_ICON_KEYS,
-  iconFileImportError,
-  isValidImageIconUrl,
-  normalizeCustomAgentId,
-  type CustomAgentValidationError,
-  toCustomAgentDefinition,
-  validateCustomAgent,
-} from '../../../lib/customAgents'
-import {
   importCustomAgentIconAsset,
   invalidateCustomAgentIconAsset,
   isCustomIconFileAvailable,
 } from '../../../lib/customAgentIconAssets'
+import {
+  CUSTOM_AGENT_ACCENT_TOKENS,
+  CUSTOM_AGENT_ICON_KEYS,
+  type CustomAgentValidationError,
+  iconFileImportError,
+  isValidImageIconUrl,
+  normalizeCustomAgentId,
+  toCustomAgentDefinition,
+  validateCustomAgent,
+} from '../../../lib/customAgents'
 import { pickFile } from '../../../lib/dialog'
 import { type MessageKey, useT } from '../../../lib/i18n'
 import type { CustomAgentDefinition, CustomAgentIconSpec } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { customAgentIconComponent } from '../../icons/customAgentIcons'
+import { LocalImage } from '../../ui/LocalImage'
 import styles from './CustomAgentsSection.module.css'
 
 const ERROR_KEY: Record<CustomAgentValidationError, MessageKey> = {
@@ -106,8 +106,8 @@ function PickedFilePreview({ path }: { path: string }) {
   const [failed, setFailed] = useState(false)
   if (failed) return <Bot size={20} />
   return (
-    <img
-      src={convertFileSrc(path)}
+    <LocalImage
+      path={path}
       alt=""
       width={20}
       height={20}

@@ -1,0 +1,39 @@
+.section {
+  padding: 4px 10px 6px;
+  color: var(--fg-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.attention {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-working);
+}
+
+.attention[data-attention='needsYou'] {
+  background: var(--status-waiting);
+}
+
+.shortcut {
+  flex: none;
+  margin-left: 8px;
+  padding: 1px 5px;
+  color: var(--fg-faint);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font: 10.5px var(--font-mono);
+}
+
+.detail {
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

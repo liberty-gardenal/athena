@@ -16,6 +16,7 @@ import { requestRemoteControlPreference } from '../../../lib/remoteControlConsen
 import { useProjectsStore } from '../../../stores/projectsStore'
 import controls from '../controls.module.css'
 import styles from './RemoteControlPage.module.css'
+import { CloudRemoteSection } from './CloudRemoteSection'
 import { SettingsSection } from './primitives'
 import { RemoteControlSettingsFields } from '../RemoteControlSettingsFields'
 
@@ -72,6 +73,7 @@ export function RemoteControlPage() {
 
   return (
     <>
+      <CloudRemoteSection />
       <SettingsSection
         id="remote-tutorial"
         title={t('remote.tutorialTitle')}

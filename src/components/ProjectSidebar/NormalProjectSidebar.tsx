@@ -11,6 +11,8 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import {
+  Brain,
+  Clapperboard,
   Folder,
   FolderPlus,
   Grid3x3,
@@ -25,25 +27,26 @@ import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../lib/i18n'
-import { sidebarTabLabel, sidebarTabPanelLabel } from '../../lib/plugins'
-import { useSidebarViews } from '../../lib/viewPlacement'
 import { formatShortcut } from '../../lib/platform'
+import { sidebarTabLabel, sidebarTabPanelLabel } from '../../lib/plugins'
 import {
   sidebarDragKind,
   type SidebarDropIndicator,
   sidebarInsertionIndex,
 } from '../../lib/sidebarDrag'
 import { type Group, type Project } from '../../lib/types'
+import { useSidebarViews } from '../../lib/viewPlacement'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ContributedView } from '../ContributedView'
 import { EmptyState } from '../EmptyState'
+import { HermesIcon } from '../icons/AgentIcons'
 import { SidebarNowPlaying } from '../SidebarNowPlaying'
 import { UserProfile } from '../UserProfile'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { FileExplorer } from './FileExplorer'
-import { NormalGroupNode as GroupNode } from './NormalGroupNode'
 import { LayoutFooter, WorkspaceLayoutFooter } from './LayoutFooter'
+import { NormalGroupNode as GroupNode } from './NormalGroupNode'
 import { NormalProjectNode as ProjectNode } from './NormalProjectNode'
 import styles from './NormalProjectSidebar.module.css'
 import { createSidebarMenus } from './sidebarMenus'
@@ -160,6 +163,8 @@ export function NormalProjectSidebar() {
   const openModal = useUiStore((s) => s.openModal_)
   const activeView = useUiStore((s) => s.activeView)
   const setActiveView = useUiStore((s) => s.setActiveView)
+  const secondBrainEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.secondBrain)
+  const studioEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.studio)
   const activeTerminalRef = useUiStore((s) => s.activeTerminal)
   const setActiveTerminal = useUiStore((s) => s.setActiveTerminal)
   const setFocusedTerminal = useUiStore((s) => s.setFocusedTerminal)
@@ -489,6 +494,46 @@ export function NormalProjectSidebar() {
           <Home size={14} />
           <span>{t('ui.sidebar.home')}</span>
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'assistant'}
+          className={`${styles.sidebarTab} ${activeView === 'assistant' ? styles.sidebarTabActive : ''}`}
+          onClick={() => setActiveView('assistant')}
+          title={t('hermesAssistant.open')}
+          aria-label={t('hermesAssistant.title')}
+        >
+          <HermesIcon size={14} />
+          <span>{t('hermesAssistant.short')}</span>
+        </button>
+        {secondBrainEnabled ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'brain'}
+            className={`${styles.sidebarTab} ${activeView === 'brain' ? styles.sidebarTabActive : ''}`}
+            onClick={() => setActiveView('brain')}
+            title={t('brain.open')}
+            aria-label={t('brain.title')}
+          >
+            <Brain size={14} />
+            <span>{t('brain.short')}</span>
+          </button>
+        ) : null}
+        {studioEnabled ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'studio'}
+            className={`${styles.sidebarTab} ${activeView === 'studio' ? styles.sidebarTabActive : ''}`}
+            onClick={() => setActiveView('studio')}
+            title={t('studio.open')}
+            aria-label={t('studio.title')}
+          >
+            <Clapperboard size={14} />
+            <span>{t('studio.short')}</span>
+          </button>
+        ) : null}
         <button
           type="button"
           role="tab"

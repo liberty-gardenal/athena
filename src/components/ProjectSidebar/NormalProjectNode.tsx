@@ -1,4 +1,3 @@
-import { ProjectGrids } from './ProjectGrids'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { ChevronDown, Folder, MoreHorizontal, Network, Pause, Plus } from 'lucide-react'
 
@@ -11,6 +10,8 @@ import { Collapse } from '../ui/Collapse'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
 import styles from './NormalProjectSidebar.module.css'
 import { NormalTerminalNode } from './NormalTerminalNode'
+import { ProjectGrids } from './ProjectGrids'
+import { RunControl } from './RunControl'
 
 export type NormalProjectNodeProps = {
   project: Project
@@ -110,6 +111,9 @@ export function NormalProjectNode({
           <Network size={12} className={styles.agentProjectIcon} />
         ) : null}
         {allDisabled ? <Pause size={11} className={styles.projectPauseIcon} /> : null}
+        {project.mode !== 'agentSandbox' ? (
+          <RunControl project={project} hoverClassName={styles.rowHoverBtn} />
+        ) : null}
         <button
           type="button"
           className={`${styles.rowHoverBtn} ${isEmpty ? styles.rowHoverBtnVisible : ''}`}

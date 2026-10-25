@@ -7,6 +7,8 @@ import styles from './ClaudeChatView.module.css'
 import { type DiffLine, diffStats, summarizeTool, toolDiff } from './toolSummary'
 
 const PREVIEW_LINES = 14
+/** Output lines a collapsed IN/OUT box shows, like the IDE extensions. */
+const PEEK_LINES = 4
 
 export type ToolState = 'running' | 'waiting' | 'done' | 'error' | 'stopped'
 
@@ -66,6 +68,70 @@ function OutputView({ text, isError }: { text: string; isError: boolean }) {
   )
 }
 
+/** The extensions' IN/OUT box: one line of input and a peek at the output until it is opened. */
+function IoBox({
+  input,
+  output,
+  isError,
+  open,
+  onToggle,
+}: {
+  input: string
+  output: string | null
+  isError: boolean
+  open: boolean
+  onToggle: () => void
+}) {
+  const t = useT()
+  const lines = useMemo(
+    () => (output ? output.replace(/\n+$/, '').split('\n') : []),
+    [output],
+  )
+  const peek = open ? lines : lines.slice(0, PEEK_LINES)
+  const hidden = lines.length - peek.length
+  return (
+    <div
+      className={styles.io}
+      data-open={open}
+      role="button"
+      tabIndex={0}
+      aria-expanded={open}
+      onClick={(event) => {
+        // Selecting text inside an open box must not close it.
+        if (open && window.getSelection()?.toString()) return
+        event.stopPropagation()
+        onToggle()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onToggle()
+        }
+      }}
+    >
+      <div className={styles.ioRow}>
+        <span className={styles.ioLabel}>{t('claudeChat.ioIn')}</span>
+        <pre className={styles.ioIn}>{input}</pre>
+      </div>
+      {output?.trim() ? (
+        <div className={styles.ioRow} data-out>
+          <span className={styles.ioLabel} data-error={isError}>
+            {t('claudeChat.ioOut')}
+          </span>
+          <div className={styles.ioOutWrap}>
+            <pre className={styles.ioOut} data-error={isError}>
+              {peek.join('\n')}
+            </pre>
+            {hidden > 0 ? (
+              <span className={styles.ioMore}>{t('claudeChat.showMore', { count: hidden })}</span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 function TodoList({ input }: { input: Record<string, unknown> }) {
   const todos = Array.isArray(input.todos) ? (input.todos as Record<string, unknown>[]) : []
   return (
@@ -111,6 +177,13 @@ export const ToolCard = memo(function ToolCard({
   const diff = useMemo(() => toolDiff(block.name, block.input), [block.name, block.input])
   const stats = diff && block.name !== 'Write' ? diffStats(diff) : null
   const isTodo = block.name === 'TodoWrite'
+  const command =
+    block.name === 'Bash' && typeof block.input.command === 'string' ? block.input.command : null
+  // Claude names each command; the row reads like the extensions: "Bash  Check the build".
+  const description =
+    command && typeof block.input.description === 'string' && block.input.description.trim()
+      ? block.input.description.trim()
+      : null
   const [open, setOpen] = useState(false)
 
   return (
@@ -121,9 +194,10 @@ export const ToolCard = memo(function ToolCard({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        <span className={styles.toolDot} aria-hidden />
         <span className={styles.toolName}>{summary.label}</span>
-        {summary.target ? (
+        {description ? (
+          <span className={styles.toolTarget}>{description}</span>
+        ) : summary.target && command === null ? (
           <span className={summary.mono ? styles.toolTargetMono : styles.toolTarget}>
             {summary.target}
           </span>
@@ -146,10 +220,20 @@ export const ToolCard = memo(function ToolCard({
         ) : state === 'error' ? (
           <span className={styles.toolMetaError}>{t('claudeChat.toolFailed')}</span>
         ) : null}
-        <ChevronRight size={12} className={styles.toolChevron} data-open={open} />
+        {command ? null : (
+          <ChevronRight size={12} className={styles.toolChevron} data-open={open} />
+        )}
       </button>
       {isTodo ? <TodoList input={block.input} /> : null}
-      {open ? (
+      {command !== null ? (
+        <IoBox
+          input={command}
+          output={result?.content ?? null}
+          isError={result?.isError ?? false}
+          open={open}
+          onToggle={() => setOpen(!open)}
+        />
+      ) : open ? (
         <div className={styles.toolBody}>
           {!isTodo ? <InputView name={block.name} input={block.input} /> : null}
           {result ? <OutputView text={result.content} isError={result.isError} /> : null}

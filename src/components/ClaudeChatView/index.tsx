@@ -8,27 +8,44 @@ import {
   type ChatNoticeItem,
   type ChatPermissionRequest,
   type ChatState,
+  contextUsage,
   latestTodos,
   modelFromArgs,
   type PermissionDecision,
   permissionModeFromArgs,
 } from '../../lib/claudeChat/protocol'
-import { useT } from '../../lib/i18n'
-import { CLAUDE_NOT_FOUND } from '../../lib/tauri/claudeChat'
-import type { SubTab, Theme } from '../../lib/types'
+import { type MessageKey, useT } from '../../lib/i18n'
 import {
+  AGY_NOT_FOUND,
+  CLAUDE_NOT_FOUND,
+  GROK_NOT_FOUND,
+  HERMES_NOT_FOUND,
+  KIMI_NOT_FOUND,
+} from '../../lib/tauri/claudeChat'
+import type { SubTab, Theme } from '../../lib/types'
+import { ensureClaudeAccounts, useClaudeAccountsStore } from '../../stores/claudeAccountsStore'
+import {
+  AUTO_COMPACT_AT,
+  CHAT_AGENT_NAMES,
+  CHAT_AGENTS,
+  type ChatAgent,
   type ChatEntry,
   type ChatStartOptions,
   installClaudeChatPruning,
   useClaudeChatStore,
 } from '../../stores/claudeChatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
+import { useUiStore } from '../../stores/uiStore'
+import { HermesHero } from '../HermesAssistant/HermesHero'
 import { AgentIcon } from '../icons/AgentIcons'
+import { AgentStrip } from './AgentMap'
 import { ChatMarkdown, CopyButton } from './ChatMarkdown'
+import { McpList, type PaletteSection } from './ChatMenus'
 import styles from './ClaudeChatView.module.css'
 import { Composer, type ComposerMode } from './Composer'
 import { PermissionPrompt } from './PermissionPrompt'
 import { ToolCard, type ToolState } from './ToolCard'
+import { UsageBanner } from './UsageBanner'
 
 const STICK_THRESHOLD_PX = 80
 
@@ -47,6 +64,14 @@ export type ClaudeChatViewProps = {
 function ThinkingBlock({ text, live }: { text: string; live: boolean }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  // Timed only while watched live; a thought replayed from history has no duration.
+  const startedAt = useRef(live ? Date.now() : null)
+  const [seconds, setSeconds] = useState<number | null>(null)
+  useEffect(() => {
+    if (!live && startedAt.current !== null && seconds === null) {
+      setSeconds(Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)))
+    }
+  }, [live, seconds])
   if (!text.trim()) return null
   return (
     <div className={styles.thinking}>
@@ -56,26 +81,78 @@ function ThinkingBlock({ text, live }: { text: string; live: boolean }) {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        <ChevronRight size={12} className={styles.toolChevron} data-open={open} />
         <span className={live ? styles.shimmer : undefined}>
-          {live ? t('claudeChat.thinking') : t('claudeChat.thought')}
+          {live
+            ? t('claudeChat.thinking')
+            : seconds !== null
+              ? t('claudeChat.thoughtFor', { seconds: String(seconds) })
+              : t('claudeChat.thought')}
         </span>
+        <ChevronRight size={12} className={styles.toolChevron} data-open={open} />
       </button>
       {open ? <div className={styles.thinkingText}>{text}</div> : null}
     </div>
   )
 }
 
-function Notice({ item }: { item: ChatNoticeItem }) {
+/** Claude Code's spinner: the star grows and shrinks through these glyphs. */
+/** Items a conversation shows at once; older ones come back a window at a time. */
+const HISTORY_WINDOW = 80
+
+const SPINNER_GLYPHS = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢']
+
+function WorkingIndicator() {
+  const t = useT()
+  const [frame, setFrame] = useState(0)
+  const [startedAt] = useState(() => Date.now())
+  const [elapsed, setElapsed] = useState(0)
+  // One verb per turn, as in the CLI.
+  const [verb] = useState(() => {
+    const verbs = t('claudeChat.workingVerbs').split('|')
+    return verbs[Math.floor(Math.random() * verbs.length)] ?? t('claudeChat.working')
+  })
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const spin = reduced
+      ? undefined
+      : window.setInterval(() => setFrame((n) => (n + 1) % SPINNER_GLYPHS.length), 120)
+    const clock = window.setInterval(
+      () => setElapsed(Math.floor((Date.now() - startedAt) / 1000)),
+      1000,
+    )
+    return () => {
+      window.clearInterval(spin)
+      window.clearInterval(clock)
+    }
+  }, [startedAt])
+  return (
+    <div className={styles.working} role="status">
+      <span className={styles.workingGlyph} aria-hidden>
+        {SPINNER_GLYPHS[frame]}
+      </span>
+      <span className={styles.workingVerb}>{verb}…</span>
+      {elapsed >= 3 ? (
+        <span className={styles.workingMeta}>
+          {t('claudeChat.workingElapsed', { seconds: String(elapsed) })}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+function Notice({ item, agentName }: { item: ChatNoticeItem; agentName: string }) {
   const t = useT()
   let text = item.text
   if (item.code === 'interrupted') text = t('claudeChat.interrupted')
+  else if (item.code === 'reconnecting') text = t('claudeChat.reconnecting', { agent: agentName })
   else if (item.code === 'compacted') text = t('claudeChat.compacted')
   else if (item.code === 'apiRetry') text = t('claudeChat.apiRetry', { error: item.text })
+  else if (item.code === 'autoCompact')
+    text = t('claudeChat.autoCompacting', { percent: item.text })
   else if (item.code === 'exited') {
     text =
       item.text && item.text !== '0'
-        ? t('claudeChat.exitedCode', { code: item.text })
+        ? t('claudeChat.exitedCode', { code: item.text, agent: agentName })
         : t('claudeChat.exited')
   }
   if (item.code === 'command') {
@@ -126,10 +203,18 @@ const AssistantMessage = memo(function AssistantMessage({
         if (!block) return null
         const live = item.streaming && index === item.blocks.length - 1
         if (block.type === 'text') {
-          return block.text.trim() ? <ChatMarkdown key={index} content={block.text} /> : null
+          return block.text.trim() ? (
+            <div key={index} className={styles.step} data-kind="text">
+              <ChatMarkdown content={block.text} />
+            </div>
+          ) : null
         }
         if (block.type === 'thinking') {
-          return <ThinkingBlock key={index} text={block.text} live={live} />
+          return block.text.trim() ? (
+            <div key={index} className={styles.step} data-kind="thinking">
+              <ThinkingBlock text={block.text} live={live} />
+            </div>
+          ) : null
         }
         const result = toolResults[block.id]
         const state: ToolState = result
@@ -142,14 +227,15 @@ const AssistantMessage = memo(function AssistantMessage({
               ? 'running'
               : 'stopped'
         return (
-          <ToolCard
-            key={block.id || index}
-            block={block}
-            result={result}
-            state={state}
-            cwd={cwd}
-            subagentSteps={subagentSteps[block.id]}
-          />
+          <div key={block.id || index} className={styles.step} data-kind="tool" data-state={state}>
+            <ToolCard
+              block={block}
+              result={result}
+              state={state}
+              cwd={cwd}
+              subagentSteps={subagentSteps[block.id]}
+            />
+          </div>
         )
       })}
     </div>
@@ -193,17 +279,49 @@ function TodoStrip({ items }: { items: ChatItem[] }) {
   )
 }
 
+/** Known start failures, matched by the code the backend puts in the error. */
+const START_FAILURES: { code: string; title: MessageKey; body: MessageKey }[] = [
+  { code: CLAUDE_NOT_FOUND, title: 'claudeChat.notFoundTitle', body: 'claudeChat.notFoundBody' },
+  { code: AGY_NOT_FOUND, title: 'claudeChat.agyNotFoundTitle', body: 'claudeChat.agyNotFoundBody' },
+  {
+    code: GROK_NOT_FOUND,
+    title: 'claudeChat.grokNotFoundTitle',
+    body: 'claudeChat.grokNotFoundBody',
+  },
+  {
+    code: KIMI_NOT_FOUND,
+    title: 'claudeChat.kimiNotFoundTitle',
+    body: 'claudeChat.kimiNotFoundBody',
+  },
+  {
+    code: HERMES_NOT_FOUND,
+    title: 'claudeChat.hermesNotFoundTitle',
+    body: 'claudeChat.hermesNotFoundBody',
+  },
+  // ACP agents answer an expired or missing login with this.
+  {
+    code: 'Authentication required',
+    title: 'claudeChat.signInTitle',
+    body: 'claudeChat.signInBody',
+  },
+  {
+    code: 'Host key verification failed',
+    title: 'claudeChat.hostKeyTitle',
+    body: 'claudeChat.hostKeyBody',
+  },
+]
+
 function StartFailure({ chat, onRetry }: { chat: ChatEntry; onRetry: () => void }) {
   const t = useT()
-  const notFound = chat.error?.includes(CLAUDE_NOT_FOUND)
+  const known = START_FAILURES.find((failure) => chat.error?.includes(failure.code))
   return (
     <div className={styles.failure}>
       <TriangleAlert size={20} />
       <div className={styles.failureTitle}>
-        {notFound ? t('claudeChat.notFoundTitle') : t('claudeChat.errorTitle')}
+        {known ? t(known.title) : t('claudeChat.errorTitle')}
       </div>
-      <p className={styles.failureBody}>{notFound ? t('claudeChat.notFoundBody') : chat.error}</p>
-      {!notFound && chat.log.length ? (
+      <p className={styles.failureBody}>{known ? t(known.body) : chat.error}</p>
+      {!known && chat.log.length ? (
         <pre className={styles.output}>{chat.log.slice(-8).join('\n')}</pre>
       ) : null}
       <button type="button" className={styles.secondaryButton} onClick={onRetry}>
@@ -233,18 +351,41 @@ export const ClaudeChatView = memo(function ClaudeChatView({
   const interrupt = useClaudeChatStore((s) => s.interrupt)
   const setModel = useClaudeChatStore((s) => s.setModel)
   const setPermissionMode = useClaudeChatStore((s) => s.setPermissionMode)
+  const setEffort = useClaudeChatStore((s) => s.setEffort)
+  const compact = useClaudeChatStore((s) => s.compact)
+  const autoCompactEnabled = useProjectsStore((s) => s.preferences.claudeChatAutoCompact ?? true)
+  const masterOn = useProjectsStore((s) => s.preferences.claudeChatMaster ?? true)
+  const setPreferences = useProjectsStore((s) => s.setPreferences)
+  const mcpFeatureOn = useProjectsStore((s) => s.preferences.enabledFeatures.mcp !== false)
+  const claudeAccounts = useClaudeAccountsStore((s) => s.accounts)
+  const claudeAccountUsage = useClaudeAccountsStore((s) => s.usage)
+  useEffect(() => {
+    void ensureClaudeAccounts()
+  }, [])
   const setSubTabSessionId = useProjectsStore((s) => s.setSubTabSessionId)
   const setSubTabChatSettings = useProjectsStore((s) => s.setSubTabChatSettings)
   const setSubTabInitialInput = useProjectsStore((s) => s.setSubTabInitialInput)
+
+  // Claude speaks the chat protocol natively; Antigravity is translated and lacks a few of its
+  // controls (live settings, /compact, accounts and usage).
+  const agent: ChatAgent = (CHAT_AGENTS.includes(tab.type) ? tab.type : 'claude') as ChatAgent
+  const native = agent === 'claude'
+  const agentName = native ? undefined : CHAT_AGENT_NAMES[agent]
+  const hermesHost = useProjectsStore((s) => s.preferences.hermesSshHost?.trim() || undefined)
+  const hermesDir = useProjectsStore((s) => s.preferences.hermesRemoteDir?.trim() || undefined)
 
   const completeRef = useRef(onTurnComplete)
   completeRef.current = onTurnComplete
 
   const optionsFor = (sessionId: string | undefined): ChatStartOptions => ({
+    agent,
+    remoteHost: agent === 'hermes' ? hermesHost : undefined,
+    remoteCwd: agent === 'hermes' ? hermesDir : undefined,
     cwd,
     sessionId,
     model: tab.chat?.model ?? modelFromArgs(tab.extraArgs) ?? undefined,
     permissionMode: tab.chat?.permissionMode ?? permissionModeFromArgs(tab.extraArgs) ?? undefined,
+    effort: tab.chat?.effort,
     extraArgs,
     onSessionId: (id) => setSubTabSessionId(projectId, terminalId, tab.id, id),
     onTurnComplete: () => completeRef.current(),
@@ -280,6 +421,18 @@ export const ClaudeChatView = memo(function ClaudeChatView({
   const [stuck, setStuck] = useState(true)
   const items = chat?.items
   const pending = chat?.pending
+  // A long conversation renders only its recent part; "show earlier" reveals one more window.
+  const [historyWindows, setHistoryWindows] = useState(1)
+  const revealScrollRef = useRef<number | null>(null)
+  useEffect(() => setHistoryWindows(1), [tab.id])
+  useLayoutEffect(() => {
+    // Keep what was on screen in place when older messages are inserted above it.
+    const node = scrollRef.current
+    if (node && revealScrollRef.current !== null) {
+      node.scrollTop += node.scrollHeight - revealScrollRef.current
+      revealScrollRef.current = null
+    }
+  }, [historyWindows])
 
   useLayoutEffect(() => {
     const node = scrollRef.current
@@ -313,6 +466,11 @@ export const ClaudeChatView = memo(function ClaudeChatView({
   }, [items])
 
   const modes = useMemo<ComposerMode[]>(() => {
+    // Headless agy cannot ask for approval: it either plans or runs with approvals skipped.
+    if (agent === 'antigravity') return ['bypassPermissions', 'plan']
+    if (agent === 'grok') return ['bypassPermissions', 'acceptEdits', 'plan']
+    // ACP agents ask through real permission prompts; their modes are their own.
+    if (agent === 'kimi' || agent === 'hermes') return ['default']
     const autoAvailable = chat?.models.some((model) => model.supportsAutoMode) ?? false
     return [
       'default',
@@ -321,7 +479,101 @@ export const ClaudeChatView = memo(function ClaudeChatView({
       ...(autoAvailable ? (['auto'] as const) : []),
       'bypassPermissions',
     ]
-  }, [chat?.models])
+  }, [chat?.models, agent])
+
+  const paletteSections = useCallback(
+    (): PaletteSection[] => [
+      {
+        title: t('claudeChat.paletteSession'),
+        actions: [
+          {
+            id: 'auto-compact',
+            label: t('claudeChat.autoCompactToggle'),
+            hint: autoCompactEnabled ? t('claudeChat.on') : t('claudeChat.off'),
+            run: () => setPreferences({ claudeChatAutoCompact: !autoCompactEnabled }),
+          },
+          ...(native
+            ? [
+                {
+                  id: 'master',
+                  label: t('agentMap.masterToggle'),
+                  hint: masterOn ? t('claudeChat.on') : t('claudeChat.off'),
+                  run: () => useClaudeChatStore.getState().setMaster(!masterOn),
+                },
+              ]
+            : []),
+          {
+            id: 'restart',
+            label: t('claudeChat.restart'),
+            run: () => void restart(tab.id),
+          },
+          {
+            id: 'agent-accounts',
+            label: t('claudeChat.manageAccounts'),
+            run: () =>
+              useUiStore.getState().openModal_('preferences', { category: 'agentAccounts' }),
+          },
+        ],
+      },
+      ...(native && claudeAccounts.filter((account) => account.loggedIn).length > 1
+        ? [
+            {
+              title: t('claudeChat.paletteAccount'),
+              actions: claudeAccounts
+                .filter((account) => account.loggedIn)
+                .map((account) => {
+                  const used = claudeAccountUsage[account.id]?.five_hour.utilization
+                  return {
+                    id: `account:${account.id}`,
+                    label:
+                      account.label ||
+                      account.email ||
+                      t(
+                        account.id === 'default' ? 'claudeAccounts.main' : 'claudeAccounts.unnamed',
+                      ),
+                    hint: account.active
+                      ? '✓'
+                      : used !== undefined
+                        ? `5h ${Math.round(used)}%`
+                        : undefined,
+                    disabled: account.active,
+                    run: () => void useClaudeAccountsStore.getState().setActive(account.id),
+                  }
+                }),
+            },
+          ]
+        : []),
+      {
+        title: t('claudeChat.paletteMcp'),
+        actions: mcpFeatureOn
+          ? [
+              {
+                id: 'mcp-manage',
+                label: t('claudeChat.mcpManage'),
+                run: () => {
+                  setPreferences({ rightSidebarVisible: true })
+                  useUiStore.getState().setRightSidebarMode('mcp')
+                },
+              },
+            ]
+          : [],
+        extra: <McpList servers={chat?.mcpServers ?? []} />,
+      },
+    ],
+    [
+      t,
+      autoCompactEnabled,
+      masterOn,
+      native,
+      setPreferences,
+      restart,
+      tab.id,
+      mcpFeatureOn,
+      chat?.mcpServers,
+      claudeAccounts,
+      claudeAccountUsage,
+    ],
+  )
 
   const onSend = useCallback(
     (text: string, images: ChatImage[]) => {
@@ -347,7 +599,9 @@ export const ClaudeChatView = memo(function ClaudeChatView({
   }
 
   const awaiting = chat.pending.map((request) => request.toolUseId ?? '').join(' ')
-  const visible = chat.items.filter((item) => item.kind !== 'assistant' || !item.parentToolUseId)
+  const allVisible = chat.items.filter((item) => item.kind !== 'assistant' || !item.parentToolUseId)
+  const hiddenCount = Math.max(0, allVisible.length - HISTORY_WINDOW * historyWindows)
+  const visible = hiddenCount ? allVisible.slice(hiddenCount) : allVisible
   const lastAssistant = [...visible].reverse().find((item) => item.kind === 'assistant') as
     ChatAssistantItem | undefined
   const streamingText = Boolean(
@@ -367,15 +621,32 @@ export const ClaudeChatView = memo(function ClaudeChatView({
         <div className={styles.thread}>
           {chat.status === 'error' ? (
             <StartFailure chat={chat} onRetry={() => void restart(tab.id)} />
-          ) : visible.length === 0 ? (
+          ) : allVisible.length === 0 ? (
             <div className={styles.empty}>
-              <AgentIcon type="claude" size={40} theme={terminalTheme} />
-              <div className={styles.emptyTitle}>{t('claudeChat.emptyTitle')}</div>
-              <div className={styles.emptyHint}>
-                {chat.status === 'starting'
-                  ? t('claudeChat.starting')
-                  : t('claudeChat.emptyHint', { folder })}
-              </div>
+              {agent === 'hermes' ? (
+                <HermesHero
+                  title={t('claudeChat.emptyTitleAgent', { agent: 'Hermes' })}
+                  hint={
+                    chat.status === 'starting'
+                      ? t('claudeChat.starting')
+                      : t('hermesAssistant.emptyHint')
+                  }
+                />
+              ) : (
+                <>
+                  <AgentIcon type={agent} size={40} theme={terminalTheme} />
+                  <div className={styles.emptyTitle}>
+                    {agentName
+                      ? t('claudeChat.emptyTitleAgent', { agent: agentName })
+                      : t('claudeChat.emptyTitle')}
+                  </div>
+                  <div className={styles.emptyHint}>
+                    {chat.status === 'starting'
+                      ? t('claudeChat.starting')
+                      : t('claudeChat.emptyHint', { folder })}
+                  </div>
+                </>
+              )}
               {chat.account?.subscriptionType ? (
                 <div className={styles.emptyAccount}>
                   {chat.account.subscriptionType}
@@ -384,41 +655,52 @@ export const ClaudeChatView = memo(function ClaudeChatView({
               ) : null}
             </div>
           ) : (
-            visible.map((item) => {
-              switch (item.kind) {
-                case 'user':
-                  return <UserMessage key={item.id} text={item.text} images={item.images} />
-                case 'assistant':
-                  return (
-                    <AssistantMessage
-                      key={item.id}
-                      item={item}
-                      toolResults={chat.toolResults}
-                      busy={chat.busy}
-                      awaiting={awaiting}
-                      cwd={cwd}
-                      subagentSteps={subagentSteps}
-                    />
-                  )
-                case 'notice':
-                  return <Notice key={item.id} item={item} />
-                case 'result':
-                  return item.isError ? (
-                    <div key={item.id} className={styles.notice} data-tone="error">
-                      {item.text || t('claudeChat.turnFailed')}
-                    </div>
-                  ) : null
-                default:
-                  return null
-              }
-            })
+            <>
+              {hiddenCount ? (
+                <button
+                  type="button"
+                  className={styles.showEarlier}
+                  onClick={() => {
+                    revealScrollRef.current = scrollRef.current?.scrollHeight ?? null
+                    setHistoryWindows((n) => n + 1)
+                  }}
+                >
+                  {t('claudeChat.showEarlier', {
+                    count: String(Math.min(hiddenCount, HISTORY_WINDOW)),
+                  })}
+                </button>
+              ) : null}
+              {visible.map((item) => {
+                switch (item.kind) {
+                  case 'user':
+                    return <UserMessage key={item.id} text={item.text} images={item.images} />
+                  case 'assistant':
+                    return (
+                      <AssistantMessage
+                        key={item.id}
+                        item={item}
+                        toolResults={chat.toolResults}
+                        busy={chat.busy}
+                        awaiting={awaiting}
+                        cwd={cwd}
+                        subagentSteps={subagentSteps}
+                      />
+                    )
+                  case 'notice':
+                    return <Notice key={item.id} item={item} agentName={agentName ?? 'Claude'} />
+                  case 'result':
+                    return item.isError ? (
+                      <div key={item.id} className={styles.notice} data-tone="error">
+                        {item.text || t('claudeChat.turnFailed')}
+                      </div>
+                    ) : null
+                  default:
+                    return null
+                }
+              })}
+            </>
           )}
-          {showWorking ? (
-            <div className={styles.working}>
-              <span className={styles.workingDot} aria-hidden />
-              <span className={styles.shimmer}>{t('claudeChat.working')}</span>
-            </div>
-          ) : null}
+          {showWorking ? <WorkingIndicator /> : null}
         </div>
       </div>
 
@@ -445,6 +727,19 @@ export const ClaudeChatView = memo(function ClaudeChatView({
               onDecide={(decision, mode) => onDecide(request, decision, mode)}
             />
           ))}
+          {native ? (
+            <AgentStrip
+              tasks={chat.tasks}
+              order={chat.taskOrder}
+              toolResults={chat.toolResults}
+              lead={{
+                name: 'Claude',
+                model: chat.activeModel,
+                contextTokens: chat.contextTokens,
+              }}
+            />
+          ) : null}
+          {native ? <UsageBanner accountId={tab.chat?.accountId} busy={chat.busy} /> : null}
           <Composer
             busy={chat.busy}
             disabled={chat.status === 'error'}
@@ -453,13 +748,30 @@ export const ClaudeChatView = memo(function ClaudeChatView({
             mode={chat.permissionMode}
             modes={modes}
             commands={chat.commands}
-            contextTokens={chat.contextTokens}
+            effort={chat.effort}
+            contextUsage={contextUsage(chat)}
+            autoCompactAt={AUTO_COMPACT_AT}
             focusToken={0}
+            paletteSections={paletteSections}
             onSend={onSend}
             onStop={() => interrupt(tab.id)}
             onModelChange={(model) => setModel(tab.id, model)}
             onModeChange={(mode) => setPermissionMode(tab.id, mode)}
+            onEffortChange={(level) => setEffort(tab.id, level)}
+            onCompact={native ? () => compact(tab.id) : undefined}
+            master={
+              native
+                ? {
+                    on: masterOn,
+                    onToggle: () => useClaudeChatStore.getState().setMaster(!masterOn),
+                  }
+                : undefined
+            }
+            agentName={agentName}
           />
+          <div className={styles.composerHints} aria-hidden>
+            {t('claudeChat.composerHints')}
+          </div>
         </div>
       </div>
     </div>

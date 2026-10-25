@@ -145,7 +145,7 @@ export function useKeybindings() {
       }
 
       // Ctrl+P → busca/jump (find)
-      if (ctrl && !e.shiftKey && (e.key === 'p' || e.key === 'P')) {
+      if (ctrl && !e.shiftKey && ['p', 'P', 'k', 'K'].includes(e.key)) {
         e.preventDefault()
         useUiStore.getState().openModal_('findJump')
         return

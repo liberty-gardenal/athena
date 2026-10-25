@@ -466,3 +466,18 @@
     transform: translateY(4px);
   }
 }
+
+.noteLink {
+  padding: 0;
+  color: var(--fg);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.noteLink:hover {
+  color: var(--accent-strong);
+}

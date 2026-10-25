@@ -9,6 +9,7 @@ import { iconMap } from '../../assets/icons'
 import { findAgentProvider } from '../../lib/agentProviders'
 import { isLightTheme } from '../../lib/themes'
 import type { AgentType, Theme } from '../../lib/types'
+import hermesAvatarUrl from '../../assets/hermes-avatar.png'
 
 export function ShellIcon({ size = 16 }: { size?: number }) {
   return (
@@ -189,6 +190,24 @@ export function CodewhaleIcon({ size = 16 }: { size?: number }) {
   )
 }
 
+// Hermes mark: her silhouette as a mask, painted with currentColor like the stroke icons.
+export function HermesIcon({ size = 16 }: { size?: number }) {
+  return (
+    <span
+      aria-hidden
+      style={{
+        display: 'inline-block',
+        flex: 'none',
+        width: size,
+        height: size,
+        background: 'currentColor',
+        WebkitMask: `url(${hermesAvatarUrl}) center / contain no-repeat`,
+        mask: `url(${hermesAvatarUrl}) center / contain no-repeat`,
+      }}
+    />
+  )
+}
+
 export function AgentIcon({
   type,
   size = 16,
@@ -210,6 +229,7 @@ export function AgentIcon({
   if (type === 'kimi') return <KimiIcon size={size} />
   if (type === 'grok') return <GrokIcon size={size} />
   if (type === 'codewhale') return <CodewhaleIcon size={size} />
+  if (type === 'hermes') return <HermesIcon size={size} />
   if (type === 'antigravity') return <AntigravityIcon size={size} />
   if (type === 'opencode') return <OpenCodeIcon size={size} theme={theme} />
   const ProviderIcon = findAgentProvider(type)?.icon

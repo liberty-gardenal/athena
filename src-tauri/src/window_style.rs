@@ -16,6 +16,11 @@ pub fn apply_rounded_corners(app: &tauri::AppHandle) {
         let Some(window) = app.get_webview_window("main") else {
             return;
         };
+        // A window with native decorations (tauri.macos.conf.json) is already rounded by macOS,
+        // and masking its content view would fight the system title bar.
+        if window.is_decorated().unwrap_or(false) {
+            return;
+        }
         if let Err(e) = round_macos_window(&window) {
             eprintln!("[window_style] falha ao arredondar a janela: {e}");
         }

@@ -70,6 +70,64 @@ fn has_backend_marker(root: &Path) -> bool {
         || has_rust_backend_bin(root)
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunScript {
+    pub name: String,
+    pub command: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunScripts {
+    /// `npm`, `pnpm`, `yarn` or `bun`, from the lockfile beside `package.json`.
+    pub manager: String,
+    pub scripts: Vec<RunScript>,
+}
+
+fn package_manager(root: &Path) -> &'static str {
+    if has_file(root, "bun.lockb") || has_file(root, "bun.lock") {
+        "bun"
+    } else if has_file(root, "pnpm-lock.yaml") {
+        "pnpm"
+    } else if has_file(root, "yarn.lock") {
+        "yarn"
+    } else {
+        "npm"
+    }
+}
+
+/// The `package.json` scripts a project can be run with, in file order.
+#[tauri::command]
+pub fn list_run_scripts(repo: String) -> Result<RunScripts, String> {
+    let root = Path::new(&repo);
+    if !root.is_dir() {
+        return Err("repo_not_found".to_string());
+    }
+    let manager = package_manager(root).to_string();
+    let Ok(content) = std::fs::read_to_string(root.join("package.json")) else {
+        return Ok(RunScripts { manager, scripts: Vec::new() });
+    };
+    let value: serde_json::Value =
+        serde_json::from_str(&content).map_err(|_| "invalid_package_json".to_string())?;
+    let scripts = value
+        .get("scripts")
+        .and_then(|s| s.as_object())
+        .map(|scripts| {
+            scripts
+                .iter()
+                .filter_map(|(name, command)| {
+                    Some(RunScript {
+                        name: name.clone(),
+                        command: command.as_str()?.to_string(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Ok(RunScripts { manager, scripts })
+}
+
 #[tauri::command]
 pub fn detect_project_stack(repo: String) -> Result<StackDetection, String> {
     let root = Path::new(&repo);
@@ -213,5 +271,31 @@ mod tests {
     #[test]
     fn missing_repo_errors() {
         assert!(detect_project_stack("D:/definitely-not-a-real-path-xyz".to_string()).is_err());
+    }
+
+    #[test]
+    fn lists_run_scripts_with_the_lockfile_manager() {
+        let root = temp_repo("run-scripts");
+        fs::write(
+            root.join("package.json"),
+            r#"{"scripts":{"dev":"next dev","build":"next build","bad":1}}"#,
+        )
+        .unwrap();
+        fs::write(root.join("pnpm-lock.yaml"), "").unwrap();
+        let listed = list_run_scripts(root.to_string_lossy().into_owned()).unwrap();
+        assert_eq!(listed.manager, "pnpm");
+        let names: Vec<_> = listed.scripts.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["dev", "build"]);
+        assert_eq!(listed.scripts[0].command, "next dev");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn lists_no_scripts_without_package_json() {
+        let root = temp_repo("run-scripts-empty");
+        let listed = list_run_scripts(root.to_string_lossy().into_owned()).unwrap();
+        assert_eq!(listed.manager, "npm");
+        assert!(listed.scripts.is_empty());
+        fs::remove_dir_all(root).unwrap();
     }
 }

@@ -31,6 +31,7 @@ import { isWindows } from '../../lib/platform'
 import { ptyLaunchTarget } from '../../lib/ptyLaunchTarget'
 import { usePtyPanelVisible } from '../../lib/ptyVisibility'
 import { router9EnvFor } from '../../lib/router9'
+import { secondBrainRepoConfigWrite } from '../../lib/secondBrain'
 import {
   claimDiscoveredSession,
   claimMostRecentSession,
@@ -88,6 +89,7 @@ import {
 } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
 import type { AgentHookPayload } from '../../stores/agentCanvasStore'
+import { claudeAccountEnv } from '../../stores/claudeAccountsStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -111,6 +113,7 @@ import {
   getLogicalTerminalLine,
   makeXtermLink,
 } from './terminalLinks'
+import { captureTerminalPaste } from './terminalPaste'
 import {
   TERMINAL_WRITE_FALLBACK_MS,
   TERMINAL_WRITE_FRAME_BUDGET,
@@ -118,7 +121,6 @@ import {
   writePtyChunked,
   writePtyWithTimeout,
 } from './terminalWrite'
-import { captureTerminalPaste } from './terminalPaste'
 import { getXtermTheme, type LinkActionState } from './xtermThemes'
 
 // Early exits trigger a single fresh-session retry.
@@ -1244,9 +1246,12 @@ export function useXtermSession(params: {
             : {}
         // The Codex hook forwarder and MCP bridge are shared per port, so they read the terminal
         // they belong to from here instead of from a path Codex would ask to trust again.
+        // A Claude terminal runs on the active Claude account (its CLAUDE_CONFIG_DIR).
+        const accountEnv = await claudeAccountEnv(command)
         const launchEnv = {
           ...(preparedRuntime.env ?? {}),
           ...router9Env,
+          ...accountEnv,
           ATHENA_PLANNER: ptyId,
         }
 
@@ -1298,6 +1303,16 @@ export function useXtermSession(params: {
           } else {
             warnAiMemoryMissing()
           }
+          if (disposed) return
+        }
+
+        if (
+          useProjectsStore.getState().preferences.enabledFeatures.secondBrain &&
+          cwd &&
+          !wslTarget &&
+          (command === 'codex' || command === 'opencode')
+        ) {
+          await secondBrainRepoConfigWrite(command === 'opencode' ? 'opencode' : 'codex', cwd)
           if (disposed) return
         }
 

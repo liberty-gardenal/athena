@@ -8,6 +8,7 @@ import type { FeatureId } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { FEATURE_ICONS } from '../../icons/featureIcons'
 import { AiMemoryPanel } from '../preferences/AiMemoryPanel'
+import { BrainPanel } from '../preferences/BrainPanel'
 import styles from './FeaturesStep.module.css'
 
 type GroupId = 'workspace' | 'agents' | 'others'
@@ -19,6 +20,8 @@ const GROUP_OF: Record<FeatureId, GroupId> = {
   orchestrator: 'agents',
   graphify: 'others',
   aiMemory: 'others',
+  secondBrain: 'agents',
+  studio: 'workspace',
   gsdSync: 'agents',
   prs: 'workspace',
   wsl: 'workspace',
@@ -206,6 +209,11 @@ export function FeaturesStep({
                   {showAiMemoryPanel && feature.id === 'aiMemory' && active ? (
                     <div className={styles.subPanel}>
                       <AiMemoryPanel />
+                    </div>
+                  ) : null}
+                  {showAiMemoryPanel && feature.id === 'secondBrain' && active ? (
+                    <div className={styles.subPanel}>
+                      <BrainPanel />
                     </div>
                   ) : null}
                 </div>

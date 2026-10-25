@@ -115,3 +115,50 @@
     margin-left: 40px;
   }
 }
+
+/* ---- remote through the cloud ---- */
+
+.cloudRow,
+.cloudPair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: var(--fg-muted);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.cloudPair {
+  margin-top: 8px;
+}
+
+.cloudCopy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cloudCopy strong {
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cloudCopy span {
+  color: var(--fg-faint);
+  font-size: 12px;
+}
+
+.cloudQr {
+  flex: none;
+  width: 168px;
+  height: 168px;
+  padding: 8px;
+  /* A QR code needs a light field in every theme to scan (same as RemoteControlModal). */
+  background: white;
+  border-radius: var(--radius-md);
+}

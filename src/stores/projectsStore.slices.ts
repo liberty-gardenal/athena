@@ -156,7 +156,10 @@ export function createSubTabsSlice({ updateTerminal, updateSubTab }: SliceCtx): 
 
     setSubTabChatSettings: (projectId, terminalId, tabId, chat) =>
       updateSubTab(projectId, terminalId, tabId, (s) =>
-        s.chat?.model === chat.model && s.chat?.permissionMode === chat.permissionMode
+        s.chat?.model === chat.model &&
+        s.chat?.permissionMode === chat.permissionMode &&
+        s.chat?.effort === chat.effort &&
+        s.chat?.accountId === chat.accountId
           ? s
           : { ...s, chat: { ...s.chat, ...chat } },
       ),

@@ -1,11 +1,12 @@
 import { Clock, RefreshCw } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { loadClaudeUsage } from '../../lib/claudeUsageCache'
 import { getCachedCodexUsage } from '../../lib/codexUsageCache'
 import { getCachedAntigravityUsage } from '../../lib/antigravityUsageCache'
 import { getCachedKimiUsage } from '../../lib/kimiUsageCache'
-import { translate, getLocale, useT } from '../../lib/i18n'
+import { translate, getLocale, type TFunction, useT } from '../../lib/i18n'
 import { AGENT_TYPE_LABELS } from '../../lib/types'
+import { type ClaudeAccount, DEFAULT_CLAUDE_ACCOUNT } from '../../lib/tauri'
 import { USAGE_PROVIDERS, type UsageProviderDef } from '../../lib/usageProviders'
 import {
   codexHeadlineWindow,
@@ -14,6 +15,7 @@ import {
   type ClaudeUsage,
   type CodexUsage,
 } from '../../lib/tauri'
+import { ensureClaudeAccounts, useClaudeAccountsStore } from '../../stores/claudeAccountsStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AntigravityIcon, ClaudeIcon, CodexIcon, KimiIcon } from '../icons/AgentIcons'
@@ -57,6 +59,7 @@ function pctNum(v: number): number {
 }
 
 async function refreshClaude(): Promise<void> {
+  void useClaudeAccountsStore.getState().refreshUsage()
   await loadClaudeUsage(true)
 }
 
@@ -147,6 +150,89 @@ function UsageOffCard({ providerId }: { providerId: UsageProviderDef['id'] }) {
           {t('widget.turnOnUsage')}
         </button>
       </div>
+    </div>
+  )
+}
+
+function openAgentAccounts(): void {
+  useUiStore.getState().openModal_('preferences', { category: 'agentAccounts' })
+}
+
+/** Signed out, or the stored session no longer works: both are fixed by signing in again. */
+function SignInEmpty({ title }: { title: string }) {
+  const t = useT()
+  return (
+    <div className={styles.usageEmpty}>
+      <span className={styles.usageEmptyTitle}>{title}</span>
+      <span className={styles.usageEmptyHint}>{t('widget.signInFromAccounts')}</span>
+      <button type="button" className={styles.usageEmptyAction} onClick={openAgentAccounts}>
+        {t('widget.openAgentAccounts')}
+      </button>
+    </div>
+  )
+}
+
+function claudeAccountName(account: ClaudeAccount, t: TFunction): string {
+  if (account.label) return account.label
+  if (account.id === DEFAULT_CLAUDE_ACCOUNT) return t('claudeAccounts.main')
+  return account.email || t('claudeAccounts.unnamed')
+}
+
+/** One tab per Claude account; the framed one is active and a click switches to another. */
+function ClaudeAccountTabs({ accounts }: { accounts: ClaudeAccount[] }) {
+  const t = useT()
+  const usage = useClaudeAccountsStore((s) => s.usage)
+  const [switching, setSwitching] = useState<string | null>(null)
+
+  const pick = async (account: ClaudeAccount) => {
+    if (account.active || switching) return
+    if (!account.loggedIn) {
+      openAgentAccounts()
+      return
+    }
+    setSwitching(account.id)
+    try {
+      await useClaudeAccountsStore.getState().setActive(account.id)
+    } finally {
+      setSwitching(null)
+    }
+  }
+
+  return (
+    <div className={styles.accountTabs} role="radiogroup" aria-label={t('widget.claudeAccounts')}>
+      {accounts.map((account) => {
+        const name = claudeAccountName(account, t)
+        const fiveHour = usage[account.id]?.five_hour.utilization
+        return (
+          <button
+            key={account.id}
+            type="button"
+            role="radio"
+            aria-checked={account.active}
+            className={styles.accountTab}
+            data-active={account.active}
+            data-signed-out={!account.loggedIn}
+            disabled={switching !== null}
+            title={account.active ? name : t('widget.claudeAccountSwitchTo', { name })}
+            onClick={() => void pick(account)}
+          >
+            <span className={styles.accountTabName}>{name}</span>
+            <span className={styles.accountTabMeta}>
+              {!account.loggedIn
+                ? t('widget.claudeAccountSignedOut')
+                : [
+                    account.subscription,
+                    fiveHour === undefined ? null : `5h ${pctNum(fiveHour)}%`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || (account.active ? t('widget.claudeAccountActive') : '—')}
+            </span>
+            {switching === account.id ? (
+              <RefreshCw size={10} className={`${styles.accountTabSpin} ${styles.iconBtnSpin}`} />
+            ) : null}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -290,26 +376,34 @@ function StatCell({ label, value, crit }: { label: string; value: string; crit?:
 function ClaudeCard({ usage }: { usage: ClaudeUsage | null }) {
   const t = useT()
   const usageError = useUiStore((s) => s.claudeUsageError)
+  const accounts = useClaudeAccountsStore((s) => s.accounts)
+  const active = accounts.find((account) => account.active)
   const accent = 'var(--agent-claude)'
+
+  useEffect(() => {
+    void ensureClaudeAccounts()
+  }, [])
 
   const head = (
     <CardHead
       badgeClass={styles.badgeClaude}
       icon={<ClaudeIcon size={16} />}
       name="claude code"
-      plan={usage ? 'max · 5x' : undefined}
+      plan={active?.subscription ?? undefined}
       accent={accent}
       // A reading kept from before a failed refresh is not live.
       hasData={!!usage && !usageError}
       onRefresh={refreshClaude}
     />
   )
+  const tabs = accounts.length > 1 ? <ClaudeAccountTabs accounts={accounts} /> : null
 
   if (!usage) {
     const unavailable = usageError === 'unavailable'
     return (
       <div className={styles.usageCard}>
         {head}
+        {tabs}
         <div className={styles.usageEmpty}>
           <span className={styles.usageEmptyTitle}>
             {unavailable ? t('widget.usageUnavailable') : t('widget.noTokenConfigured')}
@@ -333,6 +427,7 @@ function ClaudeCard({ usage }: { usage: ClaudeUsage | null }) {
   return (
     <div className={styles.usageCard}>
       {head}
+      {tabs}
       <Hero
         percent={usage.five_hour.utilization}
         reset={formatResetTime(usage.five_hour.resets_at)}
@@ -437,10 +532,7 @@ function CodexCard({
     return (
       <div className={styles.usageCard}>
         {head}
-        <div className={styles.usageEmpty}>
-          <span className={styles.usageEmptyTitle}>{t('widget.codexNotSignedIn')}</span>
-          <span className={styles.usageEmptyHint}>{t('widget.codexSignInHint')}</span>
-        </div>
+        <SignInEmpty title={t('widget.sessionExpired')} />
       </div>
     )
   }
@@ -681,13 +773,11 @@ function KimiCard() {
             })}
           />
         </>
+      ) : usage?.status === 'no_auth' ? (
+        <SignInEmpty title={t('widget.sessionExpired')} />
       ) : (
         <div className={styles.usageEmpty}>
-          <span className={styles.usageEmptyTitle}>
-            {usage?.status === 'no_auth'
-              ? t('widget.kimiNotSignedIn')
-              : t('widget.usageUnavailable')}
-          </span>
+          <span className={styles.usageEmptyTitle}>{t('widget.usageUnavailable')}</span>
           <span className={styles.usageEmptyHint}>{t('widget.kimiUsageHint')}</span>
         </div>
       )}

@@ -46,7 +46,8 @@ import {
   type Terminal as TerminalEntry,
   type Theme,
 } from '../../lib/types'
-import { useClaudeChatStore } from '../../stores/claudeChatStore'
+import { usePolling } from '../../hooks/usePolling'
+import { CHAT_AGENTS, useClaudeChatStore } from '../../stores/claudeChatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -199,16 +200,17 @@ export const TerminalPane = memo(function TerminalPane({
 
   // Claude tabs open as a chat unless the tab or the preference asks for the terminal. A read-only
   // session viewer always stays a terminal: it mirrors a session, it cannot drive one.
+  const chatCapable = Boolean(activeTab && CHAT_AGENTS.includes(activeTab.type))
   const chatView =
-    activeTab?.type === 'claude' &&
+    chatCapable &&
     !terminal.gsdSyncViewer &&
-    (activeTab.view ?? (claudeChatDefault ? 'chat' : 'terminal')) === 'chat'
+    (activeTab?.view ?? (claudeChatDefault ? 'chat' : 'terminal')) === 'chat'
 
   const [viewSwitching, setViewSwitching] = useState(false)
   // Only one process may drive a conversation, so the side being left is ended first. The
   // terminal then resumes the same session id, and the chat reopens on its transcript.
   const onToggleChatView = async () => {
-    if (activeTab?.type !== 'claude' || viewSwitching) return
+    if (!activeTab || !chatCapable || viewSwitching) return
     setViewSwitching(true)
     try {
       if (chatView) {
@@ -398,34 +400,33 @@ export const TerminalPane = memo(function TerminalPane({
   const sessionTitleId = sessionTitleAgentType ? activeTab?.sessionId : undefined
 
   const [sessionTitle, setSessionTitle] = useState<string | null>(null)
+  const sessionTitleKey = `${sessionTitleAgentType ?? ''}:${sessionTitleId ?? ''}:${cwd}`
+  const sessionTitleKeyRef = useRef(sessionTitleKey)
   useEffect(() => {
+    sessionTitleKeyRef.current = sessionTitleKey
     setSessionTitle(null)
-    if (!sessionTitleAgentType || !sessionTitleId) return
-    if (sessionTitleAgentType === 'claude' && !cwd) return
-    const agentType = sessionTitleAgentType
-    const sessionId = sessionTitleId
-    let cancelled = false
-    const fetchTitle = () => {
+  }, [sessionTitleKey])
+  const wantsSessionTitle =
+    Boolean(sessionTitleAgentType && sessionTitleId) &&
+    (sessionTitleAgentType !== 'claude' || Boolean(cwd))
+  // Polled until the agent has written a title, then left alone; paused while the window is away.
+  usePolling(
+    () => {
+      const key = sessionTitleKey
       const request =
-        agentType === 'claude'
-          ? getClaudeSessionTitle(cwd, sessionId)
-          : getCodexSessionTitle(sessionId)
+        sessionTitleAgentType === 'claude'
+          ? getClaudeSessionTitle(cwd, sessionTitleId ?? '')
+          : getCodexSessionTitle(sessionTitleId ?? '')
       request
         .then((title) => {
-          if (cancelled || !title) return
-          setSessionTitle(title)
-          // Promise callbacks run after the interval below is assigned.
-          window.clearInterval(intervalId)
+          // A late answer for a tab that switched sessions meanwhile is not this tab's title.
+          if (title && sessionTitleKeyRef.current === key) setSessionTitle(title)
         })
         .catch(() => {})
-    }
-    fetchTitle()
-    const intervalId = window.setInterval(fetchTitle, 6000)
-    return () => {
-      cancelled = true
-      window.clearInterval(intervalId)
-    }
-  }, [sessionTitleAgentType, sessionTitleId, cwd])
+    },
+    6000,
+    wantsSessionTitle && sessionTitle === null,
+  )
 
   const hasCustomTabName = Boolean(activeTab && activeTab.name !== activeTab.type)
   const displayName = activeTab
@@ -435,6 +436,7 @@ export const TerminalPane = memo(function TerminalPane({
     : terminal.name
 
   const setSubTabName = useProjectsStore((s) => s.setSubTabName)
+  const renameTerminal = useProjectsStore((s) => s.renameTerminal)
   const [isRenaming, setIsRenaming] = useState(false)
   const [renameDraft, setRenameDraft] = useState('')
   const renameInputRef = useRef<HTMLInputElement | null>(null)
@@ -457,6 +459,11 @@ export const TerminalPane = memo(function TerminalPane({
 
   const commitRename = () => {
     if (activeTab) setSubTabName(projectId, terminal.id, activeTab.id, renameDraft)
+    // With one tab the pane and its tab are the same thing to the person, so the sidebar row
+    // takes the new name too instead of keeping Claude's auto-title.
+    if (terminal.tabs.length === 1 && renameDraft.trim()) {
+      renameTerminal(projectId, terminal.id, renameDraft.trim())
+    }
     setIsRenaming(false)
   }
 
@@ -645,7 +652,7 @@ export const TerminalPane = memo(function TerminalPane({
               >
                 <VSCodeIcon size={12} />
               </button>
-              {activeTab?.type === 'claude' && !terminal.gsdSyncViewer ? (
+              {chatCapable && !terminal.gsdSyncViewer ? (
                 <button
                   type="button"
                   className={styles.action}

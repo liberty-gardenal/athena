@@ -373,6 +373,8 @@ type ProjectsSlice = Pick<
   | 'setProjectHidden'
   | 'setProjectColor'
   | 'setProjectIconUrl'
+  | 'setProjectDefaultCwd'
+  | 'setProjectRunScript'
   | 'addMarkdownComment'
   | 'removeMarkdownComment'
   | 'setWorktreeMode'
@@ -501,6 +503,12 @@ export function createProjectsSlice({
     setProjectHidden: (id, hidden) => updateProject(id, (p) => ({ ...p, hidden })),
 
     setProjectColor: (id, color) => updateProject(id, (p) => ({ ...p, color })),
+
+    setProjectDefaultCwd: (id, cwd) =>
+      updateProject(id, (p) => ({ ...p, defaultCwd: cwd.trim() || undefined })),
+
+    setProjectRunScript: (id, script) =>
+      updateProject(id, (p) => ({ ...p, runScript: script?.trim() || undefined })),
 
     setProjectIconUrl: (id, iconUrl) => updateProject(id, (p) => ({ ...p, iconUrl })),
 

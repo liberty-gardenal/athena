@@ -4,6 +4,7 @@ import {
   addLocalUserMessage,
   type ChatAssistantItem,
   type ChatState,
+  contextUsage,
   createChatState,
   historyToState,
   latestTodos,
@@ -427,5 +428,67 @@ describe('latestTodos', () => {
     expect(latestTodos(state.items)).toEqual([
       { content: 'new', status: 'in_progress', activeForm: 'Doing new' },
     ])
+  })
+})
+
+describe('context, MCP servers and effort', () => {
+  it('reads the context window from a result and the MCP servers from init', () => {
+    let state = reduceChatEvent(createChatState(), {
+      type: 'system',
+      subtype: 'init',
+      model: 'claude-opus-4-7',
+      mcp_servers: [
+        { name: 'claude.ai Higgsfield AI', status: 'connected' },
+        { name: 'claude.ai Canva', status: 'needs-auth' },
+      ],
+    })
+    expect(state.mcpServers).toEqual([
+      { name: 'claude.ai Higgsfield AI', status: 'connected' },
+      { name: 'claude.ai Canva', status: 'needs-auth' },
+    ])
+    state = reduceChatEvent(state, {
+      type: 'stream_event',
+      event: {
+        type: 'message_start',
+        message: { id: 'm', usage: { input_tokens: 10, cache_read_input_tokens: 99_990 } },
+      },
+      parent_tool_use_id: null,
+    })
+    state = reduceChatEvent(state, {
+      type: 'result',
+      subtype: 'success',
+      modelUsage: {
+        'claude-haiku': { contextWindow: 200_000 },
+        'claude-opus-4-7': { contextWindow: 400_000 },
+      },
+    })
+    expect(state.contextWindow).toBe(400_000)
+    expect(contextUsage(state)).toBe(0.25)
+  })
+
+  it('assumes a 1M window for a [1m] model until a result says otherwise', () => {
+    const state = reduceChatEvent(createChatState(), {
+      type: 'system',
+      subtype: 'init',
+      model: 'claude-opus-4-7[1m]',
+    })
+    expect(state.contextWindow).toBe(1_000_000)
+  })
+
+  it('keeps the effort levels each model supports', () => {
+    const state = reduceChatEvent(createChatState(), {
+      type: 'control_response',
+      response: {
+        subtype: 'success',
+        request_id: 'athena-init-1',
+        response: {
+          models: [
+            { value: 'opus', displayName: 'Opus', supportedEffortLevels: ['low', 'high', 'max'] },
+            { value: 'haiku', displayName: 'Haiku' },
+          ],
+        },
+      },
+    })
+    expect(state.models.map((m) => m.effortLevels)).toEqual([['low', 'high', 'max'], []])
   })
 })

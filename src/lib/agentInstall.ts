@@ -24,6 +24,8 @@ export type InstallMethod = {
   verifyCommand?: string
   /** Inverts the check: the run succeeded when the CLI is gone, not when it is found. */
   verifyAbsent?: boolean
+  /** The vendor's macOS/Linux installer when `command` is the PowerShell one. */
+  unixCommand?: string
 }
 
 export const NODE_DOWNLOAD_URL = 'https://nodejs.org/en/download'
@@ -44,7 +46,11 @@ export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalo
   claude: {
     docsUrl: 'https://code.claude.com/docs/en/setup',
     methods: [
-      { id: 'native', command: 'irm https://claude.ai/install.ps1 | iex' },
+      {
+        id: 'native',
+        command: 'irm https://claude.ai/install.ps1 | iex',
+        unixCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
+      },
       {
         id: 'winget',
         command:
@@ -75,11 +81,24 @@ export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalo
   },
   cursor: {
     docsUrl: 'https://cursor.com/docs/cli/installation',
-    methods: [{ id: 'native', command: "irm 'https://cursor.com/install?win32=true' | iex" }],
+    methods: [
+      {
+        id: 'native',
+        command: "irm 'https://cursor.com/install?win32=true' | iex",
+        unixCommand: 'curl https://cursor.com/install -fsS | bash',
+      },
+    ],
   },
   antigravity: {
     docsUrl: 'https://antigravity.google/docs/cli/install',
-    methods: [{ id: 'native', command: 'irm https://antigravity.google/cli/install.ps1 | iex' }],
+    methods: [
+      {
+        id: 'native',
+        command: 'irm https://antigravity.google/cli/install.ps1 | iex',
+        // Installs `agy` into ~/.local/bin after checking its SHA-512 against the vendor manifest.
+        unixCommand: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+      },
+    ],
   },
   mimo: {
     docsUrl: 'https://github.com/XiaomiMiMo/MiMo-Code',
@@ -119,6 +138,17 @@ export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalo
     docsUrl: 'https://codewhale.net/en',
     methods: [{ id: 'npm', command: 'npm install -g codewhale', requires: 'npm' }],
   },
+  hermes: {
+    docsUrl: 'https://hermes-agent.nousresearch.com/docs/getting-started/installation',
+    methods: [
+      {
+        id: 'native',
+        command: 'iex (irm https://hermes-agent.nousresearch.com/install.ps1)',
+        // The official installer brings its own Python, Node and uv, then puts `hermes` on PATH.
+        unixCommand: 'curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash',
+      },
+    ],
+  },
 }
 
 export function installDocsUrl(agent: AgentType): string | undefined {
@@ -136,6 +166,7 @@ export function installMethodsFor(
   const entry = AGENT_INSTALL_CATALOG[agent]
   if (!entry) return []
   return entry.methods
+    .flatMap((method) => forThisPlatform(method))
     .filter((method) => {
       if (!method.requires) return true
       if (!toolchain) return false
@@ -175,6 +206,29 @@ export function nodeInstallMethods(toolchain: InstallToolchain | null): InstallM
   return NODE_INSTALL_METHODS.filter((method) =>
     method.requires ? Boolean(toolchain[method.requires]) : true,
   )
+}
+
+/**
+ * Off Windows, PowerShell installers and Windows package managers cannot run. A native installer
+ * survives only when the vendor publishes a shell one.
+ */
+function forThisPlatform(method: InstallMethod): InstallMethod[] {
+  if (isWindows()) return [method]
+  if (WINDOWS_ONLY_METHODS.includes(method.id)) return []
+  if (method.unixCommand) return [{ ...method, command: method.unixCommand }]
+  return POWERSHELL_INSTALLER.test(method.command) ? [] : [method]
+}
+
+const NPM_GLOBAL = /^npm (?:install|uninstall) -g /
+
+/**
+ * Node from the nodejs.org package lives in root-owned `/usr/local`, where `npm -g` fails with
+ * EACCES. There the package goes to `~/.local` instead, whose `bin` Athena already searches, so
+ * nothing needs `sudo`. Homebrew, nvm and other user-owned prefixes are left alone.
+ */
+export function userWritableNpm(command: string): string {
+  if (isWindows() || !NPM_GLOBAL.test(command)) return command
+  return `if [ -w "$(npm prefix -g)/lib/node_modules" ]; then ${command}; else mkdir -p "$HOME/.local" && npm_config_prefix="$HOME/.local" ${command}; fi`
 }
 
 // PowerShell-only installer shapes: `irm`/`iwr` and their full cmdlet names, piped into `iex`.
@@ -226,7 +280,7 @@ export function uninstallMethodsFor(
  * reports success for an installer that failed.
  */
 export function installCommandLine(command: string): string {
-  return isWindows() ? `${command}; exit $LASTEXITCODE` : command
+  return isWindows() ? `${command}; exit $LASTEXITCODE` : userWritableNpm(command)
 }
 
 /**
@@ -239,7 +293,7 @@ export const INSTALL_SHELL_ENV = { PSExecutionPolicyPreference: 'RemoteSigned' }
 
 /** Line handed to the shell PTY: run the installer, then close the shell. */
 export function installShellLine(command: string): string {
-  return `${command}; exit\r`
+  return `${userWritableNpm(command)}; exit\r`
 }
 
 // eslint-disable-next-line no-control-regex

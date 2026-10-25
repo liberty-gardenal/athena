@@ -58,7 +58,14 @@ type ModalKind =
   | (string & {})
   | null
 
-export type ActiveView = 'home' | 'workspace' | 'agentCanvas' | 'agentSandbox'
+export type ActiveView =
+  | 'home'
+  | 'workspace'
+  | 'agentCanvas'
+  | 'agentSandbox'
+  | 'assistant'
+  | 'brain'
+  | 'studio'
 /** Open on purpose: plugins contribute right-sidebar tabs at runtime. */
 export type RightSidebarMode =
   'markdown' | 'gsdSync' | 'mcp' | 'prs' | 'plugins' | 'agents' | (string & {})

@@ -1,0 +1,521 @@
+/* Hermes' gold takes over the accent inside this view only, so the composer ring, buttons and
+   mode glow read as hers while the rest of Athena keeps its own colours. */
+.root {
+  --accent: var(--agent-hermes);
+  --accent-on: var(--agent-hermes-ink);
+  --accent-faint: var(--agent-hermes-soft);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--agent-hermes) 22%, var(--border));
+}
+
+.badge {
+  position: relative;
+  flex: none;
+  background: var(--agent-hermes);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-hermes-deep) 55%, transparent);
+}
+
+.badge::after,
+.heroAvatar::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  background: var(--agent-hermes-ink);
+  mask: url('../../assets/hermes-avatar.png') center / contain no-repeat;
+  -webkit-mask: url('../../assets/hermes-avatar.png') center / contain no-repeat;
+}
+
+.identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.headerLogo {
+  align-self: flex-start;
+  height: 18px;
+  width: auto;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+.where {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--fg-faint);
+  font-size: 11.5px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  color: var(--fg);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font: 500 12px var(--font-sans);
+}
+
+.action:hover {
+  border-color: var(--agent-hermes);
+}
+
+.iconAction {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--fg-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.iconAction:hover {
+  color: var(--agent-hermes);
+  background: var(--panel-hover);
+}
+
+.chat {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---- opening screen ---- */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 0 8px;
+  text-align: center;
+}
+
+.heroAvatar {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  background: var(--agent-hermes);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--agent-hermes-deep) 60%, transparent),
+    0 0 36px color-mix(in srgb, var(--agent-hermes) 30%, transparent);
+}
+
+.heroTitle {
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.heroHint {
+  max-width: 460px;
+  color: var(--fg-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* ---- first connection ---- */
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  height: 100%;
+  padding: 12px 20px 28px;
+  overflow-y: auto;
+}
+
+.setupCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(560px, 100%);
+  padding: 18px;
+  background: var(--bg-sunken);
+  border: 1px solid color-mix(in srgb, var(--agent-hermes) 25%, var(--border));
+  border-radius: var(--radius-lg);
+}
+
+.setupStep {
+  display: flex;
+  gap: 12px;
+}
+
+.stepNumber {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--agent-hermes-ink);
+  background: var(--agent-hermes);
+  border-radius: 50%;
+  font: 700 11.5px var(--font-mono);
+}
+
+.stepBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stepTitle {
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stepHint {
+  color: var(--fg-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.hosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hostChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  color: var(--fg-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  font: 12px var(--font-mono);
+}
+
+.hostChip:hover {
+  color: var(--fg);
+}
+
+.hostChip[data-active='true'] {
+  color: var(--agent-hermes-ink);
+  background: var(--agent-hermes);
+  border-color: var(--agent-hermes);
+}
+
+.connectRow {
+  display: flex;
+  gap: 8px;
+}
+
+.hostInput {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  font: 12.5px var(--font-mono);
+}
+
+.hostInput:focus {
+  border-color: var(--agent-hermes);
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  color: var(--agent-hermes-ink);
+  background: var(--agent-hermes);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font: 600 12.5px var(--font-sans);
+}
+
+.primary:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.setupError {
+  margin: 0;
+  color: var(--status-offline);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.setupLocal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  color: var(--fg-faint);
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+/* ---- motor ---- */
+
+.motorBanner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  color: var(--agent-hermes);
+  background: color-mix(in srgb, var(--agent-hermes) 10%, var(--bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--agent-hermes) 25%, var(--border));
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.motorOverlay {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  padding: 24px 20px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+}
+
+.motor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(600px, 100%);
+  height: fit-content;
+  padding: 18px;
+  background: var(--surface-modal);
+  border: 1px solid color-mix(in srgb, var(--agent-hermes) 30%, var(--border));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.motorHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.motorTitle {
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.motorSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.motorSection .stepTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.motorLogin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.motorCode {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.motorCode strong {
+  color: var(--agent-hermes);
+  font: 600 17px var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+.motorLink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 0;
+  color: var(--agent-hermes);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: 12.5px var(--font-sans);
+}
+
+.motorLink:hover {
+  text-decoration: underline;
+}
+
+.motorLog {
+  max-height: 160px;
+  margin: 0;
+  overflow: auto;
+  color: var(--fg-faint);
+  font: 11px/1.45 var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.motorSelect {
+  height: 32px;
+  padding: 0 8px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: 12.5px var(--font-sans);
+}
+
+.motorNote {
+  color: var(--fg-faint);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.motorOk {
+  margin: 0;
+  color: var(--status-working);
+  font-size: 12.5px;
+}
+
+.hostChip:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* ---- chat / dashboard tabs ---- */
+
+.viewTabs {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.viewTabs button {
+  height: 24px;
+  padding: 0 12px;
+  color: var(--fg-muted);
+  background: none;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  cursor: pointer;
+  font: 500 12px var(--font-sans);
+}
+
+.viewTabs button[data-active='true'] {
+  color: var(--agent-hermes-ink);
+  background: var(--agent-hermes);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.panelBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panelBar .motorNote {
+  flex: 1;
+}
+
+.panelFrame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: var(--bg);
+}
+
+.panelState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  padding: 24px;
+  color: var(--agent-hermes);
+  text-align: center;
+}

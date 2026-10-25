@@ -36,6 +36,11 @@ export interface AsciiEffectProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   revealDuration?: number
   frameRate?: number
   reducedMotion?: boolean
+  /**
+   * Milliseconds the flow keeps moving after the last pointer move or window focus; then it
+   * freezes on the frame it is on and draws nothing until the next move. 0 keeps it moving.
+   */
+  idleFreezeMs?: number
 }
 
 type SampleCache = {
@@ -114,6 +119,7 @@ export function AsciiEffect({
   revealDuration = 1400,
   frameRate = 30,
   reducedMotion = false,
+  idleFreezeMs = 0,
   className,
   onPointerMove,
   onPointerLeave,
@@ -123,6 +129,8 @@ export function AsciiEffect({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pointer = useRef({ x: 0, y: 0, targetX: 0, targetY: 0, active: false })
   const pointerIdleTimer = useRef<number | null>(null)
+  /** Restarts the loop after an idle freeze; set by the effect, called by the pointer handler. */
+  const wakeRef = useRef<() => void>(() => {})
   const colorSignature = colors.join('\u0000')
 
   useEffect(() => {
@@ -148,6 +156,10 @@ export function AsciiEffect({
     let loaded = false
     let isIntersecting = !supportsIntersectionObserver
     let systemReducedMotion = motionQuery.matches
+    // The window counts as focused until it says otherwise, so a fresh start animates.
+    let windowFocused = true
+    // Time until which the flow keeps moving; Infinity when it never freezes.
+    let activeUntil = idleFreezeMs > 0 ? 0 : Infinity
     let startedAt = 0
     let lastFrameAt = 0
     let nextGlitchAt = 0
@@ -165,7 +177,9 @@ export function AsciiEffect({
       !isMotionReduced() &&
       variant !== 'image' &&
       document.visibilityState !== 'hidden' &&
-      isIntersecting
+      isIntersecting &&
+      windowFocused &&
+      performance.now() < activeUntil
 
     const refreshColors = () => {
       resolvedColors = effectColors.map((color) => resolveColor(container, color))
@@ -383,10 +397,25 @@ export function AsciiEffect({
       if (loaded || !image.naturalWidth || !image.naturalHeight) return
       loaded = true
       startedAt = performance.now()
+      if (idleFreezeMs > 0) activeUntil = startedAt + idleFreezeMs
       refreshColors()
       resize()
     }
+    /** Keeps the flow moving for another idle window (a pointer move, the window coming back). */
+    const wake = () => {
+      if (idleFreezeMs > 0) activeUntil = performance.now() + idleFreezeMs
+      if (!frame) updatePlayback(false)
+    }
+    wakeRef.current = wake
     const handleVisibilityChange = () => updatePlayback()
+    const handleWindowFocus = () => {
+      windowFocused = true
+      wake()
+    }
+    const handleWindowBlur = () => {
+      windowFocused = false
+      updatePlayback(false)
+    }
     const handleMotionChange = (event: MediaQueryListEvent) => {
       systemReducedMotion = event.matches
       updatePlayback()
@@ -414,14 +443,19 @@ export function AsciiEffect({
       attributeFilter: ['data-theme'],
     })
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('focus', handleWindowFocus)
+    window.addEventListener('blur', handleWindowBlur)
     motionQuery.addEventListener('change', handleMotionChange)
 
     return () => {
+      wakeRef.current = () => {}
       cancelLoop()
       resizeObserver.disconnect()
       intersectionObserver?.disconnect()
       themeObserver.disconnect()
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('focus', handleWindowFocus)
+      window.removeEventListener('blur', handleWindowBlur)
       motionQuery.removeEventListener('change', handleMotionChange)
       image.onload = null
       pointerState.active = false
@@ -451,6 +485,7 @@ export function AsciiEffect({
     frameRate,
     glitchFrequency,
     glitchIntensity,
+    idleFreezeMs,
     imageSrc,
     invert,
     lineHeight,
@@ -478,6 +513,7 @@ export function AsciiEffect({
     pointer.current.active = true
     pointer.current.targetX = x
     pointer.current.targetY = y
+    wakeRef.current()
     if (pointerIdleTimer.current !== null) window.clearTimeout(pointerIdleTimer.current)
     pointerIdleTimer.current = window.setTimeout(() => {
       pointer.current.active = false

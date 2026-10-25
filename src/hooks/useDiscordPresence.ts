@@ -12,6 +12,9 @@ const VIEW_LABELS = {
   workspace: 'Managing terminals',
   agentCanvas: 'Orchestrating AI agents',
   agentSandbox: 'Testing agent orchestration',
+  assistant: 'Talking to Hermes',
+  brain: 'Browsing the Second Brain',
+  studio: 'Reviewing videos in the Studio',
 } as const
 
 export function useDiscordPresence() {

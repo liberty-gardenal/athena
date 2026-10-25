@@ -147,6 +147,7 @@ export function NewTerminalModal() {
       kimi: alwaysStartUnrestricted,
       grok: alwaysStartUnrestricted,
       codewhale: alwaysStartUnrestricted,
+      hermes: alwaysStartUnrestricted,
     })
     setSelectedGridId(context?.gridId ?? UNGROUPED_GRID)
   }, [
@@ -180,6 +181,7 @@ export function NewTerminalModal() {
       kimi: false,
       grok: false,
       codewhale: false,
+      hermes: false,
     })
     setRunAsAdmin(false)
     setSelectedGridId(UNGROUPED_GRID)

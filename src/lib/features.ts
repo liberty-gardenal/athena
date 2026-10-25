@@ -64,6 +64,18 @@ export const FEATURES: readonly FeatureDefinition[] = [
     secondary: true,
   },
   {
+    id: 'secondBrain',
+    titleKey: 'features.secondBrain.title',
+    descriptionKey: 'features.secondBrain.description',
+    keywordsKey: 'features.secondBrain.keywords',
+  },
+  {
+    id: 'studio',
+    titleKey: 'features.studio.title',
+    descriptionKey: 'features.studio.description',
+    keywordsKey: 'features.studio.keywords',
+  },
+  {
     id: 'prs',
     titleKey: 'features.prs.title',
     descriptionKey: 'features.prs.description',
@@ -113,6 +125,10 @@ export function normalizeEnabledFeatures(
       mcp: raw.enabledFeatures.mcp ?? true,
 
       aiMemory: raw.enabledFeatures.aiMemory ?? false,
+      // Opt-in: it indexes a folder of personal notes.
+      secondBrain: raw.enabledFeatures.secondBrain ?? false,
+      // Opt-in: only for people who edit video with the skills.
+      studio: raw.enabledFeatures.studio ?? false,
       // Opt-in: it launches a real browser process, so it must never start on its own.
       playwright: raw.enabledFeatures.playwright ?? false,
       // Opt-in: it lets the lead agent spawn worker agents that write to disk.
@@ -129,6 +145,8 @@ export function normalizeEnabledFeatures(
     browser: true,
     graphify: true,
     aiMemory: false,
+    secondBrain: false,
+    studio: false,
     mcp: true,
     playwright: false,
     orchestrator: false,

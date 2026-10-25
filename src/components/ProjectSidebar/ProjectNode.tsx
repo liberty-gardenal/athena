@@ -1,4 +1,3 @@
-import { ProjectGrids } from './ProjectGrids'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { ChevronDown, Folder, MoreHorizontal, Pause, Plus } from 'lucide-react'
 
@@ -10,7 +9,9 @@ import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Collapse } from '../ui/Collapse'
 import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { ProjectGrids } from './ProjectGrids'
 import styles from './ProjectSidebar.module.css'
+import { RunControl } from './RunControl'
 import { TerminalNode } from './TerminalNode'
 
 export type ProjectNodeProps = {
@@ -104,6 +105,9 @@ export function ProjectNode({
           <span className={styles.projectNameText}>{project.name}</span>
         </span>
         {allDisabled ? <Pause size={10} className={styles.projectPauseIcon} /> : null}
+        {project.mode !== 'agentSandbox' ? (
+          <RunControl project={project} hoverClassName={styles.projectAddTerminalButton} />
+        ) : null}
         <button
           type="button"
           className={`${styles.projectAddTerminalButton} ${isEmpty ? styles.projectAddTerminalButtonVisible : ''}`}

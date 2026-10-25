@@ -52,6 +52,7 @@ export const ptBR: Record<MessageKey, string> = {
   'onboarding.githubHandlePlaceholder': 'usuário do GitHub',
   'onboarding.githubUse': 'Usar',
   'onboarding.githubSignIn': 'Entrar com GitHub — opcional',
+  'onboarding.githubSignOut': 'Não é você? Sair',
   'onboarding.githubSignedIn':
     'Conectado como {login} — suas preferências vão sincronizar com a nuvem.',
   'onboarding.githubFailed': 'O login com GitHub falhou — tente de novo ou continue sem ele.',
@@ -108,6 +109,7 @@ export const ptBR: Record<MessageKey, string> = {
   'agent.kimi.desc': 'CLI de coding da Moonshot AI',
   'agent.grok.desc': 'xAI Grok Build coding agent',
   'agent.codewhale.desc': 'Open-source coding agent (any model)',
+  'agent.hermes.desc': 'Agente da Nous Research que aprende com o uso, local ou na sua VPS',
 
   /* ---- image input ---- */
   'image.placeholder': 'https://exemplo.com/icone.png',
@@ -1694,8 +1696,6 @@ export const ptBR: Record<MessageKey, string> = {
   'widget.reset0000': 'reset 00:00',
   'widget.sevenDays': '7 dias',
   'widget.perMinute': 'por minuto',
-  'widget.codexNotSignedIn': 'sem login',
-  'widget.codexSignInHint': 'rode codex login para ver o uso',
   'widget.limitReached': 'limite atingido',
   'widget.resetCredits': '{n} créditos de reset',
   'widget.live': 'ao vivo',
@@ -1731,7 +1731,6 @@ export const ptBR: Record<MessageKey, string> = {
   'widget.antigravityUsageHint': 'rode agy e faça login para ver as quotas ao vivo',
   'widget.usageUnavailable': 'uso indisponível',
   'widget.kimiUsageHint': 'Faça login com kimi login e atualize para ver suas quotas ao vivo.',
-  'widget.kimiNotSignedIn': 'sem login no Kimi',
   'widget.kimiMonthlyCode': 'código mensal',
   'widget.kimiMonthlyTotal': 'total mensal',
   'widget.usageOff': 'uso desligado',
@@ -1940,6 +1939,9 @@ export const ptBR: Record<MessageKey, string> = {
     'Isso vai desabilitar {count} terminal(is) ativo(s) (de {total} total) e fechar os containers da workspace. Os processos (PTYs) serão encerrados pra liberar RAM. Você pode reativar o grupo a qualquer momento pelo menu de contexto.',
   'term.findTerminalTitle': 'Buscar terminal',
   'term.findCommandGroup': 'Comando',
+  'term.findRecent': 'Recentes',
+  'term.findNeedsYou': 'Precisa de você',
+  'term.findFinished': 'Terminou',
   'term.findPlaceholder': 'Filtrar por nome / cwd / projeto…',
   'term.nothingFound': 'Nada encontrado.',
   'mod.layoutTitleProject': 'Layout de "{name}"',
@@ -3694,7 +3696,8 @@ export const ptBR: Record<MessageKey, string> = {
   'claudeChat.apiRetry': 'Tentando a requisição de novo: {error}',
   'claudeChat.turnFailed': 'Esta rodada terminou com erro.',
   'claudeChat.exited': 'Sessão encerrada. Envie uma mensagem para retomá-la.',
-  'claudeChat.exitedCode': 'O Claude saiu com o código {code}. Envie uma mensagem para retomar.',
+  'claudeChat.reconnecting': 'A conexão com o servidor caiu no meio da resposta. Reconectando na mesma conversa; envie sua mensagem de novo.',
+  'claudeChat.exitedCode': 'O {agent} saiu com o código {code}. Envie uma mensagem para retomar.',
   'claudeChat.restart': 'Reiniciar sessão do chat',
   'claudeChat.retry': 'Tentar de novo',
   'claudeChat.errorTitle': 'O Claude não conseguiu iniciar',
@@ -3723,4 +3726,915 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.claudeChatViewDesc':
     'Abre as abas do Claude como um chat com Markdown renderizado, cartões de ferramenta, diffs, pedidos de permissão e seletor de modelo e modo. Qualquer aba ainda pode mudar para o terminal pelo cabeçalho.',
   'prefs.claudeChatViewEnable': 'Abrir abas do Claude na visão de chat',
+
+  /* ---- athena account sync ---- */
+  'sync.account.title':
+    'Conta Athena',
+  'sync.account.desc':
+    'Mantenha preferências, projetos e o índice das suas conversas sincronizados entre computadores. Arquivos e conversas completas ficam em cada dispositivo.',
+  'sync.account.github':
+    'Continuar com GitHub',
+  'sync.account.or':
+    'ou',
+  'sync.account.email':
+    'E-mail',
+  'sync.account.password':
+    'Senha',
+  'sync.account.passwordNew':
+    'Senha (mínimo de 8 caracteres)',
+  'sync.account.name':
+    'Nome (opcional)',
+  'sync.account.signIn':
+    'Entrar',
+  'sync.account.createAccount':
+    'Criar conta',
+  'sync.account.switchToCreate':
+    'Ainda não tem conta? Crie uma',
+  'sync.account.switchToSignIn':
+    'Já tem conta? Entre',
+  'sync.account.guest':
+    'Continuar como convidado',
+  'sync.account.guestName':
+    'Seu nome',
+  'sync.account.guestHint':
+    'Como convidado, tudo fica neste computador. Você pode entrar depois.',
+  'sync.account.guestActive':
+    'Usando o Athena como {name}, só neste computador.',
+  'sync.account.viaGithub':
+    'via GitHub',
+  'sync.account.viaEmail':
+    'via e-mail',
+  'sync.account.syncNow':
+    'Sincronizar agora',
+  'sync.account.syncing':
+    'Sincronizando…',
+  'sync.account.lastSync':
+    'Última sincronização: {when}',
+  'sync.account.elsewhereProjects':
+    'Projetos nos seus outros computadores',
+  'sync.account.elsewhereSessions':
+    'Conversas recentes nos seus outros computadores',
+  'sync.account.nothingElsewhere':
+    'Nada de outros computadores ainda.',
+  'sync.account.onDevice':
+    'em {device}',
+  'sync.account.openRepo':
+    'Abrir repositório',
+  'sync.account.signOut':
+    'Sair',
+  'sync.account.deleteAccount':
+    'Excluir conta',
+  'sync.account.confirmDelete':
+    'Excluir sua conta Athena e tudo o que ela sincronizou? Isso não pode ser desfeito.',
+  'sync.account.deleted':
+    'Conta excluída.',
+  'sync.error.invalid_credentials':
+    'E-mail ou senha incorretos.',
+  'sync.error.email_taken':
+    'Já existe uma conta com este e-mail. Entre com ela.',
+  'sync.error.weak_password':
+    'Use uma senha com pelo menos 8 caracteres.',
+  'sync.error.invalid_email':
+    'Digite um e-mail válido.',
+  'sync.error.registration_closed':
+    'Este servidor não aceita contas novas. Entre com o GitHub.',
+  'sync.error.too_many_attempts':
+    'Tentativas demais. Espere alguns minutos e tente de novo.',
+  'sync.error.user_limit_reached':
+    'Este servidor atingiu o limite de contas.',
+  'sync.error.account_not_allowed':
+    'Esta conta do GitHub não tem permissão neste servidor.',
+  'sync.error.revision_conflict':
+    'Outro computador salvou ao mesmo tempo. Sincronize de novo.',
+  'sync.error.github_token_rejected':
+    'O GitHub recusou o login. Tente de novo.',
+
+  /* ---- github repositories in the new project dialog ---- */
+  'crud.github.pick':
+    'Escolher repositório',
+  'crud.github.create':
+    'Criar repositório',
+  'crud.github.as':
+    'como {login}',
+  'crud.github.search':
+    'Buscar nos seus repositórios',
+  'crud.github.loading':
+    'Carregando repositórios…',
+  'crud.github.empty':
+    'Nenhum repositório encontrado.',
+  'crud.github.owner':
+    'Dono',
+  'crud.github.repoName':
+    'Nome do repositório',
+  'crud.github.description':
+    'Descrição (opcional)',
+  'crud.github.visibility':
+    'Visibilidade',
+  'crud.github.private':
+    'Privado',
+  'crud.github.public':
+    'Público',
+  'crud.github.createConfirm':
+    'Criar no GitHub',
+  'crud.github.folderMatches':
+    'Esta pasta já é uma cópia deste repositório. O Athena usa como está.',
+  'crud.github.useFolder':
+    'O que fazer com a pasta',
+  'crud.github.modeLink':
+    'Usar esta pasta e vincular ao repositório',
+  'crud.github.firstCommit':
+    'Fazer o primeiro commit e enviar. Arquivos .env e de chaves nunca entram.',
+  'crud.github.modeClone':
+    'Clonar o repositório dentro desta pasta',
+  'crud.github.blockedTitle':
+    'Vinculado, mas sem commit',
+  'crud.github.blockedBody':
+    'Estes arquivos parecem conter segredos e não estão no .gitignore: {files}. Adicione-os ao .gitignore e faça o commit.',
+  'crud.github.linkedTitle':
+    'Pasta vinculada ao GitHub',
+  'crud.github.linkedPushed':
+    'O primeiro commit já está no GitHub.',
+  'crud.github.linkedBody':
+    'A pasta agora aponta para o repositório.',
+  'crud.github.linkFailed':
+    'Não foi possível vincular a pasta',
+  'crud.github.error.gh_not_found':
+    'Instale o GitHub CLI (gh) para listar e criar repositórios.',
+  'crud.github.error.gh_not_authenticated':
+    'Rode gh auth login num terminal para conectar o GitHub CLI.',
+  'crud.github.error.repo_exists':
+    'Já existe um repositório com esse nome.',
+  'crud.github.error.invalid_repo_name':
+    'Use só letras, números, pontos, hífens e sublinhados.',
+  'crud.github.error.generic':
+    'Erro do GitHub: {error}',
+
+  /* ---- claude chat composer menus ---- */
+  'claudeChat.modesTitle':
+    'Modos',
+  'claudeChat.modesHint':
+    'para alternar',
+  'claudeChat.modeDesc.default':
+    'O Claude pede aprovação antes de cada edição e comando.',
+  'claudeChat.modeDesc.acceptEdits':
+    'O Claude edita arquivos sem perguntar; comandos ainda pedem aprovação.',
+  'claudeChat.modeDesc.plan':
+    'O Claude explora o código e apresenta um plano antes de editar.',
+  'claudeChat.modeDesc.auto':
+    'O Claude aprova ações que passam numa checagem de segurança e para em qualquer coisa arriscada.',
+  'claudeChat.modeDesc.bypassPermissions':
+    'O Claude executa tudo sem perguntar. Use só em pastas de confiança.',
+  'claudeChat.effort':
+    'Esforço',
+  'claudeChat.effortLevel.low':
+    'Baixo',
+  'claudeChat.effortLevel.medium':
+    'Médio',
+  'claudeChat.effortLevel.high':
+    'Alto',
+  'claudeChat.effortLevel.xhigh':
+    'Muito alto',
+  'claudeChat.effortLevel.max':
+    'Máximo',
+  'claudeChat.contextLeft':
+    '{percent}% do contexto restante até a compactação automática.',
+  'claudeChat.contextClick':
+    'Clique para compactar agora.',
+  'claudeChat.compactNow':
+    'Compactar conversa',
+  'claudeChat.autoCompacting':
+    'Contexto {percent}% cheio: compactando a conversa para manter o uso de tokens saudável.',
+  'claudeChat.paletteFilter':
+    'Filtrar ações…',
+  'claudeChat.paletteContext':
+    'Contexto',
+  'claudeChat.paletteModel':
+    'Modelo',
+  'claudeChat.paletteMode':
+    'Modo',
+  'claudeChat.paletteCommands':
+    'Comandos',
+  'claudeChat.paletteSession':
+    'Sessão',
+  'claudeChat.paletteMcp':
+    'Servidores MCP',
+  'claudeChat.mentionFile':
+    'Mencionar um arquivo',
+  'claudeChat.clearConversation':
+    'Limpar conversa',
+  'claudeChat.autoCompactToggle':
+    'Compactar sozinho com 80% do contexto',
+  'claudeChat.on':
+    'Ligado',
+  'claudeChat.off':
+    'Desligado',
+  'claudeChat.mcpStatus.connected':
+    'conectado',
+  'claudeChat.mcpStatus.needsAuth':
+    'precisa de login',
+  'claudeChat.mcpStatus.failed':
+    'falhou',
+  'claudeChat.mcpStatus.pending':
+    'conectando',
+  'claudeChat.mcpNone':
+    'Nenhum servidor MCP ainda. Eles aparecem quando a sessão começa.',
+  'claudeChat.mcpManage':
+    'Gerenciar servidores MCP e skills',
+
+  /* ---- claude accounts ---- */
+  'claudeAccounts.title':
+    'Contas do Claude',
+  'claudeAccounts.main':
+    'Conta principal',
+  'claudeAccounts.unnamed':
+    'Conta do Claude',
+  'claudeAccounts.signedIn':
+    'Conectada',
+  'claudeAccounts.signedOut':
+    'Não conectada',
+  'claudeAccounts.week':
+    'semana',
+  'claudeAccounts.signIn':
+    'Entrar',
+  'claudeAccounts.remove':
+    'Remover conta',
+  'claudeAccounts.removeConfirm':
+    'Remover {name}? O Athena desconecta a conta e apaga a pasta dela. Skills, histórico e configurações compartilhados continuam.',
+  'claudeAccounts.signingIn':
+    'Conclua o login no navegador…',
+  'claudeAccounts.openSignIn':
+    'Abrir página de login',
+  'claudeAccounts.labelPlaceholder':
+    'Nome, como Trabalho',
+  'claudeAccounts.createAndSignIn':
+    'Criar e entrar',
+  'claudeAccounts.add':
+    'Adicionar conta do Claude',
+  'claudeAccounts.signInFailed':
+    'O login não foi concluído. Tente de novo.',
+  'claudeAccounts.sharedHint':
+    'As contas compartilham skills, MCPs e histórico.',
+  'claudeAccounts.details':
+    'Detalhes de uso',
+  'claudeChat.paletteAccount':
+    'Conta do Claude',
+
+  /* ---- agent accounts ---- */
+  'prefs.categoryAgentAccounts':
+    'Contas dos agentes',
+  'prefs.categoryAgentAccountsDesc':
+    'Entre no Claude, Codex, Kimi e outros agentes',
+  'agentAccounts.claudeTitle':
+    'Claude',
+  'agentAccounts.claudeDesc':
+    'Todas as contas do Claude neste computador, com o uso de cada uma. A ativa roda os chats e terminais do Claude.',
+  'agentAccounts.othersTitle':
+    'Outros agentes',
+  'agentAccounts.othersDesc':
+    'Entre uma vez aqui; o agente passa a funcionar em todo terminal que o Athena abrir.',
+  'agentAccounts.checking':
+    'Verificando…',
+  'agentAccounts.notInstalled':
+    'Não instalado',
+  'agentAccounts.incompatible':
+    'Não roda neste sistema',
+  'agentAccounts.connected':
+    'Conectado',
+  'agentAccounts.disconnected':
+    'Não conectado',
+  'agentAccounts.unknown':
+    'Status de login desconhecido',
+  'agentAccounts.login':
+    'Entrar',
+  'agentAccounts.loginAgain':
+    'Entrar de novo',
+  'agentAccounts.logout':
+    'Sair',
+  'agentAccounts.region':
+    'Site do Kimi',
+  'agentAccounts.loginRunning':
+    'Conclua o login no navegador. Se pedir um código, use o de baixo.',
+  'agentAccounts.code':
+    'Código',
+  'agentAccounts.openLink':
+    'Abrir página de login',
+  'agentAccounts.loginFailed':
+    'O login não foi concluído. Tente de novo.',
+  'agentAccounts.incompatibleNote':
+    'O sistema se recusa a iniciar esta versão do CLI. Reinstale ou atualize o macOS.',
+  'agentAccounts.antigravityIncompatible':
+    'Esta versão do Antigravity CLI é recusada por esta versão do macOS: a assinatura dela usa um formato mais novo. O app do Antigravity continua funcionando; o CLI precisa de um macOS mais novo ou de uma versão corrigida do Google.',
+  'agentAccounts.loginInApp':
+    'Entre pelo app do próprio agente.',
+  'agentAccounts.install': 'Instalar',
+  'agentAccounts.refresh':
+    'Verificar de novo',
+  'claudeAccounts.manageAll':
+    'Todas as contas',
+  'claudeChat.manageAccounts':
+    'Contas dos agentes',
+  'hermesAssistant.title':
+    'Assistente Hermes',
+  'hermesAssistant.short':
+    'Hermes',
+  'hermesAssistant.open':
+    'Abrir seu assistente Hermes',
+  'hermesAssistant.local':
+    'Roda neste Mac · escolha o modelo no composer',
+  'hermesAssistant.onHost':
+    'Roda em {host} · escolha o modelo no composer',
+  'hermesAssistant.newConversation':
+    'Nova conversa',
+  'hermesAssistant.settings':
+    'Onde o Hermes roda',
+  'hermesAssistant.emptyHint':
+    'Peça o que quiser. Escolha o modelo no composer; configure o motor em Motor, no topo.',
+  'hermesAssistant.connectTitle':
+    'Conecte seu Hermes',
+  'hermesAssistant.connectHint':
+    'O Hermes não está neste Mac. Aponte o Athena para o servidor onde ele roda, ou instale aqui.',
+  'hermesAssistant.stepServer':
+    'O servidor onde o Hermes roda',
+  'hermesAssistant.hostPlaceholder':
+    'Host SSH do ~/.ssh/config, ex.: vps-neki',
+  'hermesAssistant.connect':
+    'Conectar',
+  'hermesAssistant.stepMotor':
+    'Escolha o motor',
+  'hermesAssistant.stepMotorHint':
+    'Depois de conectar, use Motor no topo para entrar com uma assinatura (Claude, ChatGPT, Grok…) ou colar uma chave de API; depois troque de modelo pelo composer.',
+  'hermesAssistant.orLocal':
+    'Ou rode o Hermes neste Mac',
+  'hermesAssistant.serverNote':
+    'O endereço do servidor onde o Hermes roda. O Athena reaproveita a chave SSH que você já usa para ele.',
+  'hermesMotor.button':
+    'Motor',
+  'hermesMotor.title':
+    'Motor do Hermes',
+  'hermesMotor.intro':
+    'O motor é a IA com que o Hermes pensa. Entre com uma assinatura que você já tem, ou cole uma chave de API. Fica salvo onde o Hermes roda.',
+  'hermesMotor.subscription':
+    'Entrar com assinatura',
+  'hermesMotor.signingIn':
+    'Termine o login no navegador. Se a página der um código para colar de volta, cole abaixo.',
+  'hermesMotor.answerPlaceholder':
+    'Cole o código ou a resposta aqui',
+  'hermesMotor.send':
+    'Enviar',
+  'hermesMotor.apiKey':
+    'Ou use uma chave de API',
+  'hermesMotor.provider':
+    'Provedor',
+  'hermesMotor.keyPlaceholder':
+    'Chave de API',
+  'hermesMotor.keyNote':
+    'A chave vai direto para ~/.hermes/.env no servidor por SSH; nunca aparece numa linha de comando.',
+  'hermesMotor.save':
+    'Salvar',
+  'hermesMotor.signedIn':
+    'Login feito. O chat reiniciou com o novo motor; escolha o modelo no composer.',
+  'hermesMotor.signInFailed':
+    'O login não terminou. Tente de novo ou use uma chave de API.',
+  'hermesMotor.keySaved':
+    'Chave salva. O chat reiniciou com o novo motor; escolha o modelo no composer.',
+  'hermesMotor.missing':
+    'O Hermes ainda não tem motor, então não consegue responder.',
+  'hermesMotor.configure':
+    'Configurar motor',
+  'cloudRemote.title':
+    'Remoto pela nuvem',
+  'cloudRemote.description':
+    'Use seus chats pelo celular de qualquer lugar: o Athena conecta para fora até o seu servidor de sincronização e o celular abre uma página lá, logado na mesma conta. Nada neste computador fica escutando na rede.',
+  'cloudRemote.needAccount':
+    'Entre na conta de nuvem do Athena primeiro',
+  'cloudRemote.needAccountHint':
+    'Preferências → Conta; o celular entra na mesma conta.',
+  'cloudRemote.off':
+    'Desligado',
+  'cloudRemote.on':
+    'Ligado · {phones} celular(es) conectado(s)',
+  'cloudRemote.connecting':
+    'Conectando ao servidor…',
+  'cloudRemote.turnOn':
+    'Ligar',
+  'cloudRemote.turnOff':
+    'Desligar',
+  'cloudRemote.pairTitle':
+    'Parear um celular',
+  'cloudRemote.pairHint':
+    'Mostra um QR code que conecta o celular nesta conta. Vale uma vez, por dois minutos.',
+  'cloudRemote.pair':
+    'Mostrar QR code',
+  'cloudRemote.qrAlt':
+    'QR code para parear um celular',
+  'cloudRemote.scan':
+    'Escaneie com a câmera do celular',
+  'cloudRemote.expires':
+    'Expira em {seconds}s. Depois, adicione a página à tela inicial para abrir como app.',
+  'cloudRemote.note':
+    'O celular vê os chats abertos no Athena (Claude, Hermes e os outros), manda mensagens, aprova ou nega o que eles pedem e para um turno. O tráfego vai por HTTPS até o seu servidor, que só liga aparelhos desta conta.',
+  'hermesPanel.views':
+    'Visões do Hermes',
+  'hermesPanel.chat':
+    'Chat',
+  'hermesPanel.panel':
+    'Painel',
+  'hermesPanel.title':
+    'Painel do Hermes',
+  'hermesPanel.opening':
+    'Abrindo o painel do Hermes… Na primeira vez ele monta a página, o que pode levar um minuto.',
+  'hermesPanel.note':
+    'O painel do próprio Hermes: skills, conexões MCP, ferramentas, cron, sessões e chaves. Acessado por um túnel SSH privado.',
+  'hermesPanel.reload':
+    'Recarregar',
+  'hermesPanel.openBrowser':
+    'Abrir no navegador',
+  'hermesMotor.pasteWhole':
+    'Copie o código inteiro da página, incluindo o # e o que vem depois.',
+  'agentAccounts.hermesTitle':
+    'Hermes',
+  'agentAccounts.hermesDesc':
+    'Escolha onde os chats do Hermes rodam: neste Mac ou no seu servidor por SSH.',
+  'agentAccounts.hermesLocal':
+    'Roda neste Mac',
+  'agentAccounts.hermesOnHost':
+    'Roda em {host} por SSH',
+  'agentAccounts.hermesWhere':
+    'Onde o Hermes roda',
+  'agentAccounts.hermesThisMac':
+    'Este Mac',
+  'agentAccounts.hermesVps':
+    'VPS (SSH)',
+  'agentAccounts.hermesHost':
+    'Servidor',
+  'agentAccounts.hermesFolder':
+    'Pasta no servidor',
+  'agentAccounts.hermesFolderPlaceholder':
+    'pasta home',
+  'agentAccounts.hermesTest':
+    'Testar conexão',
+  'agentAccounts.hermesReached':
+    'Conectado. Os chats do Hermes vão trabalhar em {home}.',
+  'agentAccounts.hermesRemoteNote':
+    'Use um host do ~/.ssh/config que entra com chave. O Hermes precisa estar instalado no servidor; o chat roda `hermes acp` lá.',
+  'agentAccounts.expired':
+    'Sessão expirada, entre de novo',
+  'widget.sessionExpired':
+    'sem login ou sessão expirada',
+  'widget.signInFromAccounts':
+    'Entre de novo em Contas dos agentes para ver o uso ao vivo.',
+  'widget.openAgentAccounts':
+    'Abrir contas dos agentes',
+  'widget.claudeAccounts':
+    'Contas Claude',
+  'widget.claudeAccountActive':
+    'ativa',
+  'widget.claudeAccountSwitchTo':
+    'Trocar para {name}',
+  'widget.claudeAccountSignedOut':
+    'sem login',
+  'devServer.run':
+    'Rodar projeto (botão direito escolhe o script)',
+  'devServer.starting':
+    'Iniciando {script}… clique para ver o terminal',
+  'devServer.openPreview':
+    'Abrir {url}',
+  'devServer.stop':
+    'Parar servidor',
+  'devServer.showTerminal':
+    'Mostrar o terminal do servidor',
+  'devServer.noFolder':
+    'Este projeto não tem pasta para rodar',
+  'devServer.noScript':
+    'Nenhum script de dev encontrado',
+  'devServer.noScriptHint':
+    'Adicione um script dev ou start no package.json.',
+  'devServer.previewName':
+    'Preview · {host}',
+  'claudeChat.thoughtFor':
+    'Pensou por {seconds}s',
+  'claudeChat.workingVerbs':
+    'Fermentando|Tramando|Matutando|Arquitetando|Lapidando|Fuçando|Conjurando|Engendrando|Destrinchando|Cozinhando|Forjando|Garimpando',
+  'claudeChat.workingElapsed':
+    '{seconds}s · esc para interromper',
+  'claudeChat.ioIn':
+    'IN',
+  'claudeChat.ioOut':
+    'OUT',
+  'common.retry':
+    'Tentar de novo',
+  'hermesPanel.failed':
+    'O painel do Hermes não abriu',
+  'cloudRemote.connectionFailed':
+    'Sem conexão com o servidor',
+  'cloudRemote.reconnect':
+    'Reconectar',
+  'cloudRemote.pairFailed':
+    'Não deu para gerar o código de pareamento',
+  'devServer.started':
+    'Rodando {command}',
+  'devServer.listening':
+    'Servidor no ar em {url}',
+  'devServer.openPreviewAction':
+    'Abrir preview',
+  'claudeAccounts.switched':
+    'Conta Claude: {name}',
+  'commands.title':
+    'Buscar e agir',
+  'commands.placeholder':
+    'Ações, chats, projetos… (⌘K)',
+  'commands.suggested':
+    'Sugestões',
+  'commands.sectionChat':
+    'Chats',
+  'commands.sectionAccount':
+    'Contas Claude',
+  'commands.sectionProject':
+    'Projeto',
+  'commands.sectionHermes':
+    'Hermes',
+  'commands.sectionRemote':
+    'Remoto pelo celular',
+  'commands.sectionApp':
+    'Athena',
+  'commands.newChatWith':
+    'Novo chat com {agent}',
+  'commands.needsProject':
+    'Crie um projeto primeiro',
+  'commands.newTerminal':
+    'Novo terminal…',
+  'commands.interrupt':
+    'Parar o turno atual',
+  'commands.compact':
+    'Compactar esta conversa',
+  'commands.useAccount':
+    'Usar conta Claude: {name}',
+  'commands.runProject':
+    'Rodar projeto',
+  'commands.remoteOn':
+    'Ligar remoto pela nuvem',
+  'commands.remoteOff':
+    'Desligar remoto pela nuvem',
+  'commands.usage':
+    'Uso de IA',
+  'commands.recentChats':
+    'Chats recentes',
+  'commands.mcp':
+    'Gerenciar servidores MCP',
+  'commands.plugins':
+    'Marketplace de plugins',
+  'commands.theme':
+    'Trocar tema',
+  'claudeChat.showEarlier':
+    'Mostrar {count} mensagens anteriores',
+  'claudeChat.composerHints':
+    '↩ enviar · ⇧↩ nova linha · Esc parar · / comandos · ⌘K ações',
+  'claudeChat.emptyTitleAgent':
+    'No que o {agent} deve trabalhar?',
+  'claudeChat.placeholderAgent':
+    'Peça ao {agent} para criar, corrigir ou explicar algo.',
+  'claudeChat.agyNotFoundTitle':
+    'A CLI do Antigravity não está instalada',
+  'claudeChat.agyNotFoundBody':
+    'Instale o agy em Preferências → Contas dos agentes e tente de novo.',
+  'claudeChat.grokNotFoundTitle':
+    'O Grok Build não está instalado',
+  'claudeChat.grokNotFoundBody':
+    'Instale o grok em Preferências → Contas dos agentes e tente de novo.',
+  'claudeChat.kimiNotFoundTitle':
+    'O Kimi Code não está instalado',
+  'claudeChat.kimiNotFoundBody':
+    'Instale o kimi em Preferências → Contas dos agentes e tente de novo.',
+  'claudeChat.hermesNotFoundTitle':
+    'O Hermes não está instalado aqui',
+  'claudeChat.hermesNotFoundBody':
+    'Instale o Hermes em Preferências → Contas dos agentes, ou aponte o chat do Hermes para a sua VPS por lá.',
+  'claudeChat.signInTitle':
+    'Entre de novo',
+  'claudeChat.signInBody':
+    'O agente diz que esta conta não está conectada. Entre em Preferências → Contas dos agentes e tente de novo.',
+  'claudeChat.hostKeyTitle':
+    'A identidade do servidor mudou',
+  'claudeChat.hostKeyBody':
+    'O SSH recusou a conexão porque a chave do servidor não é a que ele conhecia. Se você reinstalou ou trocou o servidor, aceite a chave nova uma vez num terminal (ssh <host>); se não, confira quem responde nesse endereço.',
+  'claudeChat.limitWeekly':
+    'Você usou {percent}% do seu limite semanal',
+  'claudeChat.limitSession':
+    'Você usou {percent}% do seu limite de 5 horas',
+  'claudeChat.usageResetsIn':
+    'renova em {time}',
+  'claudeChat.usageGetMore':
+    'Obter mais uso',
+  'claudeChat.usageView':
+    'Ver uso',
+  'claudeChat.usageTitle':
+    'Conta e uso',
+  'claudeChat.usageAccount':
+    'Conta',
+  'claudeChat.usageAuth':
+    'Método de login',
+  'claudeChat.usageAuthClaude':
+    'Claude AI',
+  'claudeChat.usageEmail':
+    'Email',
+  'claudeChat.usagePlan':
+    'Plano',
+  'claudeChat.usageSection':
+    'Uso',
+  'claudeChat.usageSession':
+    'Sessão (5h)',
+  'claudeChat.usageWeekly':
+    'Semanal (7 dias)',
+  'claudeChat.usageOpus':
+    'Opus (7 dias)',
+  'claudeChat.usageUnavailable':
+    'Não deu para ler o uso agora.',
+  'claudeChat.usageManage':
+    'Gerenciar uso no claude.ai',
+  'features.secondBrain.title':
+    'Second Brain',
+  'features.secondBrain.description':
+    'Indexa seu vault de markdown (Obsidian) para todo agente buscar nele e ler só os trechos de que precisa.',
+  'features.secondBrain.keywords':
+    'obsidian vault notas conhecimento memoria busca grafo markdown segundo cerebro',
+  'commands.sectionBrain':
+    'Second Brain',
+  'brain.title':
+    'Second Brain',
+  'brain.short':
+    'Brain',
+  'brain.open':
+    'Abrir o Second Brain',
+  'brain.keywords':
+    'obsidian vault notas busca grafo',
+  'brain.reindexCommand':
+    'Reindexar o Second Brain',
+  'brain.offTitle':
+    'O Second Brain está desligado',
+  'brain.offHint':
+    'Ligue para indexar seu vault de notas e dar a todo agente busca sobre ele, em vez de ler notas inteiras.',
+  'brain.turnOn':
+    'Ligar',
+  'brain.noVaultTitle':
+    'Nenhum vault encontrado',
+  'brain.noVaultHint':
+    'Escolha a pasta do seu vault de markdown. As notas ficam onde estão; a Athena só guarda um índice.',
+  'brain.chooseVault':
+    'Escolher vault',
+  'brain.changeVault':
+    'Trocar vault',
+  'brain.errorTitle':
+    'Não foi possível abrir o vault',
+  'brain.indexing':
+    'Indexando suas notas…',
+  'brain.indexingHint':
+    'Na primeira vez lê todas as notas; depois, só o que mudou.',
+  'brain.stats':
+    '{notes} notas · {links} conexões',
+  'brain.savings':
+    'agentes leram {pct}% a menos ({served} tokens servidos)',
+  'brain.graphMode':
+    'Visão do grafo',
+  'brain.modeVault':
+    'Vault inteiro',
+  'brain.modeLocal':
+    'Em volta da nota',
+  'brain.reindex':
+    'Reindexar',
+  'brain.reindexHint':
+    'Lê as notas que mudaram desde a última leitura',
+  'brain.binaryMissingTitle':
+    'Os agentes ainda não alcançam o Second Brain',
+  'brain.binaryMissingHint':
+    'Falta o servidor athena-brain. Em desenvolvimento, compile com: cd src-tauri && cargo build --bin athena-brain',
+  'brain.searchLabel':
+    'Buscar no vault',
+  'brain.searchPlaceholder':
+    'Buscar notas, decisões, sessões…',
+  'brain.searchHint':
+    'A mesma busca que os agentes usam: trechos ranqueados, não notas inteiras. Acentos são ignorados.',
+  'brain.noResults':
+    'Nada encontrado',
+  'brain.lines':
+    'linhas {from}–{to}',
+  'brain.tokens':
+    '{count} tokens',
+  'brain.truncated':
+    'Mostrando {shown} de {total} notas',
+  'brain.emptyGraph':
+    'Ainda não há notas para desenhar',
+  'brain.pickNoteTitle':
+    'Escolha uma nota',
+  'brain.pickNoteHint':
+    'Clique num nó do grafo ou num resultado da busca para ver as conexões.',
+  'brain.opening':
+    'Abrindo a nota…',
+  'brain.openInObsidian':
+    'Abrir no Obsidian',
+  'brain.backlinks':
+    'Citada por',
+  'brain.linksOut':
+    'Aponta para',
+  'brain.panelIntro':
+    'Os agentes recebem busca, leitura por seção e edição por título neste vault pelas ferramentas brain_*. Eles só escrevem na pasta do projeto em que trabalham e em _insights.',
+  'brain.panelStats':
+    '{notes} notas · {chunks} trechos · índice {mb} MB',
+  'brain.copyCli':
+    'Copiar claude mcp add',
+  'brain.copied':
+    'Comando copiado. Cole em qualquer terminal para o Claude Code ter o Second Brain fora da Athena.',
+  'brain.registerGlobal':
+    'Adicionar ao Claude, Antigravity e Kimi',
+  'brain.registered':
+    'Adicionado à config global do Claude, Antigravity e Kimi (só leitura fora da Athena).',
+  'brain.registerError':
+    'Não foi possível adicionar: {error}',
+  'agentMap.title':
+    'Mapa de agentes',
+  'agentMap.subtitle':
+    '{count} agentes · clique num agente para ver detalhes',
+  'agentMap.open':
+    'Abrir o mapa de agentes',
+  'agentMap.view':
+    'Ver mapa',
+  'agentMap.close':
+    'Fechar',
+  'agentMap.back':
+    'Todos os agentes',
+  'agentMap.stripCount':
+    '{count} agentes',
+  'agentMap.stripRunning':
+    '{count} rodando',
+  'agentMap.tokens':
+    '{count} tokens',
+  'agentMap.inContext':
+    '{count} tokens no contexto',
+  'agentMap.toolUses':
+    '{count} chamadas de ferramenta',
+  'agentMap.agent':
+    'Agente',
+  'agentMap.model':
+    'Modelo',
+  'agentMap.inherited':
+    'O mesmo do principal',
+  'agentMap.state':
+    'Status',
+  'agentMap.time':
+    'Tempo',
+  'agentMap.spent':
+    'Gasto',
+  'agentMap.now':
+    'Agora',
+  'agentMap.background':
+    'em segundo plano',
+  'agentMap.statusRunning':
+    'Rodando',
+  'agentMap.statusDone':
+    'Concluído',
+  'agentMap.statusFailed':
+    'Falhou',
+  'agentMap.statusStopped':
+    'Parado',
+  'agentMap.brief':
+    'Instrução do principal',
+  'agentMap.result':
+    'Resultado',
+  'agentMap.waiting':
+    'Ainda trabalhando…',
+  'agentMap.noResult':
+    'Nenhum resultado voltou.',
+  'agentMap.master':
+    'Mestre',
+  'agentMap.masterOnHint':
+    'Modo Mestre ligado: o Claude divide o trabalho e cria agentes (Fable nas partes rápidas, Opus nas difíceis). Clique para desligar.',
+  'agentMap.masterOffHint':
+    'Modo Mestre desligado: o Claude trabalha sozinho, a não ser que você peça agentes. Clique para ligar.',
+  'agentMap.masterToggle':
+    'Modo Mestre (liderar um time de agentes)',
+  'features.studio.title':
+    'Studio',
+  'features.studio.description':
+    'Revise os vídeos que os skills de edição produzem: assista cortes e finais, confira contra o seu padrão, aprove ou rejeite cada clipe e mande as decisões ao chat.',
+  'features.studio.keywords':
+    'video edicao reels shorts tiktok cortes revisao corte viral',
+  'commands.sectionStudio':
+    'Studio',
+  'studio.title':
+    'Studio',
+  'studio.short':
+    'Studio',
+  'studio.open':
+    'Abrir o Studio',
+  'studio.keywords':
+    'video reels shorts cortes revisao',
+  'studio.noFolderTitle':
+    'Escolha onde ficam suas runs de vídeo',
+  'studio.noFolderHint':
+    'O Studio lista as runs que o skill corte-viral grava (uma pasta runs/ dentro dos seus projetos de vídeo). Nada é movido nem reescrito.',
+  'studio.addFolder':
+    'Adicionar pasta',
+  'studio.openFolder':
+    'Abrir a pasta da run',
+  'studio.refresh':
+    'Atualizar',
+  'studio.runs':
+    'Runs',
+  'studio.runsCount':
+    '{count} runs',
+  'studio.noRuns':
+    'Nenhuma run ainda',
+  'studio.noRunsHint':
+    'Comece pedindo ao Claude para cortar um vídeo com o skill corte-viral.',
+  'studio.errorTitle':
+    'Não foi possível ler as runs',
+  'studio.clips':
+    'Clipes',
+  'studio.noClips':
+    'Nenhum clipe nesta run ainda',
+  'studio.noClipsHint':
+    'Os clipes aparecem depois da fase de cortes.',
+  'studio.pickClip':
+    'Escolha um clipe',
+  'studio.sourceFinal':
+    'Final',
+  'studio.sourceCut':
+    'Corte',
+  'studio.loadingVideo':
+    'Abrindo o vídeo…',
+  'studio.noVideo':
+    'Ainda não há vídeo deste clipe',
+  'studio.trimStart':
+    'Início',
+  'studio.trimEnd':
+    'Fim',
+  'studio.frames':
+    '{count} quadros',
+  'studio.frameEarlier':
+    'Um quadro antes',
+  'studio.frameLater':
+    'Um quadro depois',
+  'studio.checksTitle':
+    'Contra o perfil {perfil}',
+  'studio.skillNotes':
+    'Notas do skill',
+  'studio.transcript':
+    'O que é dito',
+  'studio.approve':
+    'Aprovar',
+  'studio.reject':
+    'Rejeitar',
+  'studio.rejectReason':
+    'Por quê? (vai para o chat)',
+  'studio.notePlaceholder':
+    'Uma nota para este clipe',
+  'studio.send':
+    'Enviar revisão ao chat',
+  'studio.sendHint':
+    'Aprovações, rejeições e ajustes de quadro vão para o chat do Claude deste projeto, que aplica com o skill.',
+  'studio.sentAt':
+    'Último envio {at}',
+  'studio.sent':
+    'Revisão enviada ao chat.',
+  'studio.sendError':
+    'Não foi possível enviar: {error}',
+  'studio.phaseMoments':
+    'fase 1 · momentos',
+  'studio.phaseCuts':
+    'fase 2 · cortes',
+  'studio.phaseVertical':
+    'fase 3 · vertical',
+  'studio.phaseDelivery':
+    'fase 4 · entrega',
+  'studio.checkPublishability':
+    'Publicabilidade {value} (mín. {min})',
+  'studio.checkHook':
+    'Gancho {value} (mín. {min})',
+  'studio.checkPayoff':
+    'Payoff {value} (mín. {min})',
+  'studio.checkTruth':
+    'Fiel ao que foi dito {value} (mín. {min})',
+  'studio.checkHardFails':
+    '{count} problemas que bloqueiam',
+  'studio.checkWords':
+    '{count} blocos de legenda acima de {max} palavras',
+  'studio.checkHighlights':
+    '{count} destaques, um a cada {min}–{max} s',
+  'studio.checkHighlightNumber':
+    '{count} destaques em número',
+  'studio.checkNoCaptionMap':
+    'Sem mapa de legenda: a legenda não foi conferida',
+  'studio.msgHeader':
+    'Revisão do Studio — run {run} ({name}), perfil {perfil}',
+  'studio.msgApproved':
+    'Aprovados: {clips}',
+  'studio.msgRejected':
+    'Rejeitado: {clip} — {reason}',
+  'studio.msgNoReason':
+    'sem motivo informado',
+  'studio.msgTrim':
+    'Ajuste {clip}: início {start} quadros, fim {end} quadros',
+  'studio.msgNote':
+    'Nota em {clip}: {note}',
+  'studio.msgFooter':
+    'Aplique isso na run do corte-viral em {dir} e siga para a próxima fase. Os ajustes são em quadros do clipe (negativo = antes).',
 }

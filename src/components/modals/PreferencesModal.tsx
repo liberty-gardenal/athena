@@ -5,6 +5,7 @@ import {
   Blocks,
   ChevronRight,
   Info,
+  KeyRound,
   type LucideIcon,
   Palette,
   Plug,
@@ -26,6 +27,7 @@ import { useUiStore } from '../../stores/uiStore'
 import { ErrorBoundary } from '../ErrorBoundary'
 import { AboutPage } from './preferences/AboutPage'
 import { AccountPage } from './preferences/AccountPage'
+import { AgentAccountsPage } from './preferences/AgentAccountsPage'
 import { AppearancePage } from './preferences/AppearancePage'
 import { FeaturesPage } from './preferences/FeaturesPage'
 import { IntegrationsPage } from './preferences/IntegrationsPage'
@@ -40,6 +42,7 @@ import styles from './PreferencesModal.module.css'
 
 type CategoryId =
   | 'account'
+  | 'agentAccounts'
   | 'appearance'
   | 'features'
   | 'plugins'
@@ -87,6 +90,12 @@ export function PreferencesModal() {
         label: t('prefs.categoryAccount'),
         description: t('prefs.categoryAccountDesc'),
         Icon: UserRound,
+      },
+      {
+        id: 'agentAccounts',
+        label: t('prefs.categoryAgentAccounts'),
+        description: t('prefs.categoryAgentAccountsDesc'),
+        Icon: KeyRound,
       },
       {
         id: 'organization',
@@ -611,6 +620,7 @@ export function PreferencesModal() {
                       onManageAccounts={() => openModal('profiles')}
                     />
                   ) : null}
+                  {category === 'agentAccounts' ? <AgentAccountsPage /> : null}
                   {category === 'appearance' ? <AppearancePage /> : null}
                   {category === 'features' ? <FeaturesPage /> : null}
                   {category === 'plugins' ? <PluginsPage /> : null}

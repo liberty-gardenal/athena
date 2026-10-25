@@ -7,7 +7,12 @@ export type ClaudeChatStartArgs = {
   sessionId?: string
   model?: string
   permissionMode?: string
+  effort?: string
   extraArgs?: string[]
+  /** `claude` by default; `antigravity` runs `agy` in stream-json mode, `grok` one turn per message. */
+  agent?: 'claude' | 'antigravity' | 'grok' | 'kimi' | 'hermes'
+  /** Hermes only: an SSH host from `~/.ssh/config` to run it on. */
+  remoteHost?: string
 }
 
 export type ClaudeChatStartResult = {
@@ -23,6 +28,25 @@ export type ClaudeChatExitPayload = {
 
 /** Error the backend returns when no Claude Code CLI is installed. */
 export const CLAUDE_NOT_FOUND = 'CLAUDE_NOT_FOUND'
+export const AGY_NOT_FOUND = 'AGY_NOT_FOUND'
+export const GROK_NOT_FOUND = 'GROK_NOT_FOUND'
+export const KIMI_NOT_FOUND = 'KIMI_NOT_FOUND'
+export const HERMES_NOT_FOUND = 'HERMES_NOT_FOUND'
+
+export type HermesSetupInfo = {
+  localInstalled: boolean
+  /** Host names from ~/.ssh/config. */
+  sshHosts: string[]
+}
+
+export function hermesSetupInfo(): Promise<HermesSetupInfo> {
+  return invoke('hermes_setup_info')
+}
+
+/** The home folder on an SSH host, where a remote Hermes chat works. */
+export function hermesRemoteHome(host: string): Promise<string> {
+  return invoke('hermes_remote_home', { host })
+}
 
 export function claudeChatStart(args: ClaudeChatStartArgs): Promise<ClaudeChatStartResult> {
   return invoke('claude_chat_start', { args })

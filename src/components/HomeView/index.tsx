@@ -28,10 +28,12 @@ import { useUiStore } from '../../stores/uiStore'
 import { resolveUnrestrictedFlag } from '../../lib/agentProviders'
 import type { AgentType, BuiltinAgentType, Project } from '../../lib/types'
 import { AgentIcon } from '../icons/AgentIcons'
+import { usePolling } from '../../hooks/usePolling'
 import { AsciiEffect } from '../ui/ascii-effect'
 import { Avatar } from '../ui/Avatar'
 import { EmptyState } from '../EmptyState'
-import homeBackground from '../../assets/home-bg-right.png'
+import homeArt from '../../assets/home-art.webp'
+import { isLightTheme } from '../../lib/themes'
 import { computeStreak } from './ActivityGraph'
 import { NowPlayingWidget } from './NowPlayingWidget'
 import { SetupWalkthrough } from './SetupWalkthrough'
@@ -77,6 +79,7 @@ const NOTIF_AGENT_CLASS: Record<BuiltinAgentType, string> = {
   kimi: styles.notifKimi,
   grok: styles.notifGrok,
   codewhale: styles.notifCodewhale,
+  hermes: styles.notifHermes,
 }
 
 function notifAgentClass(agent: AgentType): string {
@@ -161,10 +164,7 @@ export function HomeView() {
 
   const [now, setNow] = useState(() => new Date())
   const [activityStreak, setActivityStreak] = useState<number | null>(null)
-  useEffect(() => {
-    const interval = setInterval(() => setNow(new Date()), 30_000)
-    return () => clearInterval(interval)
-  }, [])
+  usePolling(() => setNow(new Date()), 30_000)
 
   useEffect(() => {
     let cancelled = false
@@ -262,25 +262,35 @@ export function HomeView() {
 
   return (
     <section className={styles.home}>
-      <div className={styles.homeBackdrop} aria-hidden="true">
-        <AsciiEffect
-          imageSrc={homeBackground}
-          alt=""
-          variant="flow"
-          fontSize={8}
-          reducedMotion={preferences.motionPreference === 'reduced'}
-          brightnessBoost={2.25}
-          contrast={1.15}
-          threshold={0.02}
-          flowSpeed={0.16}
-          flowStrength={9}
-          mouseRadius={260}
-          mouseStrength={16}
-          scale={1}
-          fit="cover"
-          colors={['var(--fg-muted)', 'var(--fg)']}
-          backgroundColor="transparent"
-        />
+      <div
+        className={styles.homeBackdrop}
+        data-light={isLightTheme(preferences.uiTheme) ? 'true' : undefined}
+        aria-hidden="true"
+      >
+        {/* The engraving carries the detail; the ASCII layer on top adds the moving dot texture. */}
+        <img className={styles.homeArt} src={homeArt} alt="" draggable={false} />
+        <div className={styles.homeAscii}>
+          <AsciiEffect
+            imageSrc={homeArt}
+            alt=""
+            variant="flow"
+            fontSize={8}
+            reducedMotion={preferences.motionPreference === 'reduced'}
+            brightnessBoost={2.25}
+            contrast={1.15}
+            threshold={0.02}
+            flowSpeed={0.16}
+            flowStrength={9}
+            mouseRadius={260}
+            mouseStrength={16}
+            scale={1}
+            frameRate={20}
+            idleFreezeMs={5000}
+            fit="cover"
+            colors={['var(--fg-muted)', 'var(--fg)']}
+            backgroundColor="transparent"
+          />
+        </div>
       </div>
       <section className={styles.heroStage}>
         <div className={styles.identity}>

@@ -12,9 +12,9 @@
   width: clamp(112px, 18vw, 190px);
   aspect-ratio: 1;
   background: var(--fg);
-  opacity: 0.045;
-  mask: url('../../assets/athena-mark.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/athena-mark.svg') center / contain no-repeat;
+  opacity: 0.06;
+  mask: url('../../assets/athena-mark.png') center / contain no-repeat;
+  -webkit-mask: url('../../assets/athena-mark.png') center / contain no-repeat;
 }
 
 .actions {

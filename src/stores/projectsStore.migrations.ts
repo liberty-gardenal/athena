@@ -146,6 +146,13 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
   const rawRouter9 = raw?.router9
   const router9 = { ...DEFAULT_ROUTER9_PREFERENCES, ...(rawRouter9 ?? {}) }
   const rawWindowOpacity = Number(raw?.windowOpacity ?? 1)
+  // Athena is black and white. A profile still on Alethe's purple default moves over once; a theme
+  // picked after that is kept.
+  if (!preferences.athenaMonochromeApplied) {
+    if (preferences.uiTheme === 'elite-indigo') preferences.uiTheme = 'elite-pure-black'
+    if (preferences.appIconTheme === 'elite-indigo') preferences.appIconTheme = 'elite-pure-black'
+    preferences.athenaMonochromeApplied = true
+  }
   return {
     ...preferences,
     windowOpacity: Number.isFinite(rawWindowOpacity)

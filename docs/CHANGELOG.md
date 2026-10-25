@@ -10,7 +10,232 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+### Added
+- **Studio (video review).** Preferences → Features → Studio adds a view for the videos the
+  editing skills produce. Pick the folders where your video projects keep their `runs/` and the
+  Studio lists every corte-viral run with its phase and profile. For each clip it shows the skill's
+  verdict (status, publishability, hook, payoff, faithfulness, blocking problems, warnings and the
+  quality reviewer's notes), plays the cut and the final vertical, draws the waveform, and checks
+  the clip against its style profile (caption blocks of at most 3 words, a highlight every
+  2.6–4.3 s and never on a number, for the viral v1 profile). Approve or reject each clip, leave a
+  note, nudge the start and the end by single frames, and send the review to the project's Claude
+  chat (one is opened if none is running), which applies it with the skill. The review is saved in
+  the run (`.athena/review.json`); the skill's own files are never edited. Off by default.
+
+- **Master mode and the agent map.** Claude chats lead a team now: with Master on (the new chip
+  next to the model picker, on by default), Claude splits work that spans several areas or needs a
+  lot of reading, and starts subagents in parallel, picking a model for each: `scout` and `builder`
+  run on Fable for fast, routine parts, `architect` and `reviewer` on Opus for design, hard bugs and
+  reviews, and it can brief any other agent with the model that fits. Quick questions and one-step
+  changes it still does alone. A line above the message box shows how many agents are working and
+  what they spent; clicking it opens the agent map: the lead on the left, every agent it started on
+  the right (nested under the one that started it), each with its status, model, time and tokens,
+  live. Clicking an agent shows its brief, what it is doing now, and its result. Resumed
+  conversations show their agents too.
+- **Second Brain.** Preferences → Features → Second Brain indexes your markdown vault (the one
+  Obsidian has open, or any folder you pick) without moving or rewriting a note, and gives every
+  agent search over it: Claude terminals and chats, Codex and OpenCode terminals, and Hermes and
+  Kimi chats on this Mac get `brain_*` tools that return ranked passages with the note, heading and
+  line range, read a single section, follow the links between notes, give a short project brief,
+  and append or replace a section by its heading, instead of reading whole notes. Agents write only
+  in the folder of the project they work in and in `_insights/`. A new Second Brain view draws the
+  vault as a graph of connected notes (whole vault or around a note), searches it the way agents do,
+  and shows a note's backlinks and links with an "Open in Obsidian" button; the header shows how
+  much less agents read. The server also runs on its own, so `claude` in any terminal can use it
+  (copy the `claude mcp add` line, or add it to Claude, Antigravity and Kimi in one click). Off by
+  default.
+- **Command center (⌘K).** ⌘K (or ⌘P) opens "Search and act": with nothing typed it shows your
+  recent sessions, then suggested actions for the moment (new chat with Claude, stop the running
+  turn, switch to another Claude account, run the project or open its preview, open Hermes); as
+  you type it searches actions, chats, projects and plugin commands together, ignoring accents.
+  Actions include a new chat with any enabled agent in the active project, compacting the current
+  conversation, turning the phone remote on or off, showing the pairing QR, AI usage, recent chats,
+  MCP servers, plugins, theme and preferences, each with its shortcut when it has one.
+- **Remote through the cloud.** Preferences → Remote control → Remote through the cloud lets you
+  use your chats from the phone anywhere. Athena connects out to your sync server's relay (nothing
+  on the computer listens on the network), and the phone opens `<server>/m`, signed in to the same
+  account by scanning a single-use QR code that lasts two minutes. On the phone you see the chats
+  open in Athena (Claude, Hermes and the other agents), with the ones waiting on you first, read the
+  conversation live, send messages, approve, always-allow or deny what an agent asks, and stop a
+  turn. The relay only ever links devices of the same account and runs over HTTPS. Off by default.
+  Each chat shows its project's picture with a small badge of the agent (the Claude Code mascot,
+  Codex, Antigravity, Hermes…), and the Hermes assistant shows her portrait. The phone page can scan
+  the pairing QR code itself (camera inside the page, or paste the link), so a phone that was
+  disconnected, or the page saved to the home screen, pairs again without leaving it; "Disconnect
+  this phone" signs it out.
+- **Hermes dashboard in Athena.** The Hermes assistant has Chat and Dashboard tabs. Dashboard opens
+  the dashboard Hermes ships with (skills, MCP connections, tools, cron jobs, sessions, keys)
+  inside Athena: Athena starts it where Hermes runs, bound to that machine's loopback, and reaches a
+  remote one through a private SSH tunnel, so nothing is exposed on the server's public address.
+- **Hermes motor.** The Hermes assistant gets a Motor panel to choose the AI Hermes runs on: sign
+  in with a subscription you already have (Claude, ChatGPT, Grok, Nous Portal, OpenRouter), with the
+  link and code shown and a box to paste the authorization code back, or paste an API key
+  (OpenRouter, Anthropic, OpenAI, Groq, Gemini, xAI, Mistral…). It is saved where Hermes runs, on
+  the server over SSH, and the key never appears in a command line. A bar says when Hermes has no
+  motor yet. Connecting to a server now takes its address (e.g. `hermes.example.com`); Athena finds
+  the `~/.ssh/config` entry that already reaches it and shows the address, not the alias.
+- **Hermes look and first connection.** Hermes has its own identity: her portrait as the agent icon
+  and in a gold disc on the opening screen, the pixel "Hermes Agent" logo in the assistant's
+  header, and gold as the accent inside the assistant. When Hermes is not on this Mac, the assistant opens on a two-step connect
+  card: pick one of your SSH hosts from `~/.ssh/config` (or type one) and connect, then choose the
+  motor with /login; installing Hermes locally is one button away.
+- **Hermes assistant.** A Hermes button next to Home opens a personal Hermes chat that belongs to
+  no project: ask for anything, on this Mac or on the VPS set in Agent accounts. The composer's model
+  picker lists every provider and model Hermes is signed in to and switches the conversation to the
+  one you pick; the conversation and the choice are kept for the next visit, and "New conversation"
+  starts over. Hermes and Kimi chats also get their slash commands in the composer.
+- **Hermes, on this Mac or on your VPS.** Hermes (Nous Research) joins the agent list, with its
+  installer. Its tabs open in the chat view over the Agent Client Protocol (`hermes acp`), with real
+  approve/deny cards when it asks to run something, its plan shown as the todo strip, and the
+  conversation resumed when the chat reopens. Preferences → Agent accounts → Hermes chooses where it
+  runs: this Mac, or a server through an SSH host from `~/.ssh/config` (with a folder there and a
+  connection test). SSH runs in batch mode, so a missing key or a changed server key shows a clear
+  message instead of hanging.
+- **Kimi in the chat view.** Kimi Code tabs open in the same chat over ACP (`kimi acp`); a signed-out
+  account says so and points to Agent accounts.
+- **Grok in the chat view.** Grok Build tabs open in the same chat as Claude. Each message runs
+  `grok` headless with Anthropic-style streaming events and resumes the tab's session, so the
+  conversation carries on from message to message and across restarts. Commands run with
+  approvals skipped by default; Accept edits and Plan are in the mode menu.
+- **Antigravity in the chat view.** Antigravity tabs open in the same chat as Claude (timeline,
+  IN/OUT command boxes, streaming text, working star), driven by `agy` in stream-json mode and
+  continuing the same conversation across restarts. Headless `agy` cannot ask for approval, so the
+  chat runs with approvals skipped, or in Plan mode from the mode menu; changing model, mode or
+  effort restarts the agent on the same conversation after the current turn. The pane header still
+  switches to the terminal.
+- **Recent sessions in Find & jump.** With an empty search, the palette opens on up to six recent
+  sessions, the ones that need you first (waiting on a permission answer, then finished), each with
+  its status dot and a ⌘1–⌘6 shortcut. Rows use the tab's name instead of the raw agent type, and
+  search results rank the same way.
+- **Dock badge.** The app icon in the Dock shows how many agents need you: those that finished
+  while you were elsewhere, plus Claude chats waiting on a permission answer. Opening them clears it.
+- **Usage limit bar in the Claude chat.** From 75% of the 5-hour or weekly limit, a bar above the
+  composer says how much is used and when it resets, updated after each turn, with "Get more usage"
+  and "View usage". View usage opens an Account & usage panel with the account, plan and a meter
+  per limit. Closing the bar hides it until the next window or until usage passes 90%.
+- **Run a project from the sidebar.** A ▶ button on each project row starts its dev server
+  (`dev`, `start`, `serve`… from `package.json`, with npm, pnpm, yarn or bun picked from the
+  lockfile) in a terminal of the project. When the server prints its address, Athena opens it in a
+  browser pane beside the chat. While it runs, the row shows a globe that reopens the preview and a
+  stop button. Right-click the button to pick another script; the choice is saved per project.
+- **Claude accounts on Home.** With more than one Claude account, the Claude usage card shows a
+  tab per account with its plan and 5-hour usage. The active one is framed in the accent color,
+  and clicking another switches to it. The card's plan label now shows the active account's real
+  plan.
+- **Agent accounts page.** Preferences → Agent accounts gathers every sign-in in one place: the
+  Claude accounts with their usage, and Codex, Kimi, Grok Build and Antigravity with their status
+  (signed in, not signed in, not installed, or refused by the system). Sign in from there (the
+  page shows the link and device code the CLI prints, and Kimi lets you pick kimi.ai or kimi.com),
+  sign out where the CLI supports it, or install a missing agent. Reach it from the Claude usage
+  pill or the chat's command palette.
+- **Several Claude accounts.** Click the Claude usage pill in the title bar to see every Claude
+  account with its 5-hour and weekly usage, switch the active one, add an account (the browser
+  opens the Anthropic sign-in) or remove one. The active account is used by Claude chats and
+  Claude terminals; idle chats move to it at once and keep their conversation. Accounts share
+  skills, agents, commands, plugins, MCP servers and conversation history, and keep their own
+  credentials. The chat's command palette can switch accounts too.
+- **Context ring and automatic compaction.** The chat composer shows how full the context window
+  is; hover it to see what is left and click it to compact now. When a turn leaves the context 80%
+  full, the chat runs `/compact` by itself once; turn it off from the command palette.
+- **Command palette in the chat.** The `/` button opens a filterable palette: attach an image,
+  mention a file, compact or clear the conversation, switch model, mode or account, restart the
+  session, see each MCP server's status, open the MCP and skills manager, and run any slash command.
+- **Mode menu with effort.** The permission mode menu describes each mode, marks the active one,
+  and has an effort slider for models that support it. The model chip shows the effort level.
+
 ### Changed
+- **Clearer feedback.** Waiting, empty and failed states share one look, and a failure always
+  offers a way out: the Hermes dashboard retries or jumps to its settings, the phone remote has a
+  one-click Reconnect, a failed pairing retries. Background actions say what happened: "Running
+  npm run dev" when a project starts, "Server up at …" with an Open preview button when it
+  answers, and the account name when you switch Claude accounts.
+- **Faster start.** The Home art and the loading backdrop are 1920-px WebP files (3.7 MB → 0.5 MB in
+  the app) and the mark is 512 px; terminal fonts show text in a fallback until they load instead
+  of blank; nine heavy modals (Preferences, plugin marketplace, MCP manager, profiles, file
+  browser, recent chats, sync, usage, remote control) load only when opened; and the first cloud
+  sync runs a few seconds after start instead of competing with the first screen.
+- **Long chats stay smooth.** A conversation renders its latest 80 turns, with "Show earlier
+  messages" above them (the view stays put when older ones come in), and turns scrolled out of view
+  skip layout and paint. Streaming text is applied in batches 30 times a second instead of on every
+  frame. The phone relay serializes chats only while a phone is connected. The composer shows its
+  keys in one faint line (↩ send, ⇧↩ new line, Esc stop, / commands, ⌘K actions), and ⌘K opens the
+  search palette like ⌘P.
+- **Idle Athena costs nothing.** Measured on the installed app sitting on Home: the interface used
+  77% CPU and the GPU 53%, because the Home art redrew itself 30 times a second and eight panels
+  blurred what was behind them. The art now moves while the pointer moves over it (and for a few
+  seconds after the window comes to the front), then freezes on its frame; the panels over it use
+  a near-solid tint instead of a blur; every poller (clocks, usage, costs, session titles) stops
+  while the window is behind another one and refreshes the moment it comes back; and CSS spinners
+  and pulses pause while the window is inactive. `scripts/perf-sample.sh` measures it.
+- **Claude chat typography and spacing.** The chat uses the system UI and code fonts like the IDE
+  extensions, with more room between paragraphs and between the last answer and the composer.
+- **Claude chat looks like the IDE extensions.** Steps sit on a timeline of dots joined by a thin
+  line (green for finished tools, red for failed, amber while running). Commands show a compact
+  IN/OUT box with a short peek at the output that opens on click, thinking reads "Thought for 4s",
+  and the working indicator is Claude Code's animated star with a verb and the elapsed time.
+- **Chat look.** The chat panel sits on a dark grey a step above the app background, and the
+  composer's border glows softly in the colour of the active permission mode.
+- **GitHub repositories in New project.** The repository field can now list your repositories and
+  those of your organisations, with search, or create a new one (private or public, with an
+  optional description) without leaving Athena. When a folder is also chosen, Athena either clones
+  the repository inside it or links the folder itself: `git init` when needed, `origin` set to the
+  repository, and an optional first commit pushed to GitHub. The first commit stops if `.env`, key
+  or credential files would be included. A folder that already is the repository is used as is.
+  Uses the GitHub CLI (`gh`), so Athena stores no GitHub token of its own.
+
+### Fixed
+- **Local videos and images play again.** Video and image panes, the file preview, agent icons
+  and the orchestration board loaded local files through a protocol that was never enabled, so
+  they stayed blank. They now go through Athena's own `athena-media` scheme, which only serves
+  files the app opened on purpose and supports seeking in long videos.
+- **Hermes on the VPS drops less and recovers.** The SSH connection to a remote Hermes now sends
+  keepalives, so a long turn (searching, thinking) no longer gets cut by an idle network and ends
+  with "exited with code 255". If it drops anyway, the chat reconnects to the same conversation by
+  itself (up to three times in two minutes) and asks you to resend. A new Hermes conversation no
+  longer starts on Hermes' unresolved `auto:` model, which failed every turn; it switches to the
+  first real model. Exit notices name the agent instead of always saying Claude.
+- **Hermes subscription sign-in.** Signing Hermes in to Claude (and other subscriptions) from the
+  Motor panel failed with an OAuth state mismatch: the sign-in link could reach the panel cut in two
+  and lose its `state`. The panel now rebuilds the output exactly, uses the newest link after a
+  retry, and reminds you to paste the whole code, including what follows the #.
+- **No more Keychain prompts on macOS.** Athena reads the Claude and Antigravity sign-ins through
+  macOS's own `security` tool, the one those CLIs store them with, so macOS no longer asks for the
+  login keychain password each time Athena checks usage or sign-in status.
+- **Claude tab names.** A conversation that starts with a slash command no longer takes Claude
+  Code's internal `<local-command-caveat>` text as its sidebar title; the first message you typed is
+  used instead. Renaming a single-tab pane from its header now renames its sidebar row too.
+- **Expired agent sessions.** Codex, Kimi and Antigravity no longer show "signed in" when the
+  stored session has stopped working: the accounts page says the session expired, and the Home usage
+  cards offer a button to sign in again instead of "run codex login".
+- **Antigravity on macOS.** The Antigravity sign-in is now read from the macOS Keychain, where
+  `agy` stores it encoded, so its status and usage show up.
+- **Cloned projects open in the clone.** Creating a project from a repository URL now sets the
+  project folder to the cloned repository, so its terminals start there.
+- **Athena account and sync.** Preferences → Sync now has an Athena account: sign in with GitHub
+  or with email and password, or continue as a guest who
+  stays on this computer. While signed in, preferences, enabled plugins, your projects with their
+  Git repository links, and an index of your Claude conversations (title, date and a short,
+  credential-masked summary) sync across computers automatically. The card lists projects and
+  recent conversations from your other computers. Files and full conversations never leave the
+  device. The sync server lives in `server/sync` and runs at `athena.kondogardenal.shop`.
+
+### Changed
+- **Native macOS window.** On macOS the window uses the system title bar overlay: the traffic
+  lights replace Athena's own minimize, maximize and close buttons, and full screen works from the
+  green button or Control-Command-F. The bar gives back the traffic-light space in full screen.
+- **Black-and-white look and new logo.** Athena's logo is now a pixel-art Athena with a crested
+  helmet. The app icon shows the full art on a rounded tile; window icons, the default avatar and
+  the About page use a simplified helmet mark that stays readable at small sizes; the empty
+  workspace shows its silhouette in the theme's colour; the home screen shows a detailed engraving of Athena, the Parthenon and Greek-key bands with a
+  moving ASCII dot texture over it; the loading screen shows a flat greyscale Athena; the installer
+  uses the art. The app icon comes in Black, Light, Graphite and Amber. Elite Pure Black keeps a black-and-white UI with one amber accent for primary
+  buttons, links and active controls. The default
+  theme is Elite Pure Black, and a profile still on the purple Elite Indigo default moves to it once;
+  any theme picked afterwards is kept.
+- **Agent installs work on macOS and Linux.** The install dialog offers each vendor's shell
+  installer where one exists (Claude Code, Cursor, Antigravity) instead of the Windows PowerShell command, hides
+  Windows-only package managers, and installs npm packages into `~/.local` when Node's global folder
+  is not writable, so `npm install -g` no longer fails with EACCES and never needs `sudo`.
 - **Alethe is now Athena.** This project is an independent fork of
   [Alethe](https://github.com/Kc1t/alethe-agents) by Kauã Miguel, renamed with its own owl logo,
   app icons, home artwork and installer art. It installs as a separate app

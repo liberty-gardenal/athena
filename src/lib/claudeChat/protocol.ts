@@ -47,7 +47,8 @@ export type ChatResultItem = {
 }
 export type ChatItem = ChatUserItem | ChatAssistantItem | ChatNoticeItem | ChatResultItem
 
-export type ChatNoticeCode = 'interrupted' | 'compacted' | 'exited' | 'apiRetry' | 'command'
+export type ChatNoticeCode =
+  'interrupted' | 'compacted' | 'autoCompact' | 'exited' | 'apiRetry' | 'command' | 'reconnecting'
 
 export type ChatToolResult = { content: string; isError: boolean }
 
@@ -76,13 +77,44 @@ export type ChatModel = {
   displayName: string
   description?: string
   supportsAutoMode?: boolean
+  /** Effort levels the model accepts, such as `low` … `max`. Empty when it has none. */
+  effortLevels?: string[]
 }
+
+export type ChatMcpServer = { name: string; status: string }
 
 export type ChatCommand = { name: string; description: string; argumentHint?: string }
 
 export type ChatAccount = { email?: string; subscriptionType?: string }
 
 export type ChatStatus = 'idle' | 'starting' | 'ready' | 'exited' | 'error'
+
+export type ChatTaskStatus = 'running' | 'completed' | 'failed' | 'stopped'
+
+/** A subagent the lead started with its Agent (Task) tool, keyed by that tool call's id. */
+export type ChatTask = {
+  id: string
+  /** The CLI's own task id; `task_updated` only carries this one. */
+  taskId: string | null
+  /** Tool call of the agent that started this one, for nested agents; null for the lead. */
+  parentId: string | null
+  description: string
+  agentType: string
+  prompt: string
+  status: ChatTaskStatus
+  background: boolean
+  startedAt: number
+  endedAt: number | null
+  tokens: number
+  toolUses: number
+  durationMs: number
+  /** What it is doing now, as the CLI words it ("Running List entries…"). */
+  activity: string
+  lastTool: string | null
+  summary: string
+  /** Model the lead asked for, then the one that actually ran. */
+  model: string | null
+}
 
 export type ChatState = {
   status: ChatStatus
@@ -102,11 +134,19 @@ export type ChatState = {
   account: ChatAccount | null
   /** Tokens the last request sent, cache included: how full the context window is. */
   contextTokens: number
+  /** Size of the model's context window, as the CLI reports it after a turn. */
+  contextWindow: number
+  /** Reasoning effort picked in the composer; null keeps the CLI default. */
+  effort: string | null
+  mcpServers: ChatMcpServer[]
   costUsd: number
   /** Message id of the assistant message that is streaming right now. */
   streamingId: string | null
   /** Last lines Claude wrote outside the protocol (stderr, a shell banner). */
   log: string[]
+  /** Subagents of this conversation, by Agent tool call id, in the order they started. */
+  tasks: Record<string, ChatTask>
+  taskOrder: string[]
 }
 
 export const PERMISSION_MODES = [
@@ -119,6 +159,7 @@ export const PERMISSION_MODES = [
 export type PermissionMode = (typeof PERMISSION_MODES)[number]
 
 const LOG_LINES = 30
+export const DEFAULT_CONTEXT_WINDOW = 200_000
 
 export function createChatState(overrides: Partial<ChatState> = {}): ChatState {
   return {
@@ -136,9 +177,14 @@ export function createChatState(overrides: Partial<ChatState> = {}): ChatState {
     commands: [],
     account: null,
     contextTokens: 0,
+    contextWindow: DEFAULT_CONTEXT_WINDOW,
+    effort: null,
+    mcpServers: [],
     costUsd: 0,
     streamingId: null,
     log: [],
+    tasks: {},
+    taskOrder: [],
     ...overrides,
   }
 }
@@ -158,6 +204,170 @@ function num(value: unknown): number {
 }
 
 let localCounter = 0
+/** Tool names Claude Code has used for starting a subagent. */
+const AGENT_TOOLS = new Set(['Agent', 'Task'])
+
+function upsertTask(
+  state: ChatState,
+  id: string,
+  update: (task: ChatTask) => ChatTask,
+  seed?: Partial<ChatTask>,
+): ChatState {
+  const existing = state.tasks[id]
+  const base: ChatTask = existing ?? {
+    id,
+    taskId: null,
+    parentId: null,
+    description: '',
+    agentType: '',
+    prompt: '',
+    status: 'running',
+    background: false,
+    startedAt: Date.now(),
+    endedAt: null,
+    tokens: 0,
+    toolUses: 0,
+    durationMs: 0,
+    activity: '',
+    lastTool: null,
+    summary: '',
+    model: null,
+    ...seed,
+  }
+  return {
+    ...state,
+    tasks: { ...state.tasks, [id]: update(base) },
+    taskOrder: existing ? state.taskOrder : [...state.taskOrder, id],
+  }
+}
+
+function taskStatus(value: unknown, fallback: ChatTaskStatus): ChatTaskStatus {
+  switch (value) {
+    case 'completed':
+    case 'failed':
+    case 'stopped':
+    case 'running':
+      return value
+    case 'killed':
+    case 'cancelled':
+      return 'stopped'
+    default:
+      return fallback
+  }
+}
+
+/** Usage the CLI reports for a task: `{ total_tokens, tool_uses, duration_ms }`. */
+function withTaskUsage(task: ChatTask, usage: unknown): ChatTask {
+  if (!isObject(usage)) return task
+  return {
+    ...task,
+    tokens: num(usage.total_tokens) || task.tokens,
+    toolUses: num(usage.tool_uses) || task.toolUses,
+    durationMs: num(usage.duration_ms) || task.durationMs,
+  }
+}
+
+function applyTaskEvent(state: ChatState, raw: Json): ChatState {
+  const toolUseId = str(raw.tool_use_id)
+  const taskId = str(raw.task_id)
+  const id =
+    toolUseId || state.taskOrder.find((key) => taskId && state.tasks[key]?.taskId === taskId) || ''
+  if (!id) return state
+  switch (raw.subtype) {
+    case 'task_started':
+      return upsertTask(state, id, (task) => ({
+        ...task,
+        taskId: taskId || task.taskId,
+        description: str(raw.description) || task.description,
+        agentType: str(raw.subagent_type) || task.agentType,
+        prompt: str(raw.prompt) || task.prompt,
+        background: raw.is_backgrounded === true,
+        status: 'running',
+      }))
+    case 'task_progress':
+      return upsertTask(state, id, (task) => ({
+        ...withTaskUsage(task, raw.usage),
+        taskId: taskId || task.taskId,
+        activity: str(raw.description) || task.activity,
+        lastTool: str(raw.last_tool_name) || task.lastTool,
+      }))
+    case 'task_updated': {
+      const patch = isObject(raw.patch) ? raw.patch : {}
+      return upsertTask(state, id, (task) => {
+        const status = taskStatus(patch.status, task.status)
+        return {
+          ...task,
+          status,
+          endedAt: status === 'running' ? null : num(patch.end_time) || task.endedAt || Date.now(),
+        }
+      })
+    }
+    case 'task_notification':
+      return upsertTask(state, id, (task) => {
+        const status = taskStatus(raw.status, 'completed')
+        return {
+          ...withTaskUsage(task, raw.usage),
+          status,
+          summary: str(raw.summary) || task.summary,
+          endedAt: status === 'running' ? null : task.endedAt || Date.now(),
+        }
+      })
+    default:
+      return state
+  }
+}
+
+/** An Agent tool call in a message: the subagent exists from here, before the CLI says so. */
+function noteAgentCalls(state: ChatState, blocks: ChatBlock[], parentId: string | null): ChatState {
+  let next = state
+  for (const block of blocks) {
+    if (block.type !== 'tool_use' || !AGENT_TOOLS.has(block.name) || !block.id) continue
+    const input = block.input
+    next = upsertTask(
+      next,
+      block.id,
+      (task) => ({
+        ...task,
+        description: task.description || str(input.description),
+        agentType: task.agentType || str(input.subagent_type) || 'general-purpose',
+        prompt: task.prompt || str(input.prompt),
+        model: task.model || str(input.model) || null,
+        background: task.background || input.run_in_background === true,
+      }),
+      { parentId },
+    )
+  }
+  return next
+}
+
+/** What the Agent tool returns when its subagent ends: model, tokens and time of the whole run. */
+function applyAgentResult(
+  state: ChatState,
+  id: string,
+  isError: boolean,
+  meta: unknown,
+): ChatState {
+  if (!state.tasks[id]) return state
+  return upsertTask(state, id, (task) => {
+    const info = isObject(meta) ? meta : {}
+    const running = info.status === 'async_launched' || task.background
+    const status = running
+      ? task.status
+      : isError
+        ? 'failed'
+        : taskStatus(info.status, task.status === 'running' ? 'completed' : task.status)
+    return {
+      ...task,
+      status,
+      model: str(info.resolvedModel) || task.model,
+      tokens: num(info.totalTokens) || task.tokens,
+      durationMs: num(info.totalDurationMs) || task.durationMs,
+      toolUses: num(info.totalToolUseCount) || task.toolUses,
+      endedAt: status === 'running' ? null : task.endedAt || Date.now(),
+    }
+  })
+}
+
 export function localId(prefix: string): string {
   localCounter += 1
   return `${prefix}-${Date.now().toString(36)}-${localCounter}`
@@ -288,6 +498,12 @@ function applyUserMessage(state: ChatState, raw: Json, fromHistory: boolean): Ch
           [id]: { content: toolResultText(block.content), isError: block.is_error === true },
         },
       }
+      next = applyAgentResult(
+        next,
+        id,
+        block.is_error === true,
+        raw.tool_use_result ?? raw.toolUseResult,
+      )
     } else if (block.type === 'text' && fromHistory && !parentToolUseId) {
       texts.push(str(block.text))
     } else if (block.type === 'image' && fromHistory && !parentToolUseId) {
@@ -348,6 +564,7 @@ function applyAssistantMessage(state: ChatState, raw: Json): ChatState {
     }
     return { ...item, blocks: merged, finalized }
   })
+  next = noteAgentCalls(next, blocks, parentToolUseId)
   if (isObject(message.usage) && !parentToolUseId) {
     next = { ...next, contextTokens: contextTokensOf(message.usage) || next.contextTokens }
   }
@@ -438,14 +655,24 @@ function applyStreamEvent(state: ChatState, raw: Json): ChatState {
 
 function applySystem(state: ChatState, raw: Json): ChatState {
   switch (raw.subtype) {
-    case 'init':
+    case 'init': {
+      const model = str(raw.model) || state.activeModel
       return {
         ...state,
         status: 'ready',
         sessionId: str(raw.session_id) || state.sessionId,
-        activeModel: str(raw.model) || state.activeModel,
+        activeModel: model,
         permissionMode: str(raw.permissionMode) || state.permissionMode,
+        mcpServers: Array.isArray(raw.mcp_servers)
+          ? raw.mcp_servers
+              .filter(isObject)
+              .map((server) => ({ name: str(server.name), status: str(server.status) }))
+              .filter((server) => server.name)
+          : state.mcpServers,
+        // A 1M-context model says so in its id; the exact size arrives with the first result.
+        contextWindow: model && /\[1m\]/i.test(model) ? 1_000_000 : state.contextWindow,
       }
+    }
     case 'status': {
       const mode = str(raw.permissionMode)
       return mode ? { ...state, permissionMode: mode } : state
@@ -454,6 +681,11 @@ function applySystem(state: ChatState, raw: Json): ChatState {
       return pushNotice(state, 'info', '', 'compacted')
     case 'api_retry':
       return pushNotice(state, 'error', str(raw.error) || str(raw.message), 'apiRetry')
+    case 'task_started':
+    case 'task_progress':
+    case 'task_updated':
+    case 'task_notification':
+      return applyTaskEvent(state, raw)
     default:
       return state
   }
@@ -498,6 +730,9 @@ function applyControlResponse(state: ChatState, raw: Json): ChatState {
         displayName: str(m.displayName) || str(m.value),
         description: str(m.description) || undefined,
         supportsAutoMode: m.supportsAutoMode === true,
+        effortLevels: Array.isArray(m.supportedEffortLevels)
+          ? m.supportedEffortLevels.filter((level): level is string => typeof level === 'string')
+          : [],
       }))
     : state.models
   const commands = Array.isArray(payload.commands)
@@ -514,6 +749,21 @@ function applyControlResponse(state: ChatState, raw: Json): ChatState {
       }
     : state.account
   return { ...state, status: 'ready', models, commands, account }
+}
+
+/** The largest context window among the models a turn used (subagents may use smaller ones). */
+function contextWindowOf(modelUsage: unknown): number {
+  if (!isObject(modelUsage)) return 0
+  return Object.values(modelUsage).reduce<number>(
+    (largest, usage) => (isObject(usage) ? Math.max(largest, num(usage.contextWindow)) : largest),
+    0,
+  )
+}
+
+/** Share of the context window in use, from 0 to 1. */
+export function contextUsage(state: Pick<ChatState, 'contextTokens' | 'contextWindow'>): number {
+  if (!state.contextWindow) return 0
+  return Math.min(1, Math.max(0, state.contextTokens / state.contextWindow))
 }
 
 function applyResult(state: ChatState, raw: Json): ChatState {
@@ -534,6 +784,7 @@ function applyResult(state: ChatState, raw: Json): ChatState {
     busy: false,
     pending: [],
     streamingId: null,
+    contextWindow: contextWindowOf(raw.modelUsage) || state.contextWindow,
     costUsd: state.costUsd + num(raw.total_cost_usd),
     items: [
       ...state.items.map((item) =>
@@ -555,7 +806,8 @@ export function reduceChatEvent(state: ChatState, event: unknown): ChatState {
     case 'assistant':
       return applyAssistantMessage(state, event)
     case 'user':
-      return applyUserMessage(state, event, false)
+      // ACP agents replay a loaded conversation's user turns; those draw like history.
+      return applyUserMessage(state, event, event.athena_replay === true)
     case 'result':
       return applyResult(state, event)
     case 'control_request':
@@ -577,7 +829,28 @@ export function historyToState(state: ChatState, entries: readonly unknown[]): C
   for (const entry of entries) {
     if (!isObject(entry)) continue
     if (entry.type === 'user') next = applyUserMessage(next, entry, true)
-    else if (entry.type === 'assistant') next = applyAssistantMessage(next, entry)
+    else if (entry.type === 'assistant') {
+      const known = next.taskOrder.length
+      next = applyAssistantMessage(next, entry)
+      // Agents read back from the transcript started when their message was written.
+      const at = Date.parse(str(entry.timestamp))
+      if (Number.isFinite(at)) {
+        for (const id of next.taskOrder.slice(known)) {
+          next = upsertTask(next, id, (task) => ({ ...task, startedAt: at }))
+        }
+      }
+    }
+  }
+  // A subagent the transcript never answered stopped with the session that ran it.
+  for (const id of next.taskOrder) {
+    const task = next.tasks[id]
+    if (task.status === 'running' && !task.background) {
+      next = upsertTask(next, id, (t) => ({
+        ...t,
+        status: 'stopped',
+        endedAt: t.startedAt + t.durationMs,
+      }))
+    }
   }
   return next
 }

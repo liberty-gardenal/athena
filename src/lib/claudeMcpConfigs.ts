@@ -1,5 +1,6 @@
 import { useProjectsStore } from '../stores/projectsStore'
 import { agentLabel } from './agentProviders'
+import { secondBrainClaudeConfig } from './secondBrain'
 import {
   agentHooksSettingsPath,
   aiMemoryDetect,
@@ -42,7 +43,8 @@ export type ClaudeLaunchExtras = {
 
 /**
  * What a Claude launch in a pane needs beyond its own arguments: the `--mcp-config` files for
- * Graphify, AI memory, Playwright and the orchestrator (each when it is on) and the hooks settings.
+ * Graphify, AI memory, the Second Brain, Playwright and the orchestrator (each when it is on) and
+ * the hooks settings.
  * Claude only reads them at launch, so every launch of a pane (first spawn, restart, resume) has
  * to pass them again (#248). None of this starts a browser: the Playwright config points at the
  * shared one when it runs and otherwise leaves Playwright to open one only when it is needed.
@@ -80,6 +82,11 @@ export async function claudeLaunchExtras({
     } else {
       onAiMemoryMissing?.()
     }
+  }
+
+  if (enabledFeatures.secondBrain && !wslTarget) {
+    const path = await secondBrainClaudeConfig(cwd)
+    if (path) mcpConfigPaths.push(path)
   }
 
   if (enabledFeatures.playwright) {

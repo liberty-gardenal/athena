@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { readableError } from '../../lib/errors'
 import { writeFileDragPayload } from '../../lib/fileDrag'
 import { useT } from '../../lib/i18n'
+import { useMediaSrc } from '../../lib/media'
 import { basename } from '../../lib/paths'
 import {
   deleteFilesystemEntry,
@@ -31,10 +32,10 @@ import {
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Modal } from '../modals/Modal'
-import { buildGitExplorerIndex, getGitEntryStatus, type GitExplorerIndex } from './fileExplorerGit'
 import { ContextMenu, type MenuItem } from './ContextMenu'
-import { FileIcon } from './FileIcon'
 import styles from './FileExplorer.module.css'
+import { buildGitExplorerIndex, getGitEntryStatus, type GitExplorerIndex } from './fileExplorerGit'
+import { FileIcon } from './FileIcon'
 
 type FileExplorerProps = {
   projectId: string
@@ -291,12 +292,7 @@ export function FileExplorer({ projectId, cwd, ptyId, terminalName }: FileExplor
       />
 
       {menu ? (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          items={menuItems}
-          onClose={() => setMenu(null)}
-        />
+        <ContextMenu x={menu.x} y={menu.y} items={menuItems} onClose={() => setMenu(null)} />
       ) : null}
 
       <FilePreviewModal
@@ -515,6 +511,11 @@ function FilePreviewModal({
 }) {
   const t = useT()
   const source = preview ? convertFileSrc(preview.path) : ''
+  const media = useMediaSrc(
+    preview && (IMAGE_PATTERN.test(preview.path) || VIDEO_PATTERN.test(preview.path))
+      ? preview.path
+      : null,
+  )
   return (
     <Modal
       open={Boolean(preview)}
@@ -543,8 +544,10 @@ function FilePreviewModal({
           <div className={styles.previewPath} title={preview.path}>
             {preview.path}
           </div>
-          {IMAGE_PATTERN.test(preview.path) ? <img src={source} alt={preview.name} /> : null}
-          {VIDEO_PATTERN.test(preview.path) ? <video src={source} controls /> : null}
+          {IMAGE_PATTERN.test(preview.path) && media ? (
+            <img src={media} alt={preview.name} />
+          ) : null}
+          {VIDEO_PATTERN.test(preview.path) && media ? <video src={media} controls /> : null}
           {PDF_PATTERN.test(preview.path) ? <iframe src={source} title={preview.name} /> : null}
           {!IMAGE_PATTERN.test(preview.path) &&
           !VIDEO_PATTERN.test(preview.path) &&

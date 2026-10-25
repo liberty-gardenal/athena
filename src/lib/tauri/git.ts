@@ -326,6 +326,16 @@ export async function detectProjectStack(repo: string): Promise<StackDetection> 
   return invoke<StackDetection>('detect_project_stack', { repo })
 }
 
+export type RunScripts = {
+  /** `npm`, `pnpm`, `yarn` or `bun`. */
+  manager: string
+  scripts: { name: string; command: string }[]
+}
+
+export function listRunScripts(repo: string): Promise<RunScripts> {
+  return invoke<RunScripts>('list_run_scripts', { repo })
+}
+
 export type ApiCallSite = {
   file: string
   line: number

@@ -42,7 +42,25 @@ fn empty_usage(status: &str, cli_path: String) -> AntigravityUsage {
     }
 }
 
+/// `agy` is written in Go, and go-keyring stores the macOS Keychain secret as
+/// `go-keyring-base64:<base64>` (older builds: `go-keyring-encoded:<hex>`).
+fn decode_go_keyring(secret: &str) -> Option<String> {
+    use base64::Engine;
+    if let Some(encoded) = secret.strip_prefix("go-keyring-base64:") {
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(encoded.trim())
+            .ok()?;
+        return String::from_utf8(bytes).ok();
+    }
+    if let Some(encoded) = secret.strip_prefix("go-keyring-encoded:") {
+        return String::from_utf8(hex::decode(encoded.trim()).ok()?).ok();
+    }
+    None
+}
+
 fn parse_token_from_secret(secret: &str) -> Option<String> {
+    let decoded = decode_go_keyring(secret);
+    let secret = decoded.as_deref().unwrap_or(secret);
     let value: serde_json::Value = serde_json::from_str(secret).ok()?;
     value
         .get("token")
@@ -52,6 +70,7 @@ fn parse_token_from_secret(secret: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+#[cfg(windows)]
 fn extract_token_from_entry(entry: &keyring::Entry) -> Option<String> {
     if let Ok(secret_bytes) = entry.get_secret() {
         if let Ok(secret) = String::from_utf8(secret_bytes) {
@@ -74,8 +93,9 @@ fn extract_token_from_entry(entry: &keyring::Entry) -> Option<String> {
 /// target explícito. Testamos ambas as formas para compatibilidade cross-platform.
 /// Apenas o access token é mantido em memória durante a requisição; nunca
 /// persistimos nem registramos o segredo.
-fn discover_access_token() -> Option<String> {
-    // 1. Target literal `gemini:antigravity` (necessário no Windows Credential Manager)
+pub(crate) fn discover_access_token() -> Option<String> {
+    // Windows Credential Manager keeps it under the literal target `gemini:antigravity`.
+    #[cfg(windows)]
     if let Ok(entry) =
         keyring::Entry::new_with_target("gemini:antigravity", "gemini", "antigravity")
     {
@@ -83,15 +103,8 @@ fn discover_access_token() -> Option<String> {
             return Some(token);
         }
     }
-
-    // 2. Entrada padrão service + user (Linux Secret Service / macOS Keychain)
-    if let Ok(entry) = keyring::Entry::new("gemini", "antigravity") {
-        if let Some(token) = extract_token_from_entry(&entry) {
-            return Some(token);
-        }
-    }
-
-    None
+    // Service `gemini`, account `antigravity` on the macOS Keychain and Linux Secret Service.
+    crate::keychain::read_generic("gemini", "antigravity").and_then(|s| parse_token_from_secret(&s))
 }
 
 fn refresh_credential_with_agy(launcher: &std::path::Path) -> bool {
@@ -326,6 +339,22 @@ mod tests {
             parse_token_from_secret(secret),
             Some("ya29.sample-token-123".to_string())
         );
+    }
+
+    #[test]
+    fn parses_go_keyring_encoded_secrets() {
+        use base64::Engine;
+        let json = r#"{"token":{"access_token":"ya29.mac-token"}}"#;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(json);
+        assert_eq!(
+            parse_token_from_secret(&format!("go-keyring-base64:{b64}")),
+            Some("ya29.mac-token".to_string())
+        );
+        assert_eq!(
+            parse_token_from_secret(&format!("go-keyring-encoded:{}", hex::encode(json))),
+            Some("ya29.mac-token".to_string())
+        );
+        assert_eq!(parse_token_from_secret("go-keyring-base64:@@@"), None);
     }
 
     #[test]

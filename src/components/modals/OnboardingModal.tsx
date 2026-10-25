@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Github, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { resolveAgentCliCommand } from '../../lib/agentProviders'
 import { latestVersionFor } from '../../lib/agentVersions'
 import { applyCloudPayload, buildCloudPayload } from '../../lib/cloudSync'
 import { FEATURES } from '../../lib/features'
@@ -9,18 +10,19 @@ import { LOCALES, useT } from '../../lib/i18n'
 import { DEFAULT_PROFILE_IMAGE_URL, getProfileInitial } from '../../lib/profile'
 import {
   agentCliVersion,
+  type CloudDeviceStart,
   cloudSyncDeviceFinish,
   cloudSyncDeviceStart,
+  cloudSyncLogout,
   cloudSyncPull,
   cloudSyncPush,
   cloudSyncStatus,
   findCliLauncher,
   openInBrowser,
-  type CloudDeviceStart,
 } from '../../lib/tauri'
 import { getThemeIcon } from '../../lib/themeIcons'
-import { resolveAgentCliCommand } from '../../lib/agentProviders'
 import type { AgentType } from '../../lib/types'
+import { useCloudSyncStore } from '../../stores/cloudSyncStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ImageInput } from './ImageInput'
@@ -67,6 +69,7 @@ const AGENTS: { id: CodingAgent; label: string }[] = [
   { id: 'kimi', label: 'Kimi Code' },
   { id: 'grok', label: 'Grok Build' },
   { id: 'codewhale', label: 'Codewhale' },
+  { id: 'hermes', label: 'Hermes' },
 ]
 
 export function OnboardingModal() {
@@ -175,8 +178,17 @@ export function OnboardingModal() {
     void detectAgents()
     cloudSyncStatus()
       .then((status) => {
-        setCloudConfigured(status.configured)
-        if (status.connected) setCloudLogin(status.login)
+        // The sign-in button needs Athena's GitHub OAuth App; without it, offer the avatar import.
+        setCloudConfigured(status.github_enabled)
+        useCloudSyncStore.getState().setStatus(status)
+        if (!status.connected) return
+        // Already signed in (an earlier run of this setup): fill in what the account knows.
+        setCloudLogin(status.login)
+        setName((current) => current.trim() || status.name || status.login || '')
+        if (status.avatar_url) {
+          setPhotoUrl((current) => (current.trim() ? current : status.avatar_url!))
+          setImgFailed(false)
+        }
       })
       .catch(() => setCloudConfigured(false))
   }, [detectAgents, preferences.onboardingDone])
@@ -214,6 +226,7 @@ export function OnboardingModal() {
       setCloudDevice(start)
       void openInBrowser(start.verification_uri)
       const status = await cloudSyncDeviceFinish(start)
+      useCloudSyncStore.getState().setStatus(status)
       setCloudLogin(status.login)
       if (status.avatar_url) {
         setPhotoUrl(status.avatar_url)
@@ -243,6 +256,13 @@ export function OnboardingModal() {
       setCloudDevice(null)
       setCloudBusy(false)
     }
+  }
+
+  const signOutOfCloud = async () => {
+    const status = await cloudSyncLogout().catch(() => null)
+    if (status) useCloudSyncStore.getState().setStatus(status)
+    useCloudSyncStore.getState().clearRemote()
+    setCloudLogin(null)
   }
 
   const next = () => {
@@ -435,7 +455,14 @@ export function OnboardingModal() {
 
                 {cloudLogin ? (
                   <p className={styles.note}>
-                    {t('onboarding.githubSignedIn', { login: cloudLogin })}
+                    {t('onboarding.githubSignedIn', { login: cloudLogin })}{' '}
+                    <button
+                      type="button"
+                      className={styles.noteLink}
+                      onClick={() => void signOutOfCloud()}
+                    >
+                      {t('onboarding.githubSignOut')}
+                    </button>
                   </p>
                 ) : (
                   <p className={styles.note}>{t('onboarding.localNote')}</p>

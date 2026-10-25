@@ -1,15 +1,4 @@
-import {
-  ArrowUp,
-  FileCheck2,
-  Hand,
-  ListChecks,
-  Paperclip,
-  ShieldOff,
-  Slash,
-  Square,
-  X,
-  Zap,
-} from 'lucide-react'
+import { ArrowUp, ChevronDown, Network, Paperclip, Slash, Square, X } from 'lucide-react'
 import {
   type ClipboardEvent,
   type KeyboardEvent,
@@ -22,31 +11,16 @@ import {
 } from 'react'
 
 import type { ChatCommand, ChatImage, ChatModel } from '../../lib/claudeChat/protocol'
-import { type MessageKey, useT } from '../../lib/i18n'
+import { useT } from '../../lib/i18n'
 import { Dropdown } from '../ui/Dropdown'
+import { CommandPalette, ContextRing, ModeMenu, type PaletteSection } from './ChatMenus'
+import { asMode, type ComposerMode, effortLabelKey, MODE_ICONS, MODE_LABELS } from './chatModes'
 import styles from './ClaudeChatView.module.css'
-import { formatTokens } from './toolSummary'
+
+export type { ComposerMode } from './chatModes'
 
 const IMAGE_LIMIT_BYTES = 5 * 1024 * 1024
 const MENU_LIMIT = 8
-
-const MODE_ICONS = {
-  default: Hand,
-  acceptEdits: FileCheck2,
-  plan: ListChecks,
-  auto: Zap,
-  bypassPermissions: ShieldOff,
-} as const
-
-export type ComposerMode = keyof typeof MODE_ICONS
-
-const MODE_LABELS: Record<ComposerMode, MessageKey> = {
-  default: 'claudeChat.mode.default',
-  acceptEdits: 'claudeChat.mode.acceptEdits',
-  plan: 'claudeChat.mode.plan',
-  auto: 'claudeChat.mode.auto',
-  bypassPermissions: 'claudeChat.mode.bypassPermissions',
-}
 
 function readImage(file: File): Promise<ChatImage | null> {
   if (!file.type.startsWith('image/') || file.size > IMAGE_LIMIT_BYTES) return Promise.resolve(null)
@@ -69,13 +43,24 @@ type Props = {
   model: string
   mode: string
   modes: ComposerMode[]
+  effort: string | null
   commands: ChatCommand[]
-  contextTokens: number
+  contextUsage: number
+  autoCompactAt: number
   focusToken: number
+  /** Extra palette sections the chat view owns (session, MCP, accounts). */
+  paletteSections: (insertText: (text: string) => void) => PaletteSection[]
   onSend: (text: string, images: ChatImage[]) => void
   onStop: () => void
   onModelChange: (model: string) => void
   onModeChange: (mode: string) => void
+  onEffortChange: (level: string) => void
+  /** Claude only: other agents have no `/compact`, so the ring and its palette rows go away. */
+  onCompact?: () => void
+  /** Names the agent in the placeholder when it is not Claude. */
+  agentName?: string
+  /** Claude only: master mode, where the chat leads a team of subagents. */
+  master?: { on: boolean; onToggle: () => void }
 }
 
 export const Composer = memo(function Composer({
@@ -85,19 +70,28 @@ export const Composer = memo(function Composer({
   model,
   mode,
   modes,
+  effort,
   commands,
-  contextTokens,
+  contextUsage,
+  autoCompactAt,
   focusToken,
+  paletteSections,
   onSend,
   onStop,
   onModelChange,
   onModeChange,
+  onEffortChange,
+  onCompact,
+  agentName,
+  master,
 }: Props) {
   const t = useT()
   const [text, setText] = useState('')
   const [images, setImages] = useState<ChatImage[]>([])
   const [menuIndex, setMenuIndex] = useState(0)
   const [menuDismissed, setMenuDismissed] = useState(false)
+  const [modeOpen, setModeOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const areaRef = useRef<HTMLTextAreaElement | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
@@ -111,6 +105,13 @@ export const Composer = memo(function Composer({
   useEffect(() => {
     areaRef.current?.focus({ preventScroll: true })
   }, [focusToken])
+
+  const currentModel = models.find((m) => m.value === model)
+  const effortLevels = currentModel?.effortLevels ?? []
+  const effectiveEffort =
+    effort && effortLevels.includes(effort)
+      ? effort
+      : (effortLevels.find((level) => level === 'high') ?? effortLevels[0] ?? '')
 
   const slashQuery = /^\/(\S*)$/.exec(text)?.[1]
   const matches = useMemo(() => {
@@ -131,6 +132,14 @@ export const Composer = memo(function Composer({
     setMenuIndex(0)
   }, [slashQuery])
 
+  const insertText = (value: string) => {
+    setText((current) =>
+      current && !current.endsWith(' ') ? `${current} ${value}` : `${current}${value}`,
+    )
+    setMenuDismissed(false)
+    window.requestAnimationFrame(() => areaRef.current?.focus())
+  }
+
   const submit = () => {
     if (disabled || (!text.trim() && images.length === 0)) return
     onSend(text, images)
@@ -145,7 +154,7 @@ export const Composer = memo(function Composer({
   }
 
   const cycleMode = () => {
-    const index = modes.indexOf(mode as ComposerMode)
+    const index = modes.indexOf(asMode(mode))
     onModeChange(modes[(index + 1) % modes.length])
   }
 
@@ -202,11 +211,8 @@ export const Composer = memo(function Composer({
     void addFiles(files)
   }
 
-  const ModeIcon =
-    MODE_ICONS[(mode as ComposerMode) in MODE_ICONS ? (mode as ComposerMode) : 'default']
-  const modeLabel = t(
-    MODE_LABELS[(mode as ComposerMode) in MODE_LABELS ? (mode as ComposerMode) : 'default'],
-  )
+  const current = asMode(mode)
+  const ModeIcon = MODE_ICONS[current]
   const modelOptions = models.length
     ? models.map((m) => ({
         value: m.value,
@@ -221,10 +227,66 @@ export const Composer = memo(function Composer({
         searchText: `${m.displayName} ${m.description ?? ''}`,
       }))
     : [{ value: model, label: model }]
-  const currentModel = models.find((m) => m.value === model)
+  const effortKey = effortLabelKey(effectiveEffort)
+
+  const sections: PaletteSection[] = [
+    {
+      title: t('claudeChat.paletteContext'),
+      actions: [
+        {
+          id: 'attach',
+          label: t('claudeChat.attachImage'),
+          run: () => fileRef.current?.click(),
+        },
+        {
+          id: 'mention',
+          label: t('claudeChat.mentionFile'),
+          hint: '@',
+          run: () => insertText('@'),
+        },
+        ...(onCompact
+          ? [
+              {
+                id: 'compact',
+                label: t('claudeChat.compactNow'),
+                hint: `${Math.round(contextUsage * 100)}%`,
+                disabled: busy,
+                run: onCompact,
+              },
+            ]
+          : []),
+        {
+          id: 'clear',
+          label: t('claudeChat.clearConversation'),
+          hint: '/clear',
+          disabled: busy || !onCompact,
+          run: () => onSend('/clear', []),
+        },
+      ],
+    },
+    {
+      title: t('claudeChat.paletteModel'),
+      actions: models.map((m) => ({
+        id: `model:${m.value}`,
+        label: m.displayName,
+        hint: m.value === model ? '✓' : m.description,
+        run: () => onModelChange(m.value),
+      })),
+    },
+    {
+      title: t('claudeChat.paletteMode'),
+      actions: modes.map((value) => ({
+        id: `mode:${value}`,
+        label: t(MODE_LABELS[value]),
+        hint: value === current ? '✓' : undefined,
+        run: () => onModeChange(value),
+      })),
+    },
+    ...paletteSections(insertText),
+  ]
 
   return (
-    <div className={styles.composer} data-mode={mode}>
+    <div className={styles.composer} data-mode={current}>
       {menuOpen ? (
         <ul className={styles.commandMenu} role="listbox" aria-label={t('claudeChat.commands')}>
           {matches.map((command, index) => (
@@ -249,6 +311,14 @@ export const Composer = memo(function Composer({
           ))}
         </ul>
       ) : null}
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        sections={sections}
+        commands={commands}
+        onCommand={pickCommand}
+      />
 
       {images.length ? (
         <div className={styles.attachments}>
@@ -276,7 +346,13 @@ export const Composer = memo(function Composer({
         rows={1}
         value={text}
         disabled={disabled}
-        placeholder={busy ? t('claudeChat.placeholderBusy') : t('claudeChat.placeholder')}
+        placeholder={
+          busy
+            ? t('claudeChat.placeholderBusy')
+            : agentName
+              ? t('claudeChat.placeholderAgent', { agent: agentName })
+              : t('claudeChat.placeholder')
+        }
         onChange={(event) => {
           setText(event.target.value)
           setMenuDismissed(false)
@@ -312,17 +388,37 @@ export const Composer = memo(function Composer({
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => {
-              setText((current) => (current.startsWith('/') ? current : `/${current}`))
-              setMenuDismissed(false)
-              areaRef.current?.focus()
-            }}
+            data-active={paletteOpen}
+            onClick={() => setPaletteOpen(!paletteOpen)}
             title={t('claudeChat.commands')}
             aria-label={t('claudeChat.commands')}
-            disabled={disabled || commands.length === 0}
+            aria-expanded={paletteOpen}
+            disabled={disabled}
           >
             <Slash size={14} />
           </button>
+          {onCompact ? (
+            <ContextRing
+              usage={contextUsage}
+              autoCompactAt={autoCompactAt}
+              disabled={disabled || busy}
+              onCompact={onCompact}
+            />
+          ) : null}
+          {master ? (
+            <button
+              type="button"
+              className={styles.masterChip}
+              data-on={master.on}
+              aria-pressed={master.on}
+              onClick={master.onToggle}
+              title={master.on ? t('agentMap.masterOnHint') : t('agentMap.masterOffHint')}
+              disabled={disabled}
+            >
+              <Network size={13} />
+              {t('agentMap.master')}
+            </button>
+          ) : null}
           <Dropdown
             value={model}
             options={modelOptions}
@@ -331,43 +427,40 @@ export const Composer = memo(function Composer({
             title={t('claudeChat.model')}
             rootClassName={styles.chipRoot}
             className={styles.chip}
-            displayValue={currentModel?.displayName.replace(/\s*\(.*\)$/, '') ?? model}
-            disabled={disabled}
-          />
-        </div>
-        <div className={styles.composerRight}>
-          {contextTokens > 0 ? (
-            <span className={styles.contextMeter} title={t('claudeChat.contextTitle')}>
-              {t('claudeChat.context', { tokens: formatTokens(contextTokens) })}
-            </span>
-          ) : null}
-          <Dropdown
-            value={mode}
-            options={modes.map((value) => {
-              const Icon = MODE_ICONS[value]
-              return {
-                value,
-                label: (
-                  <span className={styles.modeOption}>
-                    <Icon size={13} />
-                    {t(MODE_LABELS[value])}
-                  </span>
-                ),
-              }
-            })}
-            onChange={onModeChange}
-            ariaLabel={t('claudeChat.modeTitle')}
-            title={t('claudeChat.modeTitle')}
-            rootClassName={styles.chipRoot}
-            className={`${styles.chip} ${styles.modeChip}`}
             displayValue={
-              <span className={styles.modeOption}>
-                <ModeIcon size={13} />
-                {modeLabel}
+              <span className={styles.modelChip}>
+                {currentModel?.displayName.replace(/\s*\(.*\)$/, '') ?? model}
+                {effortKey ? <span className={styles.modelEffort}>{t(effortKey)}</span> : null}
               </span>
             }
             disabled={disabled}
           />
+        </div>
+        <div className={styles.composerRight}>
+          <span className={styles.modeAnchor}>
+            <button
+              type="button"
+              className={styles.modeButton}
+              aria-expanded={modeOpen}
+              title={t('claudeChat.modeTitle')}
+              onClick={() => setModeOpen(!modeOpen)}
+              disabled={disabled}
+            >
+              <ModeIcon size={13} />
+              {t(MODE_LABELS[current])}
+              <ChevronDown size={12} />
+            </button>
+            <ModeMenu
+              open={modeOpen}
+              onClose={() => setModeOpen(false)}
+              modes={modes}
+              mode={current}
+              onModeChange={onModeChange}
+              effortLevels={effortLevels}
+              effort={effectiveEffort}
+              onEffortChange={onEffortChange}
+            />
+          </span>
           {busy ? (
             <button
               type="button"

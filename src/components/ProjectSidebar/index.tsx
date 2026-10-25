@@ -11,6 +11,8 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import {
+  Brain,
+  Clapperboard,
   Files,
   Folder,
   FolderPlus,
@@ -27,26 +29,27 @@ import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useT } from '../../lib/i18n'
-import { sidebarTabLabel, sidebarTabPanelLabel } from '../../lib/plugins'
-import { useSidebarViews } from '../../lib/viewPlacement'
 import { formatShortcut } from '../../lib/platform'
+import { sidebarTabLabel, sidebarTabPanelLabel } from '../../lib/plugins'
 import {
   sidebarDragKind,
   type SidebarDropIndicator,
   sidebarInsertionIndex,
 } from '../../lib/sidebarDrag'
 import { type Group, type Project } from '../../lib/types'
+import { useSidebarViews } from '../../lib/viewPlacement'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ContributedView } from '../ContributedView'
 import { EmptyState } from '../EmptyState'
+import { HermesIcon } from '../icons/AgentIcons'
 import { SidebarNowPlaying } from '../SidebarNowPlaying'
 import { UserProfile } from '../UserProfile'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { FileExplorer } from './FileExplorer'
 import { GroupNode } from './GroupNode'
-import { NormalProjectSidebar } from './NormalProjectSidebar'
 import { LayoutFooter, WorkspaceLayoutFooter } from './LayoutFooter'
+import { NormalProjectSidebar } from './NormalProjectSidebar'
 import { ProjectNode } from './ProjectNode'
 import styles from './ProjectSidebar.module.css'
 import { createSidebarMenus } from './sidebarMenus'
@@ -191,6 +194,8 @@ function CleanProjectSidebar() {
     })),
   )
   const setPreferences = useProjectsStore((s) => s.setPreferences)
+  const secondBrainEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.secondBrain)
+  const studioEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.studio)
   const setProjectHidden = useProjectsStore((s) => s.setProjectHidden)
   const revealHiddenProjects = useUiStore((s) => s.revealHiddenProjects)
   const [menu, setMenu] = useState<ContextMenuState>(null)
@@ -497,6 +502,37 @@ function CleanProjectSidebar() {
         >
           <Home size={14} />
         </button>
+        <button
+          type="button"
+          className={`${styles.toolbarButton} ${activeView === 'assistant' ? styles.toolbarButtonActive : ''}`}
+          onClick={() => setActiveView('assistant')}
+          title={t('hermesAssistant.open')}
+          aria-label={t('hermesAssistant.title')}
+        >
+          <HermesIcon size={14} />
+        </button>
+        {secondBrainEnabled ? (
+          <button
+            type="button"
+            className={`${styles.toolbarButton} ${activeView === 'brain' ? styles.toolbarButtonActive : ''}`}
+            onClick={() => setActiveView('brain')}
+            title={t('brain.open')}
+            aria-label={t('brain.title')}
+          >
+            <Brain size={14} />
+          </button>
+        ) : null}
+        {studioEnabled ? (
+          <button
+            type="button"
+            className={`${styles.toolbarButton} ${activeView === 'studio' ? styles.toolbarButtonActive : ''}`}
+            onClick={() => setActiveView('studio')}
+            title={t('studio.open')}
+            aria-label={t('studio.title')}
+          >
+            <Clapperboard size={14} />
+          </button>
+        ) : null}
         <span className={styles.toolbarDivider} />
         <button
           type="button"

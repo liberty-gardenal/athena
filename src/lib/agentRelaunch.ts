@@ -1,3 +1,4 @@
+import { claudeAccountEnv } from '../stores/claudeAccountsStore'
 import { useTerminalsStore } from '../stores/terminalsStore'
 import { preparePtyRuntimeLaunch } from './agentRuntimeAdapter'
 import { claudeLaunchExtras, recordClaudeLaunch } from './claudeMcpConfigs'
@@ -51,7 +52,7 @@ export async function relaunchAgentPty({
     cwd: cwd || undefined,
     extraArgs: launch.args,
     runAsAdmin: agent === 'shell' && runAsAdmin,
-    env: { ...(prepared.env ?? {}), ATHENA_PLANNER: ptyId },
+    env: { ...(prepared.env ?? {}), ...(await claudeAccountEnv(agent)), ATHENA_PLANNER: ptyId },
   })
   if (extras) recordClaudeLaunch(ptyId, extras.orchestrator)
   return launch

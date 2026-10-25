@@ -1,5 +1,7 @@
 import { RefreshCw } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+
+import { usePolling } from '../../hooks/usePolling'
 
 import { intlLocale, useT, type MessageKey } from '../../lib/i18n'
 import { flushActivityTracker } from '../../lib/activityTracker'
@@ -62,11 +64,7 @@ export function TimeAnalytics() {
     }
   }, [range])
 
-  useEffect(() => {
-    void load()
-    const timer = window.setInterval(() => void load(), 30_000)
-    return () => window.clearInterval(timer)
-  }, [load])
+  usePolling(() => void load(), 30_000)
 
   const projectNames = useMemo(
     () => new Map(projects.map((project) => [project.id, project.name])),

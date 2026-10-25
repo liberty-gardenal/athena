@@ -14,6 +14,7 @@ export type BuiltinAgentType =
   | 'kimi'
   | 'grok'
   | 'codewhale'
+  | 'hermes'
 
 /**
  * An agent type id. Open on purpose: plugins contribute agent providers at
@@ -39,6 +40,7 @@ export const AGENT_TYPE_LABELS: Record<BuiltinAgentType, string> = {
   kimi: 'Kimi Code',
   grok: 'Grok Build',
   codewhale: 'Codewhale',
+  hermes: 'Hermes',
   shell: 'Shell',
   wsl: 'WSL',
 }
@@ -56,6 +58,7 @@ export const ALL_AGENT_TYPES: BuiltinAgentType[] = [
   'kimi',
   'grok',
   'codewhale',
+  'hermes',
   'shell',
   'wsl',
 ]
@@ -175,6 +178,8 @@ export type FeatureId =
   | 'browser'
   | 'graphify'
   | 'aiMemory'
+  | 'secondBrain'
+  | 'studio'
   | 'mcp'
   | 'playwright'
   | 'orchestrator'
@@ -250,6 +255,9 @@ export type ClaudeTabView = 'chat' | 'terminal'
 export type ClaudeChatSettings = {
   model?: string
   permissionMode?: string
+  effort?: string
+  /** Claude account this tab runs on; unset uses the active account. */
+  accountId?: string
 }
 
 export type AgentHandoffBootstrap = {
@@ -280,6 +288,8 @@ export const UNRESTRICTED_FLAG: Record<BuiltinAgentType, string | null> = {
   grok: '--yolo',
   // Codewhale Full Access is a TUI posture (Shift+Tab / /config), not a launch flag.
   codewhale: null,
+  // Hermes asks through its own approval prompts; the chat answers them over ACP.
+  hermes: null,
 }
 
 /**
@@ -484,6 +494,8 @@ export type Project = {
   autoWorktree?: boolean
 
   githubUrl?: string
+  /** `package.json` script the sidebar Run button starts; unset picks dev, start, serve… */
+  runScript?: string
 
   firstBootPending?: boolean
 
@@ -892,6 +904,26 @@ export type Preferences = {
   nativeTerminalMacos?: boolean
   /** Open Claude tabs in the chat view instead of the terminal. Unset means on. */
   claudeChatView?: boolean
+  /** Compact a chat by itself once a turn leaves its context 80% full. Unset means on. */
+  claudeChatAutoCompact?: boolean
+  /** Claude chats lead a team of subagents (Fable and Opus) and split work among them. Unset means on. */
+  claudeChatMaster?: boolean
+  /** SSH host (an alias from `~/.ssh/config`) Hermes chats run on; empty runs Hermes here. */
+  hermesSshHost?: string
+  /** Folder on that host the Hermes chat works in; empty uses the remote home folder. */
+  hermesRemoteDir?: string
+  /** The server address as the person typed it (e.g. hermes.example.com), shown instead of the alias. */
+  hermesServerLabel?: string
+  /** The personal Hermes chat: its conversation and the provider/model picked for it. */
+  hermesAssistant?: { sessionId?: string; model?: string }
+  /** Folders the Studio looks for video-editing runs in (corte-viral `runs/`). */
+  studioFolders?: string[]
+  /** Markdown vault the Second Brain indexes; unset falls back to the vault Obsidian has open. */
+  secondBrainVault?: string
+  /** Publishes the open chats to phones paired through the sync server's relay. Off by default. */
+  cloudRemote?: boolean
+  /** Set once the inherited purple default has moved to Athena's black-and-white theme. */
+  athenaMonochromeApplied?: boolean
   /**
    * Absolute path to the binary plain shell tabs spawn. Null keeps the per-platform auto-detect
    * (`pwsh` → `powershell` on Windows, `$SHELL` elsewhere).
@@ -976,10 +1008,10 @@ export const DEFAULT_TERMINAL_FONT_FAMILY = 'Cascadia Mono, Consolas, "Courier N
 
 export const DEFAULT_PREFERENCES: Preferences = {
   language: 'en',
-  uiTheme: 'elite-indigo',
+  uiTheme: 'elite-pure-black',
   visualStyle: 'normal',
   motionPreference: 'animated',
-  appIconTheme: 'elite-indigo',
+  appIconTheme: 'elite-pure-black',
   uiZoom: 1,
   windowOpacity: 1,
   terminalTheme: null,
@@ -998,6 +1030,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     kimi: true,
     grok: true,
     codewhale: true,
+    hermes: true,
   },
   customAgents: [],
   onboardingDone: false,
@@ -1041,6 +1074,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
     browser: true,
     graphify: true,
     aiMemory: false,
+    secondBrain: false,
+    studio: false,
     gsdSync: false,
     mcp: true,
     playwright: false,
@@ -1185,6 +1220,8 @@ export const PROVIDER_MODELS: Record<BuiltinAgentType, { id: string; label: stri
   // Grok Build and Codewhale expose live model lists via their CLIs; discovery fills the picker.
   grok: [],
   codewhale: [],
+  // Hermes picks its provider and model with `hermes model`.
+  hermes: [],
   shell: [{ id: 'default', label: 'Shell Padrão' }],
   wsl: [{ id: 'default', label: 'WSL' }],
 }

@@ -46,6 +46,7 @@ export const zhCN: Record<MessageKey, string> = {
   'onboarding.githubHandlePlaceholder': 'GitHub 用户名',
   'onboarding.githubUse': '使用',
   'onboarding.githubSignIn': '使用 GitHub 登录 — 可选',
+  'onboarding.githubSignOut': '不是你？退出登录',
   'onboarding.githubSignedIn': '已以 {login} 身份登录 — 你的偏好将与云端同步。',
   'onboarding.githubFailed': 'GitHub 登录失败 — 请重试或跳过继续。',
   'onboarding.agentsTitle': '你使用哪些 AI？',
@@ -98,6 +99,7 @@ export const zhCN: Record<MessageKey, string> = {
   'agent.kimi.desc': 'Moonshot AI 编码命令行工具',
   'agent.grok.desc': 'xAI Grok Build 编码智能体',
   'agent.codewhale.desc': '开源编码智能体（支持任意模型）',
+  'agent.hermes.desc': 'Nous Research 的自我改进智能体，可本地或在 VPS 上运行',
   /* ---- image input ---- */
   'image.placeholder': 'https://example.com/icon.png',
   'image.urlOrUpload': '使用 URL 或上传本地图片。',
@@ -1415,8 +1417,6 @@ export const zhCN: Record<MessageKey, string> = {
   'widget.reset0000': '重置 00:00',
   'widget.sevenDays': '7天',
   'widget.perMinute': '每分钟',
-  'widget.codexNotSignedIn': '未登录',
-  'widget.codexSignInHint': '运行 codex login 查看使用情况',
   'widget.limitReached': '达到限制',
   'widget.resetCredits': '{n} 重置积分',
   'widget.live': '生活',
@@ -1642,6 +1642,9 @@ export const zhCN: Record<MessageKey, string> = {
     '这将禁用 {count} 个活动终端（共 {total} 个）并关闭工作区容器。进程（PTY）将被终止以释放内存。您可以随时从上下文菜单重新激活该组。',
   'term.findTerminalTitle': '查找终端',
   'term.findCommandGroup': '命令',
+  'term.findRecent': '最近',
+  'term.findNeedsYou': '需要你处理',
+  'term.findFinished': '已完成',
   'term.findPlaceholder': '按名称 / 当前工作目录 / 项目筛选…',
   'term.nothingFound': '未找到任何内容。',
   'mod.layoutTitleProject': '“{name}” 的布局',
@@ -3387,7 +3390,6 @@ export const zhCN: Record<MessageKey, string> = {
   'pluginPane.removing': '正在卸载…',
   'pluginPane.bundledHint': '此插件为 Athena 内置。你可以停用它，但无法卸载。',
   'widget.kimiUsageHint': '使用 kimi login 登录，然后刷新以查看实时配额。',
-  'widget.kimiNotSignedIn': '未登录 Kimi',
   'widget.kimiMonthlyCode': '每月代码',
   'widget.kimiMonthlyTotal': '每月总计',
   'term.runAsAdmin': '以管理员身份启动 Shell',
@@ -3442,7 +3444,8 @@ export const zhCN: Record<MessageKey, string> = {
   'claudeChat.apiRetry': '正在重试请求：{error}',
   'claudeChat.turnFailed': '本轮以错误结束。',
   'claudeChat.exited': '会话已结束。发送消息即可恢复。',
-  'claudeChat.exitedCode': 'Claude 以代码 {code} 退出。发送消息即可恢复。',
+  'claudeChat.reconnecting': '与服务器的连接在回答过程中断开。正在重新连接到同一对话；请再次发送你的消息。',
+  'claudeChat.exitedCode': '{agent} 以代码 {code} 退出。发送消息即可恢复。',
   'claudeChat.restart': '重启聊天会话',
   'claudeChat.retry': '重试',
   'claudeChat.errorTitle': 'Claude 无法启动',
@@ -3471,4 +3474,915 @@ export const zhCN: Record<MessageKey, string> = {
   'prefs.claudeChatViewDesc':
     '以聊天形式打开 Claude 标签页，支持 Markdown 渲染、工具卡片、差异、权限提示以及模型和模式选择。每个标签页仍可从标题栏切换到终端。',
   'prefs.claudeChatViewEnable': '在聊天视图中打开 Claude 标签页',
+
+  /* ---- athena account sync ---- */
+  'sync.account.title':
+    'Athena 账户',
+  'sync.account.desc':
+    '在多台电脑间同步偏好设置、项目和对话索引。文件和完整对话保留在各自设备上。',
+  'sync.account.github':
+    '使用 GitHub 继续',
+  'sync.account.or':
+    '或',
+  'sync.account.email':
+    '电子邮件',
+  'sync.account.password':
+    '密码',
+  'sync.account.passwordNew':
+    '密码（至少 8 个字符）',
+  'sync.account.name':
+    '名称（可选）',
+  'sync.account.signIn':
+    '登录',
+  'sync.account.createAccount':
+    '创建账户',
+  'sync.account.switchToCreate':
+    '还没有账户？创建一个',
+  'sync.account.switchToSignIn':
+    '已有账户？登录',
+  'sync.account.guest':
+    '以访客身份继续',
+  'sync.account.guestName':
+    '你的名字',
+  'sync.account.guestHint':
+    '访客的所有数据都保留在这台电脑上。之后可以再登录。',
+  'sync.account.guestActive':
+    '正在以 {name} 的身份使用 Athena，仅限这台电脑。',
+  'sync.account.viaGithub':
+    '通过 GitHub',
+  'sync.account.viaEmail':
+    '通过电子邮件',
+  'sync.account.syncNow':
+    '立即同步',
+  'sync.account.syncing':
+    '同步中…',
+  'sync.account.lastSync':
+    '上次同步：{when}',
+  'sync.account.elsewhereProjects':
+    '其他电脑上的项目',
+  'sync.account.elsewhereSessions':
+    '其他电脑上的最近对话',
+  'sync.account.nothingElsewhere':
+    '暂时没有来自其他电脑的内容。',
+  'sync.account.onDevice':
+    '位于 {device}',
+  'sync.account.openRepo':
+    '打开仓库',
+  'sync.account.signOut':
+    '退出登录',
+  'sync.account.deleteAccount':
+    '删除账户',
+  'sync.account.confirmDelete':
+    '删除你的 Athena 账户及其同步的所有内容？此操作无法撤销。',
+  'sync.account.deleted':
+    '账户已删除。',
+  'sync.error.invalid_credentials':
+    '电子邮件或密码错误。',
+  'sync.error.email_taken':
+    '该电子邮件已有账户，请直接登录。',
+  'sync.error.weak_password':
+    '请使用至少 8 个字符的密码。',
+  'sync.error.invalid_email':
+    '请输入有效的电子邮件地址。',
+  'sync.error.registration_closed':
+    '此服务器不再开放注册，请使用 GitHub 登录。',
+  'sync.error.too_many_attempts':
+    '尝试次数过多，请几分钟后再试。',
+  'sync.error.user_limit_reached':
+    '此服务器的账户数已达上限。',
+  'sync.error.account_not_allowed':
+    '此 GitHub 账户无权使用该服务器。',
+  'sync.error.revision_conflict':
+    '另一台电脑同时保存了数据，请再次同步。',
+  'sync.error.github_token_rejected':
+    'GitHub 拒绝了登录，请重试。',
+
+  /* ---- github repositories in the new project dialog ---- */
+  'crud.github.pick':
+    '选择仓库',
+  'crud.github.create':
+    '新建仓库',
+  'crud.github.as':
+    '账户 {login}',
+  'crud.github.search':
+    '搜索你的仓库',
+  'crud.github.loading':
+    '正在加载仓库…',
+  'crud.github.empty':
+    '没有匹配的仓库。',
+  'crud.github.owner':
+    '所有者',
+  'crud.github.repoName':
+    '仓库名称',
+  'crud.github.description':
+    '描述（可选）',
+  'crud.github.visibility':
+    '可见性',
+  'crud.github.private':
+    '私有',
+  'crud.github.public':
+    '公开',
+  'crud.github.createConfirm':
+    '在 GitHub 创建',
+  'crud.github.folderMatches':
+    '此文件夹已是该仓库的副本，Athena 将直接使用。',
+  'crud.github.useFolder':
+    '如何处理文件夹',
+  'crud.github.modeLink':
+    '使用此文件夹并关联到仓库',
+  'crud.github.firstCommit':
+    '创建首次提交并推送。.env 和密钥文件永远不会被提交。',
+  'crud.github.modeClone':
+    '将仓库克隆到此文件夹中',
+  'crud.github.blockedTitle':
+    '已关联，但未提交',
+  'crud.github.blockedBody':
+    '这些文件看起来包含机密且未加入 .gitignore：{files}。请先加入 .gitignore 再提交。',
+  'crud.github.linkedTitle':
+    '文件夹已关联到 GitHub',
+  'crud.github.linkedPushed':
+    '首次提交已推送到 GitHub。',
+  'crud.github.linkedBody':
+    '该文件夹现已指向此仓库。',
+  'crud.github.linkFailed':
+    '无法关联文件夹',
+  'crud.github.error.gh_not_found':
+    '安装 GitHub CLI (gh) 以列出和创建仓库。',
+  'crud.github.error.gh_not_authenticated':
+    '在终端运行 gh auth login 以连接 GitHub CLI。',
+  'crud.github.error.repo_exists':
+    '同名仓库已存在。',
+  'crud.github.error.invalid_repo_name':
+    '只能使用字母、数字、点、连字符和下划线。',
+  'crud.github.error.generic':
+    'GitHub 错误：{error}',
+
+  /* ---- claude chat composer menus ---- */
+  'claudeChat.modesTitle':
+    '模式',
+  'claudeChat.modesHint':
+    '切换',
+  'claudeChat.modeDesc.default':
+    'Claude 在每次编辑和执行命令前请求批准。',
+  'claudeChat.modeDesc.acceptEdits':
+    'Claude 直接编辑文件；命令仍需先批准。',
+  'claudeChat.modeDesc.plan':
+    'Claude 先浏览代码并给出计划，再进行编辑。',
+  'claudeChat.modeDesc.auto':
+    'Claude 自动批准通过安全检查的操作，遇到风险操作时暂停。',
+  'claudeChat.modeDesc.bypassPermissions':
+    'Claude 执行所有操作而不询问。仅在可信文件夹中使用。',
+  'claudeChat.effort':
+    '推理强度',
+  'claudeChat.effortLevel.low':
+    '低',
+  'claudeChat.effortLevel.medium':
+    '中',
+  'claudeChat.effortLevel.high':
+    '高',
+  'claudeChat.effortLevel.xhigh':
+    '很高',
+  'claudeChat.effortLevel.max':
+    '最高',
+  'claudeChat.contextLeft':
+    '距离自动压缩还剩 {percent}% 的上下文。',
+  'claudeChat.contextClick':
+    '点击立即压缩。',
+  'claudeChat.compactNow':
+    '压缩对话',
+  'claudeChat.autoCompacting':
+    '上下文已用 {percent}%：正在压缩对话以控制 token 用量。',
+  'claudeChat.paletteFilter':
+    '筛选操作…',
+  'claudeChat.paletteContext':
+    '上下文',
+  'claudeChat.paletteModel':
+    '模型',
+  'claudeChat.paletteMode':
+    '模式',
+  'claudeChat.paletteCommands':
+    '命令',
+  'claudeChat.paletteSession':
+    '会话',
+  'claudeChat.paletteMcp':
+    'MCP 服务器',
+  'claudeChat.mentionFile':
+    '提及文件',
+  'claudeChat.clearConversation':
+    '清空对话',
+  'claudeChat.autoCompactToggle':
+    '上下文达 80% 时自动压缩',
+  'claudeChat.on':
+    '开',
+  'claudeChat.off':
+    '关',
+  'claudeChat.mcpStatus.connected':
+    '已连接',
+  'claudeChat.mcpStatus.needsAuth':
+    '需要登录',
+  'claudeChat.mcpStatus.failed':
+    '失败',
+  'claudeChat.mcpStatus.pending':
+    '连接中',
+  'claudeChat.mcpNone':
+    '暂无 MCP 服务器，会话开始后显示。',
+  'claudeChat.mcpManage':
+    '管理 MCP 服务器和技能',
+
+  /* ---- claude accounts ---- */
+  'claudeAccounts.title':
+    'Claude 账户',
+  'claudeAccounts.main':
+    '主账户',
+  'claudeAccounts.unnamed':
+    'Claude 账户',
+  'claudeAccounts.signedIn':
+    '已登录',
+  'claudeAccounts.signedOut':
+    '未登录',
+  'claudeAccounts.week':
+    '本周',
+  'claudeAccounts.signIn':
+    '登录',
+  'claudeAccounts.remove':
+    '移除账户',
+  'claudeAccounts.removeConfirm':
+    '移除 {name}？Athena 会将其退出登录并删除其文件夹。共享的技能、历史和设置会保留。',
+  'claudeAccounts.signingIn':
+    '请在浏览器中完成登录…',
+  'claudeAccounts.openSignIn':
+    '打开登录页面',
+  'claudeAccounts.labelPlaceholder':
+    '名称，例如 工作',
+  'claudeAccounts.createAndSignIn':
+    '创建并登录',
+  'claudeAccounts.add':
+    '添加 Claude 账户',
+  'claudeAccounts.signInFailed':
+    '登录未完成，请重试。',
+  'claudeAccounts.sharedHint':
+    '各账户共享技能、MCP 服务器和历史。',
+  'claudeAccounts.details':
+    '用量详情',
+  'claudeChat.paletteAccount':
+    'Claude 账户',
+
+  /* ---- agent accounts ---- */
+  'prefs.categoryAgentAccounts':
+    '智能体账户',
+  'prefs.categoryAgentAccountsDesc':
+    '登录 Claude、Codex、Kimi 等智能体',
+  'agentAccounts.claudeTitle':
+    'Claude',
+  'agentAccounts.claudeDesc':
+    '本机上的所有 Claude 账户及其用量。当前账户用于 Claude 对话和终端。',
+  'agentAccounts.othersTitle':
+    '其他智能体',
+  'agentAccounts.othersDesc':
+    '在此登录一次，之后 Athena 打开的所有终端都可使用该智能体。',
+  'agentAccounts.checking':
+    '检查中…',
+  'agentAccounts.notInstalled':
+    '未安装',
+  'agentAccounts.incompatible':
+    '无法在此系统上运行',
+  'agentAccounts.connected':
+    '已登录',
+  'agentAccounts.disconnected':
+    '未登录',
+  'agentAccounts.unknown':
+    '登录状态未知',
+  'agentAccounts.login':
+    '登录',
+  'agentAccounts.loginAgain':
+    '重新登录',
+  'agentAccounts.logout':
+    '退出登录',
+  'agentAccounts.region':
+    'Kimi 站点',
+  'agentAccounts.loginRunning':
+    '请在浏览器中完成登录。如需输入代码，请使用下方代码。',
+  'agentAccounts.code':
+    '代码',
+  'agentAccounts.openLink':
+    '打开登录页面',
+  'agentAccounts.loginFailed':
+    '登录未完成，请重试。',
+  'agentAccounts.incompatibleNote':
+    '系统拒绝启动此 CLI 版本。请重新安装或更新 macOS。',
+  'agentAccounts.antigravityIncompatible':
+    '此版本的 Antigravity CLI 被当前 macOS 拒绝：其代码签名采用了更新的格式。Antigravity 应用仍可使用；CLI 需要更新的 macOS 或 Google 的修复版本。',
+  'agentAccounts.loginInApp':
+    '请在该智能体自己的应用中登录。',
+  'agentAccounts.install': '安装',
+  'agentAccounts.refresh':
+    '重新检查',
+  'claudeAccounts.manageAll':
+    '所有智能体账户',
+  'claudeChat.manageAccounts':
+    '智能体账户',
+  'hermesAssistant.title':
+    'Hermes 助手',
+  'hermesAssistant.short':
+    'Hermes',
+  'hermesAssistant.open':
+    '打开你的 Hermes 助手',
+  'hermesAssistant.local':
+    '在这台 Mac 上运行 · 在输入框中选择模型',
+  'hermesAssistant.onHost':
+    '在 {host} 上运行 · 在输入框中选择模型',
+  'hermesAssistant.newConversation':
+    '新对话',
+  'hermesAssistant.settings':
+    'Hermes 运行位置',
+  'hermesAssistant.emptyHint':
+    '想问什么都可以。在输入框中选择模型；通过顶部的“引擎”设置引擎。',
+  'hermesAssistant.connectTitle':
+    '连接你的 Hermes',
+  'hermesAssistant.connectHint':
+    '这台 Mac 上没有 Hermes。请让 Athena 指向运行它的服务器，或在这里安装。',
+  'hermesAssistant.stepServer':
+    '运行 Hermes 的服务器',
+  'hermesAssistant.hostPlaceholder':
+    '~/.ssh/config 中的 SSH 主机，例如 vps-neki',
+  'hermesAssistant.connect':
+    '连接',
+  'hermesAssistant.stepMotor':
+    '选择引擎',
+  'hermesAssistant.stepMotorHint':
+    '连接后，使用顶部的“引擎”通过订阅（Claude、ChatGPT、Grok…）登录或粘贴 API 密钥；之后可在输入框中切换模型。',
+  'hermesAssistant.orLocal':
+    '或在这台 Mac 上运行 Hermes',
+  'hermesAssistant.serverNote':
+    '运行 Hermes 的服务器地址。Athena 会复用你已用于它的 SSH 密钥。',
+  'hermesMotor.button':
+    '引擎',
+  'hermesMotor.title':
+    'Hermes 引擎',
+  'hermesMotor.intro':
+    '引擎是 Hermes 用来思考的 AI。使用你已有的订阅登录，或粘贴 API 密钥。它会保存在 Hermes 运行的地方。',
+  'hermesMotor.subscription':
+    '使用订阅登录',
+  'hermesMotor.signingIn':
+    '请在浏览器中完成登录。如果页面给出需要粘贴回来的代码，请粘贴到下方。',
+  'hermesMotor.answerPlaceholder':
+    '在此粘贴代码或回答',
+  'hermesMotor.send':
+    '发送',
+  'hermesMotor.apiKey':
+    '或使用 API 密钥',
+  'hermesMotor.provider':
+    '提供商',
+  'hermesMotor.keyPlaceholder':
+    'API 密钥',
+  'hermesMotor.keyNote':
+    '密钥通过 SSH 直接写入服务器上的 ~/.hermes/.env，不会出现在命令行中。',
+  'hermesMotor.save':
+    '保存',
+  'hermesMotor.signedIn':
+    '已登录。聊天已用新引擎重新启动；请在输入框中选择模型。',
+  'hermesMotor.signInFailed':
+    '登录未完成。请重试，或使用 API 密钥。',
+  'hermesMotor.keySaved':
+    '密钥已保存。聊天已用新引擎重新启动；请在输入框中选择模型。',
+  'hermesMotor.missing':
+    'Hermes 还没有引擎，所以无法回答。',
+  'hermesMotor.configure':
+    '设置引擎',
+  'cloudRemote.title':
+    '通过云端远程',
+  'cloudRemote.description':
+    '随时随地在手机上使用你的聊天：Athena 主动连接到你的同步服务器，手机在那里打开一个页面并登录同一账户。这台电脑不会在网络上监听。',
+  'cloudRemote.needAccount':
+    '请先登录 Athena 云账户',
+  'cloudRemote.needAccountHint':
+    '偏好设置 → 账户；手机将加入同一账户。',
+  'cloudRemote.off':
+    '已关闭',
+  'cloudRemote.on':
+    '已开启 · {phones} 台手机已连接',
+  'cloudRemote.connecting':
+    '正在连接服务器…',
+  'cloudRemote.turnOn':
+    '开启',
+  'cloudRemote.turnOff':
+    '关闭',
+  'cloudRemote.pairTitle':
+    '配对手机',
+  'cloudRemote.pairHint':
+    '显示一个二维码，让手机登录此账户。只能使用一次，有效期两分钟。',
+  'cloudRemote.pair':
+    '显示二维码',
+  'cloudRemote.qrAlt':
+    '用于配对手机的二维码',
+  'cloudRemote.scan':
+    '用手机相机扫描',
+  'cloudRemote.expires':
+    '{seconds} 秒后过期。之后可将页面添加到主屏幕，像应用一样打开。',
+  'cloudRemote.note':
+    '手机可以看到 Athena 中打开的聊天（Claude、Hermes 等），发送消息、批准或拒绝它们的请求并停止当前轮次。流量通过 HTTPS 发送到你的服务器，服务器只连接此账户的设备。',
+  'hermesPanel.views':
+    'Hermes 视图',
+  'hermesPanel.chat':
+    '聊天',
+  'hermesPanel.panel':
+    '面板',
+  'hermesPanel.title':
+    'Hermes 面板',
+  'hermesPanel.opening':
+    '正在打开 Hermes 面板… 首次打开会构建网页，可能需要一分钟。',
+  'hermesPanel.note':
+    'Hermes 自带的面板：技能、MCP 连接、工具、定时任务、会话和密钥。通过私有 SSH 隧道访问。',
+  'hermesPanel.reload':
+    '重新加载',
+  'hermesPanel.openBrowser':
+    '在浏览器中打开',
+  'hermesMotor.pasteWhole':
+    '请复制页面上的完整代码，包括 # 及其后面的内容。',
+  'agentAccounts.hermesTitle':
+    'Hermes',
+  'agentAccounts.hermesDesc':
+    '选择 Hermes 聊天的运行位置：在这台 Mac 上，或通过 SSH 在你的服务器上。',
+  'agentAccounts.hermesLocal':
+    '在这台 Mac 上运行',
+  'agentAccounts.hermesOnHost':
+    '通过 SSH 在 {host} 上运行',
+  'agentAccounts.hermesWhere':
+    'Hermes 运行位置',
+  'agentAccounts.hermesThisMac':
+    '这台 Mac',
+  'agentAccounts.hermesVps':
+    'VPS（SSH）',
+  'agentAccounts.hermesHost':
+    '服务器',
+  'agentAccounts.hermesFolder':
+    '服务器上的文件夹',
+  'agentAccounts.hermesFolderPlaceholder':
+    '主目录',
+  'agentAccounts.hermesTest':
+    '测试连接',
+  'agentAccounts.hermesReached':
+    '已连接。Hermes 聊天将在 {home} 中工作。',
+  'agentAccounts.hermesRemoteNote':
+    '请使用 ~/.ssh/config 中通过密钥登录的主机。服务器上需要安装 Hermes；聊天会在那里运行 `hermes acp`。',
+  'agentAccounts.expired':
+    '会话已过期，请重新登录',
+  'widget.sessionExpired':
+    '未登录或会话已过期',
+  'widget.signInFromAccounts':
+    '在“智能体账户”中重新登录以查看实时用量。',
+  'widget.openAgentAccounts':
+    '打开智能体账户',
+  'widget.claudeAccounts':
+    'Claude 账户',
+  'widget.claudeAccountActive':
+    '当前',
+  'widget.claudeAccountSwitchTo':
+    '切换到 {name}',
+  'widget.claudeAccountSignedOut':
+    '未登录',
+  'devServer.run':
+    '运行项目（右键选择脚本）',
+  'devServer.starting':
+    '正在启动 {script}… 点击查看终端',
+  'devServer.openPreview':
+    '打开 {url}',
+  'devServer.stop':
+    '停止服务器',
+  'devServer.showTerminal':
+    '显示服务器终端',
+  'devServer.noFolder':
+    '此项目没有可运行的文件夹',
+  'devServer.noScript':
+    '未找到开发脚本',
+  'devServer.noScriptHint':
+    '在 package.json 中添加 dev 或 start 脚本。',
+  'devServer.previewName':
+    '预览 · {host}',
+  'claudeChat.thoughtFor':
+    '思考了 {seconds} 秒',
+  'claudeChat.workingVerbs':
+    '酝酿中|琢磨中|推敲中|构思中|打磨中|锻造中|整理中|捣鼓中',
+  'claudeChat.workingElapsed':
+    '{seconds} 秒 · 按 esc 中断',
+  'claudeChat.ioIn':
+    '输入',
+  'claudeChat.ioOut':
+    '输出',
+  'common.retry':
+    '重试',
+  'hermesPanel.failed':
+    '无法打开 Hermes 面板',
+  'cloudRemote.connectionFailed':
+    '未连接到服务器',
+  'cloudRemote.reconnect':
+    '重新连接',
+  'cloudRemote.pairFailed':
+    '无法生成配对码',
+  'devServer.started':
+    '正在运行 {command}',
+  'devServer.listening':
+    '服务器已在 {url} 启动',
+  'devServer.openPreviewAction':
+    '打开预览',
+  'claudeAccounts.switched':
+    'Claude 账户：{name}',
+  'commands.title':
+    '搜索与操作',
+  'commands.placeholder':
+    '操作、聊天、项目…（⌘K）',
+  'commands.suggested':
+    '建议',
+  'commands.sectionChat':
+    '聊天',
+  'commands.sectionAccount':
+    'Claude 账户',
+  'commands.sectionProject':
+    '项目',
+  'commands.sectionHermes':
+    'Hermes',
+  'commands.sectionRemote':
+    '手机远程',
+  'commands.sectionApp':
+    'Athena',
+  'commands.newChatWith':
+    '与 {agent} 开始新聊天',
+  'commands.needsProject':
+    '请先创建项目',
+  'commands.newTerminal':
+    '新建终端…',
+  'commands.interrupt':
+    '停止当前轮次',
+  'commands.compact':
+    '压缩此对话',
+  'commands.useAccount':
+    '使用 Claude 账户：{name}',
+  'commands.runProject':
+    '运行项目',
+  'commands.remoteOn':
+    '开启云端远程',
+  'commands.remoteOff':
+    '关闭云端远程',
+  'commands.usage':
+    'AI 用量',
+  'commands.recentChats':
+    '最近聊天',
+  'commands.mcp':
+    '管理 MCP 服务器',
+  'commands.plugins':
+    '插件市场',
+  'commands.theme':
+    '更换主题',
+  'claudeChat.showEarlier':
+    '显示之前的 {count} 条消息',
+  'claudeChat.composerHints':
+    '↩ 发送 · ⇧↩ 换行 · Esc 停止 · / 命令 · ⌘K 操作',
+  'claudeChat.emptyTitleAgent':
+    '要让 {agent} 做什么？',
+  'claudeChat.placeholderAgent':
+    '让 {agent} 构建、修复或解释一些内容。',
+  'claudeChat.agyNotFoundTitle':
+    '未安装 Antigravity CLI',
+  'claudeChat.agyNotFoundBody':
+    '请在 偏好设置 → 智能体账户 中安装 agy，然后重试。',
+  'claudeChat.grokNotFoundTitle':
+    '未安装 Grok Build',
+  'claudeChat.grokNotFoundBody':
+    '请在 偏好设置 → 智能体账户 中安装 grok，然后重试。',
+  'claudeChat.kimiNotFoundTitle':
+    '未安装 Kimi Code',
+  'claudeChat.kimiNotFoundBody':
+    '请在 偏好设置 → 智能体账户 中安装 kimi，然后重试。',
+  'claudeChat.hermesNotFoundTitle':
+    '此电脑未安装 Hermes',
+  'claudeChat.hermesNotFoundBody':
+    '请在 偏好设置 → 智能体账户 中安装 Hermes，或在那里将 Hermes 聊天指向你的 VPS。',
+  'claudeChat.signInTitle':
+    '请重新登录',
+  'claudeChat.signInBody':
+    '智能体表示此账户未登录。请在 偏好设置 → 智能体账户 中登录，然后重试。',
+  'claudeChat.hostKeyTitle':
+    '服务器身份已更改',
+  'claudeChat.hostKeyBody':
+    'SSH 拒绝连接，因为服务器密钥与之前记录的不同。如果你重装或更换了服务器，请在终端中运行一次 ssh <host> 接受新密钥；否则请确认该地址上的服务器。',
+  'claudeChat.limitWeekly':
+    '你已使用每周限额的 {percent}%',
+  'claudeChat.limitSession':
+    '你已使用 5 小时限额的 {percent}%',
+  'claudeChat.usageResetsIn':
+    '{time} 后重置',
+  'claudeChat.usageGetMore':
+    '获取更多用量',
+  'claudeChat.usageView':
+    '查看用量',
+  'claudeChat.usageTitle':
+    '账户与用量',
+  'claudeChat.usageAccount':
+    '账户',
+  'claudeChat.usageAuth':
+    '登录方式',
+  'claudeChat.usageAuthClaude':
+    'Claude AI',
+  'claudeChat.usageEmail':
+    '邮箱',
+  'claudeChat.usagePlan':
+    '套餐',
+  'claudeChat.usageSection':
+    '用量',
+  'claudeChat.usageSession':
+    '会话（5 小时）',
+  'claudeChat.usageWeekly':
+    '每周（7 天）',
+  'claudeChat.usageOpus':
+    'Opus（7 天）',
+  'claudeChat.usageUnavailable':
+    '暂时无法读取用量。',
+  'claudeChat.usageManage':
+    '在 claude.ai 管理用量',
+  'features.secondBrain.title':
+    '第二大脑',
+  'features.secondBrain.description':
+    '索引你的 Markdown 笔记库（Obsidian），让每个智能体都能搜索它，只读取需要的段落。',
+  'features.secondBrain.keywords':
+    'obsidian 笔记库 笔记 知识 记忆 搜索 图谱 markdown 第二大脑',
+  'commands.sectionBrain':
+    '第二大脑',
+  'brain.title':
+    '第二大脑',
+  'brain.short':
+    '大脑',
+  'brain.open':
+    '打开第二大脑',
+  'brain.keywords':
+    'obsidian 笔记 搜索 图谱',
+  'brain.reindexCommand':
+    '重新索引第二大脑',
+  'brain.offTitle':
+    '第二大脑已关闭',
+  'brain.offHint':
+    '开启后会索引你的笔记库，让每个智能体都能搜索，而不是读取整篇笔记。',
+  'brain.turnOn':
+    '开启',
+  'brain.noVaultTitle':
+    '未找到笔记库',
+  'brain.noVaultHint':
+    '选择你的 Markdown 笔记库文件夹。笔记保持原位，Athena 只保存索引。',
+  'brain.chooseVault':
+    '选择笔记库',
+  'brain.changeVault':
+    '更换笔记库',
+  'brain.errorTitle':
+    '无法打开笔记库',
+  'brain.indexing':
+    '正在索引你的笔记…',
+  'brain.indexingHint':
+    '首次会读取全部笔记，之后只处理改动的部分。',
+  'brain.stats':
+    '{notes} 篇笔记 · {links} 条连接',
+  'brain.savings':
+    '智能体少读了 {pct}%（已提供 {served} 个 token）',
+  'brain.graphMode':
+    '图谱视图',
+  'brain.modeVault':
+    '整个笔记库',
+  'brain.modeLocal':
+    '笔记周边',
+  'brain.reindex':
+    '重新索引',
+  'brain.reindexHint':
+    '读取上次扫描后改动的笔记',
+  'brain.binaryMissingTitle':
+    '智能体暂时无法使用第二大脑',
+  'brain.binaryMissingHint':
+    '缺少 athena-brain 服务器。开发环境下请运行：cd src-tauri && cargo build --bin athena-brain',
+  'brain.searchLabel':
+    '搜索笔记库',
+  'brain.searchPlaceholder':
+    '搜索笔记、决策、会话…',
+  'brain.searchHint':
+    '与智能体使用的搜索相同：按相关度排序的段落，而不是整篇笔记。忽略重音符号。',
+  'brain.noResults':
+    '未找到结果',
+  'brain.lines':
+    '第 {from}–{to} 行',
+  'brain.tokens':
+    '{count} 个 token',
+  'brain.truncated':
+    '显示 {total} 篇中的 {shown} 篇',
+  'brain.emptyGraph':
+    '暂无可绘制的笔记',
+  'brain.pickNoteTitle':
+    '选择一篇笔记',
+  'brain.pickNoteHint':
+    '点击图谱中的节点或搜索结果以查看其连接。',
+  'brain.opening':
+    '正在打开笔记…',
+  'brain.openInObsidian':
+    '在 Obsidian 中打开',
+  'brain.backlinks':
+    '被引用',
+  'brain.linksOut':
+    '链接到',
+  'brain.panelIntro':
+    '智能体通过 brain_* 工具获得对该笔记库的搜索、按章节读取和按标题编辑。它们只写入当前项目的文件夹和 _insights。',
+  'brain.panelStats':
+    '{notes} 篇笔记 · {chunks} 个段落 · 索引 {mb} MB',
+  'brain.copyCli':
+    '复制 claude mcp add',
+  'brain.copied':
+    '命令已复制。在任意终端粘贴，即可在 Athena 之外让 Claude Code 使用第二大脑。',
+  'brain.registerGlobal':
+    '添加到 Claude、Antigravity 和 Kimi',
+  'brain.registered':
+    '已添加到 Claude、Antigravity 和 Kimi 的全局配置（Athena 之外为只读）。',
+  'brain.registerError':
+    '添加失败：{error}',
+  'agentMap.title':
+    '智能体地图',
+  'agentMap.subtitle':
+    '{count} 个智能体 · 点击查看详情',
+  'agentMap.open':
+    '打开智能体地图',
+  'agentMap.view':
+    '查看地图',
+  'agentMap.close':
+    '关闭',
+  'agentMap.back':
+    '全部智能体',
+  'agentMap.stripCount':
+    '{count} 个智能体',
+  'agentMap.stripRunning':
+    '{count} 个运行中',
+  'agentMap.tokens':
+    '{count} 个 token',
+  'agentMap.inContext':
+    '上下文 {count} 个 token',
+  'agentMap.toolUses':
+    '{count} 次工具调用',
+  'agentMap.agent':
+    '智能体',
+  'agentMap.model':
+    '模型',
+  'agentMap.inherited':
+    '与主智能体相同',
+  'agentMap.state':
+    '状态',
+  'agentMap.time':
+    '用时',
+  'agentMap.spent':
+    '消耗',
+  'agentMap.now':
+    '当前',
+  'agentMap.background':
+    '后台运行',
+  'agentMap.statusRunning':
+    '运行中',
+  'agentMap.statusDone':
+    '已完成',
+  'agentMap.statusFailed':
+    '失败',
+  'agentMap.statusStopped':
+    '已停止',
+  'agentMap.brief':
+    '主智能体的任务说明',
+  'agentMap.result':
+    '结果',
+  'agentMap.waiting':
+    '仍在运行…',
+  'agentMap.noResult':
+    '没有返回结果。',
+  'agentMap.master':
+    '主控',
+  'agentMap.masterOnHint':
+    '主控模式已开启：Claude 会拆分任务并启动智能体（简单部分用 Fable，难点用 Opus）。点击关闭。',
+  'agentMap.masterOffHint':
+    '主控模式已关闭：除非你要求，Claude 会独自工作。点击开启。',
+  'agentMap.masterToggle':
+    '主控模式（带领智能体团队）',
+  'features.studio.title':
+    '剪辑工作室',
+  'features.studio.description':
+    '审阅剪辑技能生成的视频：播放片段和成片，对照你的风格检查，逐个批准或拒绝，并把决定发送到聊天。',
+  'features.studio.keywords':
+    '视频 剪辑 短视频 片段 审阅',
+  'commands.sectionStudio':
+    '剪辑工作室',
+  'studio.title':
+    '剪辑工作室',
+  'studio.short':
+    '工作室',
+  'studio.open':
+    '打开剪辑工作室',
+  'studio.keywords':
+    '视频 短视频 片段 审阅',
+  'studio.noFolderTitle':
+    '选择视频任务所在的文件夹',
+  'studio.noFolderHint':
+    '工作室会列出 corte-viral 技能写入的任务（视频项目中的 runs/ 文件夹）。不会移动或改写任何文件。',
+  'studio.addFolder':
+    '添加文件夹',
+  'studio.openFolder':
+    '打开任务文件夹',
+  'studio.refresh':
+    '刷新',
+  'studio.runs':
+    '任务',
+  'studio.runsCount':
+    '{count} 个任务',
+  'studio.noRuns':
+    '暂无任务',
+  'studio.noRunsHint':
+    '让 Claude 用 corte-viral 技能剪一个视频即可开始。',
+  'studio.errorTitle':
+    '无法读取任务',
+  'studio.clips':
+    '片段',
+  'studio.noClips':
+    '此任务还没有片段',
+  'studio.noClipsHint':
+    '剪切阶段完成后会显示片段。',
+  'studio.pickClip':
+    '选择一个片段',
+  'studio.sourceFinal':
+    '成片',
+  'studio.sourceCut':
+    '片段',
+  'studio.loadingVideo':
+    '正在打开视频…',
+  'studio.noVideo':
+    '此片段还没有视频',
+  'studio.trimStart':
+    '开头',
+  'studio.trimEnd':
+    '结尾',
+  'studio.frames':
+    '{count} 帧',
+  'studio.frameEarlier':
+    '提前一帧',
+  'studio.frameLater':
+    '延后一帧',
+  'studio.checksTitle':
+    '对照 {perfil} 配置',
+  'studio.skillNotes':
+    '技能的备注',
+  'studio.transcript':
+    '台词',
+  'studio.approve':
+    '批准',
+  'studio.reject':
+    '拒绝',
+  'studio.rejectReason':
+    '原因？（会发送到聊天）',
+  'studio.notePlaceholder':
+    '此片段的备注',
+  'studio.send':
+    '发送审阅到聊天',
+  'studio.sendHint':
+    '批准、拒绝和帧调整会发送到此项目的 Claude 聊天，由技能执行。',
+  'studio.sentAt':
+    '上次发送 {at}',
+  'studio.sent':
+    '审阅已发送到聊天。',
+  'studio.sendError':
+    '发送失败：{error}',
+  'studio.phaseMoments':
+    '第 1 阶段 · 精彩片段',
+  'studio.phaseCuts':
+    '第 2 阶段 · 剪切',
+  'studio.phaseVertical':
+    '第 3 阶段 · 竖屏',
+  'studio.phaseDelivery':
+    '第 4 阶段 · 交付',
+  'studio.checkPublishability':
+    '可发布度 {value}（最低 {min}）',
+  'studio.checkHook':
+    '开头吸引力 {value}（最低 {min}）',
+  'studio.checkPayoff':
+    '收尾回报 {value}（最低 {min}）',
+  'studio.checkTruth':
+    '忠实于原话 {value}（最低 {min}）',
+  'studio.checkHardFails':
+    '{count} 个阻断问题',
+  'studio.checkWords':
+    '{count} 个字幕块超过 {max} 个词',
+  'studio.checkHighlights':
+    '{count} 处强调，每 {min}–{max} 秒一处',
+  'studio.checkHighlightNumber':
+    '{count} 处强调落在数字上',
+  'studio.checkNoCaptionMap':
+    '没有字幕映射：未检查字幕',
+  'studio.msgHeader':
+    '工作室审阅 — 任务 {run}（{name}），配置 {perfil}',
+  'studio.msgApproved':
+    '已批准：{clips}',
+  'studio.msgRejected':
+    '已拒绝：{clip} — {reason}',
+  'studio.msgNoReason':
+    '未说明原因',
+  'studio.msgTrim':
+    '调整 {clip}：开头 {start} 帧，结尾 {end} 帧',
+  'studio.msgNote':
+    '{clip} 的备注：{note}',
+  'studio.msgFooter':
+    '请把以上内容应用到 {dir} 的 corte-viral 任务并进入下一阶段。调整以片段帧为单位（负数 = 提前）。',
 }

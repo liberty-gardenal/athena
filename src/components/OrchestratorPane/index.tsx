@@ -1,4 +1,3 @@
-import { convertFileSrc } from '@tauri-apps/api/core'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import {
   AppWindow,
@@ -28,25 +27,27 @@ import {
 } from 'react'
 
 import { useOrchestratorQuotaWarnings } from '../../hooks/useOrchestratorQuotaWarnings'
+import { usePolling } from '../../hooks/usePolling'
 import { COST_POLL_MS } from '../../lib/agentCanvasConfig'
 import { startAgentCanvasMirror } from '../../lib/agentCanvasMirror'
 import { formatReset } from '../../lib/agentCanvasUtils'
 import { fmtUsd } from '../../lib/costFormat'
 import { type MessageKey, type TFunction, useT } from '../../lib/i18n'
+import { useMediaSrc } from '../../lib/media'
 import {
   DOT_SPACING,
   fitView,
   focusView,
   type GraphNode,
-  type LayoutShell,
   layoutPlannerBoard,
+  type LayoutShell,
   mediaNodeId,
   type NodeHeights,
   rootNodeId,
   type ViewTransform,
   zoomAt,
 } from '../../lib/orchestratorGraph'
-import { extractMediaItems, splitPromotedMedia, type MediaItem } from '../../lib/orchestratorMedia'
+import { extractMediaItems, type MediaItem, splitPromotedMedia } from '../../lib/orchestratorMedia'
 import {
   aggregateAgentSpend,
   type Attention,
@@ -61,7 +62,14 @@ import {
   RUN_LANE_ORDER,
   type RunLane,
 } from '../../lib/orchestratorRuns'
-import { resolveShortcuts, renderShortcut, shortcutsForJob } from '../../lib/orchestratorShortcuts'
+import {
+  plannerTabActivity,
+  type ShellAttachment,
+  type ShellControl,
+  shellsForBoard,
+  shellTerminalPlan,
+} from '../../lib/orchestratorShells'
+import { renderShortcut, resolveShortcuts, shortcutsForJob } from '../../lib/orchestratorShortcuts'
 import { nativeSubagentJobs } from '../../lib/orchestratorSubagents'
 import { basename } from '../../lib/paths'
 import {
@@ -74,20 +82,13 @@ import {
   orchestratorJobDiff,
   orchestratorJobs,
   type OrchestratorPendingApproval,
+  orchestratorRestart,
+  type OrchestratorShell,
   orchestratorShellRemove,
   orchestratorShellRestart,
   orchestratorShellStop,
-  type OrchestratorShell,
-  orchestratorRestart,
   type OrchestratorSnapshot,
 } from '../../lib/tauri'
-import {
-  plannerTabActivity,
-  type ShellAttachment,
-  type ShellControl,
-  shellsForBoard,
-  shellTerminalPlan,
-} from '../../lib/orchestratorShells'
 import type { OrchestratorShortcut, Project, Terminal, Theme } from '../../lib/types'
 import { useAgentCanvasStore } from '../../stores/agentCanvasStore'
 import { useNodeCostStore } from '../../stores/nodeCostStore'
@@ -98,9 +99,9 @@ import { Modal } from '../modals/Modal'
 import { Collapse } from '../ui/Collapse'
 import { writePtyChunked } from '../XTermView/terminalWrite'
 import { AgentGlyph, contextShare, formatElapsed, formatTokens, statusTitle } from './nodeFormat'
-import { OrchestratorInspector, type InspectorTarget } from './OrchestratorInspector'
-import { ShellNode } from './ShellNode'
+import { type InspectorTarget, OrchestratorInspector } from './OrchestratorInspector'
 import styles from './OrchestratorPane.module.css'
+import { ShellNode } from './ShellNode'
 import { WorkerContextMenu } from './WorkerContextMenu'
 
 const EMPTY: OrchestratorSnapshot = {
@@ -453,7 +454,8 @@ type MediaCardNodeProps = {
 
 function MediaCardNode({ node, item, bind }: MediaCardNodeProps) {
   const [open, setOpen] = useState(false)
-  const src = item.kind === 'image-local' ? convertFileSrc(item.value) : item.value
+  const local = useMediaSrc(item.kind === 'image-local' ? item.value : null)
+  const src = item.kind === 'image-local' ? (local ?? '') : item.value
 
   return (
     <article
@@ -864,11 +866,7 @@ export const OrchestratorPane = memo(function OrchestratorPane({
   }, [])
 
   const busy = snapshot.running > 0
-  useEffect(() => {
-    if (!busy) return
-    const timer = window.setInterval(() => setTick((value) => value + 1), LIVE_TICK_MS)
-    return () => window.clearInterval(timer)
-  }, [busy])
+  usePolling(() => setTick((value) => value + 1), LIVE_TICK_MS, busy)
 
   const subagentNodes = useAgentCanvasStore((s) => s.nodes)
   const nodeCosts = useNodeCostStore((s) => s.byNodeId)
@@ -893,13 +891,11 @@ export const OrchestratorPane = memo(function OrchestratorPane({
     [subagentNodes, projectPtyIds],
   )
 
-  useEffect(() => {
-    if (!projectSubagentNodes.some((node) => node.transcriptPath)) return
-    const refresh = () => void useNodeCostStore.getState().refresh(projectSubagentNodes)
-    refresh()
-    const timer = window.setInterval(refresh, COST_POLL_MS)
-    return () => window.clearInterval(timer)
-  }, [projectSubagentNodes])
+  usePolling(
+    () => void useNodeCostStore.getState().refresh(projectSubagentNodes),
+    COST_POLL_MS,
+    projectSubagentNodes.some((node) => node.transcriptPath),
+  )
 
   const jobs = useMemo(() => {
     const native = nativeSubagentJobs(subagentNodes, nodeCosts)

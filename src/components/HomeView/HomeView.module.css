@@ -1003,6 +1003,11 @@
   background: color-mix(in srgb, var(--agent-codewhale) 16%, transparent);
   border-color: color-mix(in srgb, var(--agent-codewhale) 28%, transparent);
 }
+.notifHermes {
+  color: var(--agent-hermes);
+  background: color-mix(in srgb, var(--agent-hermes) 16%, transparent);
+  border-color: color-mix(in srgb, var(--agent-hermes) 28%, transparent);
+}
 
 .notifBody {
   display: flex;
@@ -1487,6 +1492,88 @@
 .usageEmptyAction {
   composes: resetCreditButton;
   margin-top: 6px;
+}
+
+.accountTabs {
+  display: flex;
+  gap: 4px;
+  margin: -6px 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.accountTab {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 8px;
+  color: var(--fg-muted);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+
+.accountTab:hover:not(:disabled):not([data-active='true']) {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+.accountTab[data-active='true'] {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-sunken));
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  cursor: default;
+}
+
+.accountTab[data-signed-out='true'] {
+  opacity: 0.7;
+}
+
+.accountTab:disabled:not([data-active='true']) {
+  cursor: progress;
+}
+
+.accountTabName {
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountTabMeta {
+  overflow: hidden;
+  color: var(--fg-faint);
+  font: 10px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountTab[data-active='true'] .accountTabMeta {
+  color: var(--accent);
+}
+
+.accountTabSpin {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accountTab {
+    transition: none;
+  }
 }
 
 /* ---- heatmap wrapper ---- */
@@ -2015,6 +2102,29 @@
   mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
 }
 
+.homeArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0.58;
+  filter: grayscale(1);
+  user-select: none;
+}
+
+.homeAscii {
+  position: absolute;
+  inset: 0;
+  opacity: 0.42;
+}
+
+.homeBackdrop[data-light='true'] .homeArt {
+  opacity: 0.3;
+  filter: grayscale(1) invert(1);
+}
+
 .homeBackdrop::after {
   content: '';
   position: absolute;
@@ -2088,7 +2198,6 @@
   background: var(--bg-sunken);
   color: var(--fg);
   box-shadow: 0 5px 16px color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: blur(14px);
   font: 650 11px/1 var(--font-mono);
 }
 
@@ -2119,8 +2228,7 @@
   width: 44px;
   height: 44px;
   font-size: 16px;
-  background: color-mix(in srgb, var(--bg-sunken) 82%, transparent);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--bg-sunken) 94%, transparent);
   position: relative;
   z-index: 4;
 }
@@ -2144,8 +2252,7 @@
   font-weight: 500;
   padding: 3px 8px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--bg) 52%, transparent);
-  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   text-shadow: 0 2px 12px var(--bg);
 }
 
@@ -2153,8 +2260,7 @@
   width: min(100%, 560px);
   min-height: 72px;
   padding: 13px 15px;
-  background: color-mix(in srgb, var(--bg-sunken) 88%, transparent);
-  backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--bg-sunken) 94%, transparent);
   box-shadow: 0 12px 42px color-mix(in srgb, var(--bg) 58%, transparent);
 }
 
@@ -2201,9 +2307,8 @@
   padding: 7px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--bg) 76%, transparent);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   box-shadow: 0 14px 36px color-mix(in srgb, var(--bg) 48%, transparent);
-  backdrop-filter: blur(18px);
   overflow: visible;
 }
 
@@ -2530,8 +2635,7 @@
   gap: 0;
   overflow: visible;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--bg) 62%, transparent);
   transform-origin: left center;
   transition:
@@ -2647,11 +2751,10 @@
   padding: 7px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--bg) 48%, transparent);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   color: var(--fg-muted);
   font: 11px var(--font-mono);
   cursor: pointer;
-  backdrop-filter: blur(8px);
 }
 
 .heroSecondaryAction:hover {
@@ -2674,8 +2777,7 @@
 .overviewGrid .projectCard,
 .overviewGrid .actionCard {
   min-height: 44px;
-  background: color-mix(in srgb, var(--bg-sunken) 86%, transparent);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg-sunken) 94%, transparent);
 }
 
 .overviewGrid .projectCard {

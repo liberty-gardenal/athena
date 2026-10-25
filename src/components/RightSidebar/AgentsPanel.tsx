@@ -1,6 +1,8 @@
 import { Bot, Check, Maximize2, Square, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { usePolling } from '../../hooks/usePolling'
+
 import { useFocusedPlannerPtyId } from '../../hooks/useAgentsSidebarAutoOpen'
 import { COST_POLL_MS } from '../../lib/agentCanvasConfig'
 import { fmtUsd } from '../../lib/costFormat'
@@ -91,20 +93,14 @@ export function AgentsPanel() {
   }, [])
 
   const busy = (snapshot?.running ?? 0) > 0 || subagentNodes.some((n) => n.status === 'running')
-  useEffect(() => {
-    if (!busy) return
-    const timer = window.setInterval(() => setTick((value) => value + 1), LIVE_TICK_MS)
-    return () => window.clearInterval(timer)
-  }, [busy])
+  usePolling(() => setTick((value) => value + 1), LIVE_TICK_MS, busy)
 
   // Native subagents report cost through their transcripts, which the store polls for.
-  useEffect(() => {
-    if (!subagentNodes.some((node) => node.transcriptPath)) return
-    const refresh = () => void useNodeCostStore.getState().refresh(subagentNodes)
-    refresh()
-    const timer = window.setInterval(refresh, COST_POLL_MS)
-    return () => window.clearInterval(timer)
-  }, [subagentNodes])
+  usePolling(
+    () => void useNodeCostStore.getState().refresh(subagentNodes),
+    COST_POLL_MS,
+    subagentNodes.some((node) => node.transcriptPath),
+  )
 
   const jobs = useMemo(() => {
     const native = nativeSubagentJobs(subagentNodes, nodeCosts)
@@ -133,7 +129,9 @@ export function AgentsPanel() {
           {plannerPtyId ? t('agentsPanel.scopeFocused') : t('agentsPanel.scopeAll')}
         </span>
         {runningCount > 0 ? (
-          <span className={styles.running}>{t('orchestrator.running', { count: runningCount })}</span>
+          <span className={styles.running}>
+            {t('orchestrator.running', { count: runningCount })}
+          </span>
         ) : null}
         <span className={styles.headerSpacer} />
         <button

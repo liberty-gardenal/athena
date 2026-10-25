@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   AGENT_INSTALL_CATALOG,
@@ -10,8 +10,24 @@ import {
   needsNodeToolchain,
   nodeInstallMethods,
   uninstallMethodsFor,
+  userWritableNpm,
   wslInstallMethodsFor,
 } from './agentInstall'
+
+const WINDOWS_UA = { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }
+const MAC_UA = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }
+
+// The catalog is written for Windows; the macOS block below covers the other platforms. Some
+// describe blocks build their lists while tests are collected, so the stub is set here too.
+vi.stubGlobal('navigator', WINDOWS_UA)
+
+beforeEach(() => {
+  vi.stubGlobal('navigator', WINDOWS_UA)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 const BARE: InstallToolchain = {
   node: null,
@@ -198,8 +214,13 @@ describe('installCommandLine', () => {
   })
 
   it('hands a POSIX shell the bare command, whose status is already the shell’s', () => {
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' })
-    expect(installCommandLine('npm install -g opencode-ai')).toBe('npm install -g opencode-ai')
+    vi.stubGlobal('navigator', MAC_UA)
+    expect(installCommandLine('curl -fsSL https://claude.ai/install.sh | bash')).toBe(
+      'curl -fsSL https://claude.ai/install.sh | bash',
+    )
+    expect(installCommandLine('npm install -g opencode-ai')).toBe(
+      userWritableNpm('npm install -g opencode-ai'),
+    )
   })
 })
 
@@ -249,5 +270,44 @@ describe('installArgv', () => {
     })
     expect(installArgv('')).toBeNull()
     expect(installArgv('   ')).toBeNull()
+  })
+})
+
+describe('on macOS and Linux', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', MAC_UA)
+  })
+
+  it('offers the vendor shell installer instead of the PowerShell one', () => {
+    const claude = installMethodsFor('claude', { ...BARE, node: 'v24', npm: true, winget: true })
+    expect(claude.map((method) => method.id)).toEqual(['native', 'npm'])
+    expect(claude[0].command).toBe('curl -fsSL https://claude.ai/install.sh | bash')
+    expect(installMethodsFor('cursor', BARE)[0].command).toContain('cursor.com/install -fsS | bash')
+    expect(installMethodsFor('antigravity', BARE)[0].command).toBe(
+      'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    )
+    expect(installMethodsFor('kiro', BARE)).toEqual([])
+  })
+
+  it('drops installers that only exist on Windows', () => {
+    expect(installMethodsFor('opencode', { ...BARE, scoop: true, choco: true })).toEqual([])
+    expect(installMethodsFor('grok', { ...BARE, npm: true }).map((m) => m.id)).toEqual(['npm'])
+  })
+
+  it('sends npm to ~/.local when the global prefix is not writable', () => {
+    const line = userWritableNpm('npm install -g @anthropic-ai/claude-code')
+    expect(line).toContain('[ -w "$(npm prefix -g)/lib/node_modules" ]')
+    expect(line).toContain(
+      'npm_config_prefix="$HOME/.local" npm install -g @anthropic-ai/claude-code',
+    )
+    expect(installShellLine('npm uninstall -g opencode-ai')).toBe(
+      `${userWritableNpm('npm uninstall -g opencode-ai')}; exit\r`,
+    )
+    expect(userWritableNpm('brew install foo')).toBe('brew install foo')
+  })
+
+  it('leaves Windows commands untouched', () => {
+    vi.stubGlobal('navigator', WINDOWS_UA)
+    expect(userWritableNpm('npm install -g opencode-ai')).toBe('npm install -g opencode-ai')
   })
 })

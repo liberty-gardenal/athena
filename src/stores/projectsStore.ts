@@ -122,6 +122,9 @@ export type ProjectsState = ProjectsFile & {
   unarchiveProject: (id: string) => void
   setProjectHidden: (id: string, hidden: boolean) => void
   setProjectColor: (id: string, color: string | undefined) => void
+  /** The folder new terminals of this project start in. */
+  setProjectDefaultCwd: (id: string, cwd: string) => void
+  setProjectRunScript: (id: string, script: string | undefined) => void
   setProjectIconUrl: (id: string, iconUrl: string | undefined) => void
   addMarkdownComment: (
     projectId: string,

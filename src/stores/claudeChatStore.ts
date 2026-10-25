@@ -1,6 +1,10 @@
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { create } from 'zustand'
 
+import { type AcpDriver, createAcpDriver } from '../lib/claudeChat/acp'
+import { antigravityUserMessage, createAntigravityTranslator } from '../lib/claudeChat/antigravity'
+import { translateGrokEvent } from '../lib/claudeChat/grok'
+import { masterArgs } from '../lib/claudeChat/master'
 import {
   addLocalUserMessage,
   addNotice,
@@ -8,6 +12,7 @@ import {
   type ChatImage,
   type ChatPermissionRequest,
   type ChatState,
+  contextUsage,
   controlRequest,
   createChatState,
   historyToState,
@@ -16,32 +21,59 @@ import {
   reduceChatEvent,
   userMessage,
 } from '../lib/claudeChat/protocol'
+import { secondBrainAcpServers, secondBrainClaudeArgs } from '../lib/secondBrain'
 import {
   claudeChatHistory,
   claudeChatRunning,
   claudeChatSend,
   claudeChatStart,
   claudeChatStop,
+  hermesRemoteHome,
   listenClaudeChatEvents,
   listenClaudeChatExit,
   listenClaudeChatLog,
 } from '../lib/tauri/claudeChat'
 import { useProjectsStore } from './projectsStore'
 
+/** CLIs the chat can drive. Claude speaks the native protocol; the rest are translated. */
+export type ChatAgent = 'claude' | 'antigravity' | 'grok' | 'kimi' | 'hermes'
+
+export const CHAT_AGENTS: readonly string[] = ['claude', 'antigravity', 'grok', 'kimi', 'hermes']
+
+export const CHAT_AGENT_NAMES: Record<ChatAgent, string> = {
+  claude: 'Claude',
+  antigravity: 'Antigravity',
+  grok: 'Grok',
+  kimi: 'Kimi',
+  hermes: 'Hermes',
+}
+
+/** The personal Hermes chat, which belongs to no project and so is never pruned. */
+export const ASSISTANT_CHAT_ID = 'athena-hermes-assistant'
+
+/** Agents the chat drives over the Agent Client Protocol. */
+const ACP_AGENTS: readonly ChatAgent[] = ['kimi', 'hermes']
+
 export type ChatEntry = ChatState & {
   /** Backend process generation; null while nothing is running for this tab. */
   generation: number | null
+  agent: ChatAgent
 }
 
 export type ChatStartOptions = {
   cwd: string
+  agent?: ChatAgent
+  /** Hermes only: run it over SSH on this host, in `remoteCwd` there. */
+  remoteHost?: string
+  remoteCwd?: string
   sessionId?: string
   model?: string
   permissionMode?: string
+  effort?: string
   extraArgs?: string[]
   onSessionId?: (sessionId: string) => void
   onTurnComplete?: () => void
-  onSettingsChange?: (settings: { model: string; permissionMode: string }) => void
+  onSettingsChange?: (settings: { model: string; permissionMode: string; effort?: string }) => void
 }
 
 type ClaudeChatStore = {
@@ -58,17 +90,62 @@ type ClaudeChatStore = {
   interrupt: (tabId: string) => void
   setModel: (tabId: string, model: string) => void
   setPermissionMode: (tabId: string, mode: string) => void
+  setEffort: (tabId: string, effort: string) => void
+  /** Summarises the conversation so far to free context (`/compact`). */
+  compact: (tabId: string) => void
+  /** Turns master mode on or off; Claude chats restart (after their turn) to pick it up. */
+  setMaster: (on: boolean) => void
+}
+
+/** Whether new Claude chats lead a team of subagents. Unset means on. */
+export function masterEnabled(): boolean {
+  return useProjectsStore.getState().preferences.claudeChatMaster ?? true
+}
+
+/** Master mode flags, unless the tab already brings its own agents or system prompt. */
+function masterLaunchArgs(existing: readonly string[] = []): string[] {
+  if (!masterEnabled()) return []
+  if (existing.some((arg) => arg === '--agents' || arg.startsWith('--append-system-prompt'))) {
+    return []
+  }
+  return masterArgs()
 }
 
 const listeners = new Map<string, UnlistenFn[]>()
 const options = new Map<string, ChatStartOptions>()
 const queues = new Map<string, unknown[]>()
 const frames = new Map<string, number>()
+/** Streaming deltas are applied in batches: 30 updates a second reads as live and halves the work. */
+const FLUSH_MS = 33
 /** Messages typed before the process finished starting. */
 const outboxes = new Map<string, unknown[]>()
+/** Per-process translators for agents that do not speak Claude's stream-json. */
+const translators = new Map<string, (raw: unknown) => unknown[]>()
+/** ACP sessions, one per running process. */
+const drivers = new Map<string, AcpDriver>()
+/** Prompts typed before the ACP driver existed. */
+const acpOutboxes = new Map<string, unknown[][]>()
+/** Recent automatic reconnects per tab, so a server that keeps dropping is not retried forever. */
+const reconnects = new Map<string, number[]>()
+/** SSH reports a lost connection (not a command failure) with this exit code. */
+const SSH_CONNECTION_LOST = 255
+const RECONNECT_LIMIT = 3
+const RECONNECT_WINDOW_MS = 120_000
+
+/** Tabs whose settings change waits for the running turn before the process restarts. */
+const pendingRestarts = new Set<string>()
+/** Context share at which a finished turn triggers `/compact` by itself. */
+export const AUTO_COMPACT_AT = 0.8
+/** Off after an automatic compaction until usage drops again, so it never loops. */
+const autoCompactArmed = new Map<string, boolean>()
 
 function blankEntry(overrides: Partial<ChatEntry> = {}): ChatEntry {
-  return { ...createChatState(), generation: null, ...overrides }
+  return { ...createChatState(), generation: null, agent: 'claude', ...overrides }
+}
+
+/** Claude takes model, mode and effort changes live; other agents restart on the same session. */
+function isNative(chat: ChatEntry): boolean {
+  return chat.agent === 'claude'
 }
 
 export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
@@ -85,12 +162,32 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
     const before = entry(tabId)
     let next: ChatEntry = before
     for (const event of queue)
-      next = { ...reduceChatEvent(next, event), generation: next.generation }
+      next = { ...reduceChatEvent(next, event), generation: next.generation, agent: next.agent }
     patch(tabId, () => next)
+    if (before.busy && !next.busy && pendingRestarts.delete(tabId)) void get().restart(tabId)
 
     const hooks = options.get(tabId)
     if (next.sessionId && next.sessionId !== before.sessionId) hooks?.onSessionId?.(next.sessionId)
     if (before.busy && !next.busy) hooks?.onTurnComplete?.()
+
+    const usage = contextUsage(next)
+    if (usage < AUTO_COMPACT_AT) autoCompactArmed.set(tabId, true)
+    const autoCompact =
+      isNative(next) && (useProjectsStore.getState().preferences.claudeChatAutoCompact ?? true)
+    if (
+      autoCompact &&
+      before.busy &&
+      !next.busy &&
+      usage >= AUTO_COMPACT_AT &&
+      autoCompactArmed.get(tabId) !== false
+    ) {
+      autoCompactArmed.set(tabId, false)
+      patch(
+        tabId,
+        (c) => addNotice(c, 'info', String(Math.round(usage * 100)), 'autoCompact') as ChatEntry,
+      )
+      get().compact(tabId)
+    }
   }
 
   const enqueue = (tabId: string, event: unknown) => {
@@ -100,7 +197,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
     if (!frames.has(tabId))
       frames.set(
         tabId,
-        window.requestAnimationFrame(() => flush(tabId)),
+        window.setTimeout(() => flush(tabId), FLUSH_MS),
       )
   }
 
@@ -121,7 +218,10 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
     const unlisteners = await Promise.all([
       listenClaudeChatEvents(tabId, (line) => {
         try {
-          enqueue(tabId, JSON.parse(line))
+          const raw: unknown = JSON.parse(line)
+          const translate = drivers.get(tabId)?.receive ?? translators.get(tabId)
+          if (translate) translate(raw).forEach((event) => enqueue(tabId, event))
+          else enqueue(tabId, raw)
         } catch {
           patch(tabId, (c) => appendLog(c, line) as ChatEntry)
         }
@@ -129,6 +229,33 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       listenClaudeChatLog(tabId, (line) => patch(tabId, (c) => appendLog(c, line) as ChatEntry)),
       listenClaudeChatExit(tabId, (payload) => {
         flush(tabId)
+        // A remote agent whose SSH connection dropped comes back on its own, on the same
+        // conversation; the answer that was streaming is lost, so the person is told to resend.
+        const current = entry(tabId)
+        const remote = Boolean(options.get(tabId)?.remoteHost)
+        if (
+          remote &&
+          payload.code === SSH_CONNECTION_LOST &&
+          current.generation === payload.generation
+        ) {
+          const now = Date.now()
+          const recent = (reconnects.get(tabId) ?? []).filter((t) => now - t < RECONNECT_WINDOW_MS)
+          if (recent.length < RECONNECT_LIMIT) {
+            reconnects.set(tabId, [...recent, now])
+            patch(tabId, (c) => {
+              const lost: ChatEntry = {
+                ...c,
+                generation: null,
+                busy: false,
+                pending: [],
+                streamingId: null,
+              }
+              return addNotice(lost, 'error', '', 'reconnecting') as ChatEntry
+            })
+            window.setTimeout(() => void get().restart(tabId), 1500)
+            return
+          }
+        }
         patch(tabId, (c) => {
           if (c.generation !== payload.generation) return c
           const ended: ChatEntry = {
@@ -152,40 +279,73 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
     else unlisteners.forEach((off) => off())
   }
 
+  /** Launch flags carry the settings of a translated agent; a running turn finishes first. */
+  const restartForSettings = (tabId: string) => {
+    const current = entry(tabId)
+    if (current.generation === null) return
+    if (current.busy) pendingRestarts.add(tabId)
+    else void get().restart(tabId)
+  }
+
   const notifySettings = (tabId: string) => {
     const current = entry(tabId)
     options.get(tabId)?.onSettingsChange?.({
       model: current.modelChoice,
       permissionMode: current.permissionMode,
+      effort: current.effort ?? undefined,
     })
   }
 
   const start = async (tabId: string, opts: ChatStartOptions) => {
     options.set(tabId, opts)
     const previous = get().chats[tabId]
+    const agent: ChatAgent = opts.agent ?? previous?.agent ?? 'claude'
+    if (agent === 'antigravity') translators.set(tabId, createAntigravityTranslator())
+    else if (agent === 'grok') translators.set(tabId, translateGrokEvent)
+    else translators.delete(tabId)
+    // Grok resumes by id, so a new conversation gets one before its first turn.
+    if (agent === 'grok' && !opts.sessionId && !previous?.sessionId) {
+      opts = { ...opts, sessionId: crypto.randomUUID() }
+      options.set(tabId, opts)
+      opts.onSessionId?.(opts.sessionId as string)
+    }
+    drivers.delete(tabId)
     patch(tabId, (c) => ({
       ...c,
+      agent,
       status: 'starting',
       error: null,
       generation: null,
       modelChoice: opts.model || c.modelChoice,
       permissionMode: opts.permissionMode || c.permissionMode,
+      effort: opts.effort || c.effort,
       sessionId: opts.sessionId ?? c.sessionId,
     }))
     await attach(tabId)
 
     // A fresh view of a resumed session shows what was said before; a restart keeps what is
     // already on screen.
-    if (opts.sessionId && !previous?.items.length) {
+    // Only Claude's transcripts can be read back; other agents start from what is on screen.
+    if (agent === 'claude' && opts.sessionId && !previous?.items.length) {
       try {
         const history = await claudeChatHistory(opts.cwd, opts.sessionId)
-        patch(tabId, (c) => ({ ...historyToState(c, history), generation: c.generation }))
+        patch(tabId, (c) => ({
+          ...historyToState(c, history),
+          generation: c.generation,
+          agent: c.agent,
+        }))
       } catch (error) {
         patch(tabId, (c) => appendLog(c, String(error)) as ChatEntry)
       }
     }
 
     try {
+      // A remote Hermes works in a folder on the server; ask it for its home when none is set.
+      // An SSH failure (host key changed, no key) surfaces here, before anything starts.
+      if (agent === 'hermes' && opts.remoteHost && !opts.remoteCwd) {
+        opts = { ...opts, remoteCwd: await hermesRemoteHome(opts.remoteHost) }
+        options.set(tabId, opts)
+      }
       const current = entry(tabId)
       const result = await claudeChatStart({
         id: tabId,
@@ -193,9 +353,40 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
         sessionId: current.sessionId ?? opts.sessionId,
         model: current.modelChoice,
         permissionMode: current.permissionMode,
-        extraArgs: opts.extraArgs,
+        effort: current.effort ?? undefined,
+        extraArgs:
+          agent === 'claude'
+            ? [
+                ...(opts.extraArgs ?? []),
+                ...(await secondBrainClaudeArgs(opts.cwd, opts.extraArgs)),
+                ...masterLaunchArgs(opts.extraArgs),
+              ]
+            : [],
+        agent,
+        remoteHost: agent === 'hermes' ? opts.remoteHost : undefined,
       })
       patch(tabId, (c) => ({ ...c, generation: result.generation }))
+      if (ACP_AGENTS.includes(agent)) {
+        const driver = createAcpDriver({
+          cwd: opts.remoteHost ? (opts.remoteCwd ?? opts.cwd) : opts.cwd,
+          // The vault stays on this Mac: a Hermes on a server gets no Second Brain.
+          mcpServers: opts.remoteHost ? [] : await secondBrainAcpServers(opts.cwd),
+          sessionId: current.sessionId ?? opts.sessionId,
+          model:
+            current.modelChoice && current.modelChoice !== 'default'
+              ? current.modelChoice
+              : undefined,
+          write: (message) => {
+            void claudeChatSend(tabId, message).catch((error: unknown) =>
+              patch(tabId, (c) => addNotice(c, 'error', String(error)) as ChatEntry),
+            )
+          },
+          onFatal: (error) => patch(tabId, (c) => ({ ...c, status: 'error', error, busy: false })),
+        })
+        drivers.set(tabId, driver)
+        for (const content of acpOutboxes.get(tabId) ?? []) driver.prompt(content)
+        acpOutboxes.delete(tabId)
+      }
       // An exit that landed before the generation was known was ignored above; catch it here.
       const live = await claudeChatRunning(tabId).catch(() => result.generation)
       if (live !== result.generation) {
@@ -256,8 +447,14 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       options.delete(tabId)
       queues.delete(tabId)
       outboxes.delete(tabId)
+      translators.delete(tabId)
+      drivers.delete(tabId)
+      acpOutboxes.delete(tabId)
+      reconnects.delete(tabId)
+      pendingRestarts.delete(tabId)
+      autoCompactArmed.delete(tabId)
       const frame = frames.get(tabId)
-      if (frame !== undefined) window.cancelAnimationFrame(frame)
+      if (frame !== undefined) window.clearTimeout(frame)
       frames.delete(tabId)
       set((state) => {
         const chats = { ...state.chats }
@@ -270,7 +467,16 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
     send: (tabId, text, images = []) => {
       if (!text.trim() && images.length === 0) return
       patch(tabId, (c) => addLocalUserMessage(c, text, images) as ChatEntry)
-      write(tabId, userMessage(text, images))
+      const message = userMessage(text, images)
+      const agent = entry(tabId).agent
+      if (ACP_AGENTS.includes(agent)) {
+        const content = ((message.message as { content?: unknown[] }).content ?? []) as unknown[]
+        const driver = drivers.get(tabId)
+        if (driver) driver.prompt(content)
+        else acpOutboxes.set(tabId, [...(acpOutboxes.get(tabId) ?? []), content])
+        return
+      }
+      write(tabId, agent === 'antigravity' ? antigravityUserMessage(message) : message)
     },
 
     respond: (tabId, request, decision) => {
@@ -278,23 +484,73 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
         ...c,
         pending: c.pending.filter((p) => p.requestId !== request.requestId),
       }))
+      const driver = drivers.get(tabId)
+      if (driver?.ownsPermission(request.requestId)) {
+        driver.answerPermission(request.requestId, decision)
+        return
+      }
       write(tabId, permissionResponse(request, decision))
     },
 
     interrupt: (tabId) => {
-      write(tabId, controlRequest({ subtype: 'interrupt' }))
+      const driver = drivers.get(tabId)
+      if (driver) {
+        // ACP cancels in place; the prompt then ends with stopReason "cancelled".
+        driver.cancel()
+        patch(tabId, (c) => addNotice(c, 'info', '', 'interrupted') as ChatEntry)
+        return
+      }
+      if (isNative(entry(tabId))) {
+        write(tabId, controlRequest({ subtype: 'interrupt' }))
+        return
+      }
+      // Neither agy nor one-turn Grok take an interrupt: end the process, resume the conversation.
+      patch(
+        tabId,
+        (c) =>
+          addNotice({ ...c, busy: false, pending: [] }, 'info', '', 'interrupted') as ChatEntry,
+      )
+      void get().restart(tabId)
     },
 
     setModel: (tabId, model) => {
       patch(tabId, (c) => ({ ...c, modelChoice: model }))
-      if (entry(tabId).generation !== null)
+      const driver = drivers.get(tabId)
+      if (driver) driver.setModel(model)
+      else if (!isNative(entry(tabId))) restartForSettings(tabId)
+      else if (entry(tabId).generation !== null)
         write(tabId, controlRequest({ subtype: 'set_model', model }))
       notifySettings(tabId)
     },
 
+    setEffort: (tabId, effort) => {
+      patch(tabId, (c) => ({ ...c, effort }))
+      if (!isNative(entry(tabId))) restartForSettings(tabId)
+      else if (entry(tabId).generation !== null) {
+        write(
+          tabId,
+          controlRequest({ subtype: 'apply_flag_settings', settings: { effortLevel: effort } }),
+        )
+      }
+      notifySettings(tabId)
+    },
+
+    compact: (tabId) => {
+      if (entry(tabId).busy || !isNative(entry(tabId))) return
+      get().send(tabId, '/compact')
+    },
+
+    setMaster: (on) => {
+      useProjectsStore.getState().setPreferences({ claudeChatMaster: on })
+      for (const [tabId, chat] of Object.entries(get().chats)) {
+        if (chat.agent === 'claude') restartForSettings(tabId)
+      }
+    },
+
     setPermissionMode: (tabId, mode) => {
       patch(tabId, (c) => ({ ...c, permissionMode: mode }))
-      if (entry(tabId).generation !== null) {
+      if (!isNative(entry(tabId))) restartForSettings(tabId)
+      else if (entry(tabId).generation !== null) {
         write(tabId, controlRequest({ subtype: 'set_permission_mode', mode }))
       }
       notifySettings(tabId)
@@ -321,6 +577,7 @@ export function installClaudeChatPruning(): void {
         for (const tab of terminal.tabs) live.add(tab.id)
       }
     }
+    live.add(ASSISTANT_CHAT_ID)
     for (const tabId of running) {
       if (!live.has(tabId)) void useClaudeChatStore.getState().dispose(tabId)
     }

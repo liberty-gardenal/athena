@@ -886,3 +886,16 @@
   border-color: var(--border);
   box-shadow: none;
 }
+
+/* Room for the macOS traffic lights, drawn by the system over the bar. */
+.trafficLights {
+  flex: none;
+  width: 70px;
+  height: 100%;
+  align-self: stretch;
+}
+
+/* The accounts menu replaces the hover summary while it is open. */
+.usageWidget[data-menu-open='true'] .usagePopover {
+  display: none;
+}
