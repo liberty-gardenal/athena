@@ -1,19 +1,14 @@
-import { useEffect, useMemo, useRef } from 'react'
-import cytoscape from 'cytoscape'
-import { RefreshCw, Camera, Scissors, RotateCcw, X, Network, Loader2 } from 'lucide-react'
+import { Camera, Loader2,Network, RefreshCw, RotateCcw, Scissors, X } from 'lucide-react'
+import { useEffect, useMemo } from 'react'
+
+import { useT } from '../../lib/i18n'
 import { useGraphifyStore } from '../../stores/graphifyStore'
 import { useProjectsStore } from '../../stores/projectsStore'
-import { useT } from '../../lib/i18n'
+import { GraphCanvas, type GraphCanvasEdge, type GraphCanvasNode } from '../ui/GraphCanvas'
 import styles from './GraphifyView.module.css'
 
 /** Quantos snapshots manter ao compactar (memory policy). */
 const KEEP_LAST = 10
-
-function token(name: string, fallback: string): string {
-  if (typeof window === 'undefined') return fallback
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-  return value || fallback
-}
 
 type GraphifyViewProps = {
   repo: string
@@ -38,26 +33,17 @@ export function GraphifyView({ repo, projectId, terminalId }: GraphifyViewProps)
     prune,
   } = useGraphifyStore()
   const deleteTerminal = useProjectsStore((state) => state.deleteTerminal)
-  const canvasRef = useRef<HTMLDivElement>(null)
-  const cyRef = useRef<cytoscape.Core | null>(null)
 
   useEffect(() => {
     void load(repo)
   }, [repo, load])
 
   const RENDER_NODE_LIMIT = 250
-  const { elements, renderTruncated } = useMemo(() => {
-    if (!graph) return { elements: [] as cytoscape.ElementDefinition[], renderTruncated: false }
+  const { nodes, edges, renderTruncated } = useMemo(() => {
+    const none = { nodes: [] as GraphCanvasNode[], edges: [] as GraphCanvasEdge[] }
+    if (!graph) return { ...none, renderTruncated: false }
     if (graph.nodes.length <= RENDER_NODE_LIMIT) {
-      return {
-        elements: [
-          ...graph.nodes.map((n) => ({ data: { id: n.id, label: n.label, kind: n.kind ?? '' } })),
-          ...graph.edges.map((e) => ({
-            data: { id: e.id, source: e.source, target: e.target, label: e.label ?? '' },
-          })),
-        ],
-        renderTruncated: false,
-      }
+      return { nodes: graph.nodes, edges: graph.edges, renderTruncated: false }
     }
     const degree = new Map<string, number>()
     for (const e of graph.edges) {
@@ -68,77 +54,12 @@ export function GraphifyView({ repo, projectId, terminalId }: GraphifyViewProps)
       .sort((a, b) => (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0))
       .slice(0, RENDER_NODE_LIMIT)
     const keptIds = new Set(kept.map((n) => n.id))
-    const keptEdges = graph.edges.filter((e) => keptIds.has(e.source) && keptIds.has(e.target))
     return {
-      elements: [
-        ...kept.map((n) => ({ data: { id: n.id, label: n.label, kind: n.kind ?? '' } })),
-        ...keptEdges.map((e) => ({
-          data: { id: e.id, source: e.source, target: e.target, label: e.label ?? '' },
-        })),
-      ],
+      nodes: kept,
+      edges: graph.edges.filter((e) => keptIds.has(e.source) && keptIds.has(e.target)),
       renderTruncated: true,
     }
   }, [graph])
-
-  useEffect(() => {
-    const container = canvasRef.current
-    if (!container || !graph) return
-
-    // clustering visual realmente compensa o custo.
-    const COSE_NODE_LIMIT = 300
-    const layout: cytoscape.LayoutOptions =
-      elements.length > COSE_NODE_LIMIT
-        ? { name: 'grid', animate: false, condense: true }
-        : { name: 'cose', animate: false, nodeDimensionsIncludeLabels: true }
-
-    const cy = cytoscape({
-      container,
-      elements,
-      style: [
-        {
-          selector: 'node',
-          style: {
-            'background-color': token('--accent', '#6ea8fe'),
-            label: 'data(label)',
-            color: token('--fg', '#e6e6e6'),
-            'font-size': '9px',
-            'text-valign': 'bottom',
-            'text-halign': 'center',
-            width: 14,
-            height: 14,
-            'text-max-width': '80px',
-          },
-        },
-        {
-          selector: 'edge',
-          style: {
-            width: 1,
-            'line-color': token('--border', '#3a3a3a'),
-            'target-arrow-color': token('--border', '#3a3a3a'),
-            'target-arrow-shape': 'triangle',
-            'curve-style': 'bezier',
-            'arrow-scale': 0.7,
-          },
-        },
-        {
-          selector: 'node:selected',
-          style: {
-            'background-color': token('--accent-strong', token('--accent', '#6ea8fe')),
-            'border-width': 2,
-            'border-color': token('--accent-ring', token('--accent', '#6ea8fe')),
-          },
-        },
-      ],
-      layout,
-
-      wheelSensitivity: 3,
-    })
-    cyRef.current = cy
-    return () => {
-      cy.destroy()
-      cyRef.current = null
-    }
-  }, [elements, graph])
 
   const hasGraph = !!graph && graph.nodes.length > 0
 
@@ -187,7 +108,7 @@ export function GraphifyView({ repo, projectId, terminalId }: GraphifyViewProps)
 
       <div className={styles.body}>
         {hasGraph ? (
-          <div ref={canvasRef} className={styles.canvas} />
+          <GraphCanvas nodes={nodes} edges={edges} className={styles.canvas} />
         ) : (
           <div className={`${styles.empty} ${error ? styles.error : ''}`}>
             <Network size={30} strokeWidth={1.5} />
