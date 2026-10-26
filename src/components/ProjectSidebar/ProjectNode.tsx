@@ -1,14 +1,14 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { ChevronDown, Folder, MoreHorizontal, Pause, Plus } from 'lucide-react'
 
+import { useProjectStatus } from '../../hooks/useSessionStatus'
 import { useT } from '../../lib/i18n'
 import { type SidebarDropEdge } from '../../lib/sidebarDrag'
 import { type Project, type Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
-import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Collapse } from '../ui/Collapse'
-import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { StatusDot } from '../ui/StatusDot'
 import { ProjectGrids } from './ProjectGrids'
 import styles from './ProjectSidebar.module.css'
 import { RunControl } from './RunControl'
@@ -54,16 +54,7 @@ export function ProjectNode({
   const visibleTerminals = project.terminals.filter((terminal) => !terminal.gsdSyncViewer)
   const isEmpty = visibleTerminals.length === 0
   const allDisabled = visibleTerminals.length > 0 && visibleTerminals.every((term) => term.disabled)
-  const runningCount = useTerminalsStore((state) =>
-    visibleTerminals.reduce(
-      (count, terminal) =>
-        count +
-        (terminal.tabs.some((tab) => tab.ptyId && state.byPtyId[tab.ptyId]?.status === 'working')
-          ? 1
-          : 0),
-      0,
-    ),
-  )
+  const status = useProjectStatus(visibleTerminals)
   const expanded = !project.collapsed
   const focusedTerminalId = useUiStore((state) =>
     state.activeTerminal?.projectId === project.id ? state.activeTerminal.terminalId : undefined,
@@ -122,18 +113,8 @@ export function ProjectNode({
         >
           <Plus size={12} />
         </button>
-        <span className={`${styles.rowEndSlot} ${runningCount > 0 ? styles.rowEndSlotActive : ''}`}>
-          {runningCount > 0 ? (
-            <DotmCircular2
-              size={13}
-              dotSize={2}
-              cellPadding={1}
-              speed={1.2}
-              bloom
-              ariaLabel={t('ui.terminal.working')}
-              className={`${styles.terminalLoading} ${styles.rowStatusIndicator}`}
-            />
-          ) : null}
+        <span className={`${styles.rowEndSlot} ${status ? styles.rowEndSlotActive : ''}`}>
+          {status ? <StatusDot status={status} className={styles.rowStatusIndicator} /> : null}
           <button
             type="button"
             className={`${styles.rowMenuBtn} ${styles.rowEndAction}`}

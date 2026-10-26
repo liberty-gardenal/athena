@@ -1,13 +1,13 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { ChevronDown, Folder, MoreHorizontal, Network, Pause, Plus } from 'lucide-react'
 
+import { useProjectStatus } from '../../hooks/useSessionStatus'
 import { useT } from '../../lib/i18n'
 import { type SidebarDropEdge } from '../../lib/sidebarDrag'
 import { type Project, type Terminal } from '../../lib/types'
-import { useTerminalsStore } from '../../stores/terminalsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Collapse } from '../ui/Collapse'
-import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { StatusDot } from '../ui/StatusDot'
 import styles from './NormalProjectSidebar.module.css'
 import { NormalTerminalNode } from './NormalTerminalNode'
 import { ProjectGrids } from './ProjectGrids'
@@ -63,16 +63,7 @@ export function NormalProjectNode({
   const isEmpty = visibleTerminals.length === 0
 
   const allDisabled = visibleTerminals.length > 0 && visibleTerminals.every((term) => term.disabled)
-  const runningCount = useTerminalsStore((state) =>
-    visibleTerminals.reduce(
-      (n, term) =>
-        n +
-        (term.tabs.some((tab) => tab.ptyId && state.byPtyId[tab.ptyId]?.status === 'working')
-          ? 1
-          : 0),
-      0,
-    ),
-  )
+  const status = useProjectStatus(visibleTerminals)
   const focusedTerminalId = useUiStore((s) =>
     s.activeTerminal?.projectId === project.id ? s.activeTerminal?.terminalId : undefined,
   )
@@ -126,18 +117,8 @@ export function NormalProjectNode({
         >
           <Plus size={15} />
         </button>
-        <span className={`${styles.rowEndSlot} ${runningCount > 0 ? styles.rowEndSlotActive : ''}`}>
-          {runningCount > 0 ? (
-            <DotmCircular2
-              size={14}
-              dotSize={2}
-              cellPadding={1}
-              speed={1.2}
-              bloom
-              ariaLabel={t('ui.terminal.working')}
-              className={`${styles.rosterLoading} ${styles.rowStatusIndicator}`}
-            />
-          ) : null}
+        <span className={`${styles.rowEndSlot} ${status ? styles.rowEndSlotActive : ''}`}>
+          {status ? <StatusDot status={status} className={styles.rowStatusIndicator} /> : null}
           <button
             type="button"
             className={`${styles.rowHoverBtn} ${styles.rowEndAction}`}

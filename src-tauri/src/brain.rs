@@ -6,6 +6,7 @@
 
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
+use std::io::Read;
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
@@ -30,6 +31,28 @@ const CHANGED_EVENT: &str = "brain://changed";
 #[derive(Default)]
 pub struct BrainState {
     open: Mutex<Option<OpenBrain>>,
+    /// Loopback MCP endpoint for a Hermes on a server, reached through its chat's SSH tunnel.
+    http: Mutex<Option<BrainHttp>>,
+}
+
+struct BrainHttp {
+    vault: PathBuf,
+    port: u16,
+    token: String,
+    server: Arc<tiny_http::Server>,
+}
+
+impl Drop for BrainHttp {
+    fn drop(&mut self) {
+        self.server.unblock();
+    }
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct BrainEndpoint {
+    pub port: u16,
+    pub token: String,
 }
 
 struct OpenBrain {
@@ -350,6 +373,150 @@ pub fn brain_open_in_obsidian(state: State<'_, BrainState>, path: String) -> Res
         .map_err(|e| format!("open_failed:{e}"))
 }
 
+/// The absolute file of a vault note, refusing anything outside the vault or not markdown.
+fn note_file(vault: &Path, note: &str) -> Result<PathBuf, String> {
+    let rel = note.trim().trim_start_matches('/');
+    if rel.is_empty()
+        || !rel.to_ascii_lowercase().ends_with(".md")
+        || rel.split(['/', '\\']).any(|part| part == ".." || part.is_empty())
+    {
+        return Err("invalid_note_path".into());
+    }
+    let file = vault.join(rel);
+    let parent = file
+        .parent()
+        .and_then(|dir| std::fs::canonicalize(dir).ok())
+        .ok_or("note_folder_missing")?;
+    if !parent.starts_with(vault) {
+        return Err("path_outside_vault".into());
+    }
+    Ok(parent.join(file.file_name().ok_or("invalid_note_path")?))
+}
+
+/// Saves a note edited in the Second Brain view, atomically, and reindexes it.
+#[tauri::command]
+pub async fn brain_write_note(
+    state: State<'_, BrainState>,
+    path: String,
+    content: String,
+) -> Result<(), String> {
+    let brain = open_brain(&state)?;
+    blocking("brain_write_note", move || {
+        let file = note_file(brain.vault(), &path)?;
+        let tmp = file.with_extension("md.athena-tmp");
+        std::fs::write(&tmp, content.as_bytes()).map_err(|e| format!("write_failed:{e}"))?;
+        std::fs::rename(&tmp, &file).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            format!("write_failed:{e}")
+        })?;
+        brain.scan(false).map(|_| ())
+    })
+    .await
+}
+
+/// Hermes on a server writes like it would locally: its own context folder and `_insights/`.
+const HERMES_WRITE_FOLDERS: &[&str] = &["hermes-context", "_insights"];
+/// MCP requests are small JSON-RPC lines; anything bigger is refused.
+const HTTP_BODY_LIMIT: u64 = 4 * 1024 * 1024;
+
+fn serve_mcp_http(server: Arc<tiny_http::Server>, brain: Arc<Brain>, token: String) {
+    for mut request in server.incoming_requests() {
+        let authorized = request.headers().iter().any(|h| {
+            h.field.equiv("Authorization") && h.value.as_str() == format!("Bearer {token}")
+        });
+        let respond = |request: tiny_http::Request, status: u16, body: String| {
+            let header = tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..])
+                .expect("static header");
+            let _ = request.respond(
+                tiny_http::Response::from_string(body)
+                    .with_status_code(status)
+                    .with_header(header),
+            );
+        };
+        if !authorized {
+            respond(request, 401, String::new());
+            continue;
+        }
+        if request.url() != "/mcp" {
+            respond(request, 404, String::new());
+            continue;
+        }
+        // Streamable HTTP: requests come as POSTs; this server never opens a stream of its own.
+        if *request.method() != tiny_http::Method::Post {
+            respond(request, 405, String::new());
+            continue;
+        }
+        let mut body = String::new();
+        if request
+            .as_reader()
+            .take(HTTP_BODY_LIMIT)
+            .read_to_string(&mut body)
+            .is_err()
+        {
+            respond(request, 400, String::new());
+            continue;
+        }
+        match crate::brain_core::handle_mcp_body(&brain, &body) {
+            Some(answer) => respond(request, 200, answer),
+            None => respond(request, 202, String::new()),
+        }
+    }
+}
+
+/// Starts (once per vault) the loopback MCP endpoint a remote Hermes reaches through its SSH
+/// tunnel. It binds 127.0.0.1 only and every request must carry the token.
+#[tauri::command]
+pub async fn brain_http_start(
+    state: State<'_, BrainState>,
+    vault: String,
+) -> Result<BrainEndpoint, String> {
+    let dir = vault_dir(&vault)?;
+    {
+        let current = state.http.lock().map_err(|_| "brain lock poisoned".to_string())?;
+        if let Some(http) = current.as_ref().filter(|http| http.vault == dir) {
+            return Ok(BrainEndpoint { port: http.port, token: http.token.clone() });
+        }
+    }
+    let vault_path = dir.clone();
+    let brain = blocking("brain_http_start", move || {
+        let allow_write = HERMES_WRITE_FOLDERS
+            .iter()
+            .filter(|folder| vault_path.join(folder).is_dir())
+            .map(|folder| folder.to_string())
+            .collect();
+        Brain::open(BrainConfig {
+            vault: vault_path,
+            db: None,
+            allow_write,
+            read_only: false,
+        })
+        .map(Arc::new)
+    })
+    .await?;
+    let server = Arc::new(
+        tiny_http::Server::http("127.0.0.1:0").map_err(|e| format!("listen_failed:{e}"))?,
+    );
+    let port = server
+        .server_addr()
+        .to_ip()
+        .map(|addr| addr.port())
+        .ok_or("listen_failed")?;
+    let token = nanoid::nanoid!(40);
+    let worker = server.clone();
+    let worker_token = token.clone();
+    std::thread::Builder::new()
+        .name("brain-mcp-http".into())
+        .spawn(move || serve_mcp_http(worker, brain, worker_token))
+        .map_err(|e| format!("listen_failed:{e}"))?;
+    *state.http.lock().map_err(|_| "brain lock poisoned".to_string())? = Some(BrainHttp {
+        vault: dir,
+        port,
+        token: token.clone(),
+        server,
+    });
+    Ok(BrainEndpoint { port, token })
+}
+
 /// How an agent starts the server for a working directory (ACP chats, the copyable CLI line).
 #[tauri::command]
 pub fn brain_launch(vault: String, cwd: Option<String>) -> Result<BrainLaunch, String> {
@@ -508,6 +675,63 @@ mod tests {
         assert_eq!(writes, ["beacon-context", "_insights"]);
         assert_eq!(context_for_cwd(&vault, Some("/code/beaconx")), None);
         assert_eq!(context_for_cwd(&vault, None), None);
+    }
+
+    fn post(port: u16, token: &str, body: &str) -> (u16, String) {
+        use std::io::Write;
+        let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(
+            stream,
+            "POST /mcp HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        let status = answer[9..12].parse().unwrap();
+        let body = answer.split("\r\n\r\n").nth(1).unwrap_or("").to_string();
+        (status, body)
+    }
+
+    #[test]
+    fn the_loopback_endpoint_needs_its_token_and_speaks_mcp() {
+        let vault = temp_dir("http");
+        std::fs::write(vault.join("nota.md"), "# Nota\n\nconteúdo").unwrap();
+        let brain = Arc::new(
+            Brain::open(BrainConfig {
+                vault: vault.clone(),
+                db: Some(vault.join("index.sqlite")),
+                allow_write: Vec::new(),
+                read_only: true,
+            })
+            .unwrap(),
+        );
+        let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+        let port = server.server_addr().to_ip().unwrap().port();
+        let worker = server.clone();
+        std::thread::spawn(move || serve_mcp_http(worker, brain, "segredo".into()));
+
+        let init = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#;
+        assert_eq!(post(port, "errado", init).0, 401);
+        let (status, body) = post(port, "segredo", init);
+        assert_eq!(status, 200);
+        assert!(body.contains("athena-brain"));
+        let note = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
+        assert_eq!(post(port, "segredo", note).0, 202);
+        server.unblock();
+    }
+
+    #[test]
+    fn edited_notes_stay_inside_the_vault() {
+        let vault = std::fs::canonicalize(temp_dir("write")).unwrap();
+        std::fs::create_dir_all(vault.join("proj/sessoes")).unwrap();
+        assert_eq!(
+            note_file(&vault, "proj/sessoes/a.md").unwrap(),
+            vault.join("proj/sessoes/a.md")
+        );
+        assert!(note_file(&vault, "../fora.md").is_err());
+        assert!(note_file(&vault, "proj/notas.txt").is_err());
+        assert!(note_file(&vault, "nao-existe/a.md").is_err());
     }
 
     #[test]

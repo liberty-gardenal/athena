@@ -154,3 +154,14 @@ export async function brainRead(query: {
 export async function brainOpenInObsidian(path: string): Promise<void> {
   await invoke('brain_open_in_obsidian', { path })
 }
+
+export async function brainWriteNote(path: string, content: string): Promise<void> {
+  await invoke('brain_write_note', { path, content })
+}
+
+export type BrainEndpoint = { port: number; token: string }
+
+/** The loopback MCP endpoint a Hermes on a server reaches through its chat's SSH tunnel. */
+export async function brainHttpStart(vault: string): Promise<BrainEndpoint> {
+  return invoke<BrainEndpoint>('brain_http_start', { vault })
+}

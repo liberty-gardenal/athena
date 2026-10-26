@@ -13,6 +13,8 @@ export type ClaudeChatStartArgs = {
   agent?: 'claude' | 'antigravity' | 'grok' | 'kimi' | 'hermes'
   /** Hermes only: an SSH host from `~/.ssh/config` to run it on. */
   remoteHost?: string
+  /** Hermes over SSH: the Second Brain port this Mac forwards to the server for the chat. */
+  brainTunnelPort?: number
 }
 
 export type ClaudeChatStartResult = {

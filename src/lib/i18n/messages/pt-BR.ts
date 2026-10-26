@@ -4637,4 +4637,40 @@ export const ptBR: Record<MessageKey, string> = {
     'Nota em {clip}: {note}',
   'studio.msgFooter':
     'Aplique isso na run do corte-viral em {dir} e siga para a próxima fase. Os ajustes são em quadros do clipe (negativo = antes).',
+  'ui.terminal.waitingOnYou':
+    'Esperando você',
+  'brain.linkMissing':
+    'Essa nota ainda não está no índice do vault',
+  'brain.saved':
+    'Nota salva e reindexada.',
+  'brain.saveError':
+    'Não foi possível salvar: {error}',
+  'brain.noteMode':
+    'Modo da nota',
+  'brain.discardEdits':
+    'Descartar as alterações desta nota?',
+  'brain.read':
+    'Ler',
+  'brain.edit':
+    'Editar',
+  'brain.collapse':
+    'Diminuir a nota',
+  'brain.expand':
+    'Ler a nota em tela larga',
+  'brain.unsaved':
+    'Alterações não salvas · ⌘S salva',
+  'brain.noChanges':
+    'Sem alterações',
+  'brain.cancel':
+    'Cancelar',
+  'brain.save':
+    'Salvar',
+  'brain.saving':
+    'Salvando…',
+  'brain.properties':
+    'Propriedades',
+  'brain.readClipped':
+    'Nota longa: mostrando o começo. Editar abre ela inteira.',
+  'brain.graphHint':
+    'Passe o mouse para ver conexões · arraste para mover · role para zoom · clique para abrir',
 }

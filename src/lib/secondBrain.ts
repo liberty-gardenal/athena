@@ -1,6 +1,7 @@
 import { useProjectsStore } from '../stores/projectsStore'
 import {
   brainCodexConfigWrite,
+  brainHttpStart,
   brainDefaultVault,
   brainLaunch,
   brainMcpConfigPath,
@@ -40,11 +41,32 @@ export async function secondBrainClaudeArgs(
   return ['--mcp-config', path]
 }
 
-export type AcpMcpServer = {
-  name: string
-  command: string
-  args: string[]
-  env: { name: string; value: string }[]
+export type AcpMcpServer =
+  | { name: string; command: string; args: string[]; env: { name: string; value: string }[] }
+  | { type: 'http'; name: string; url: string; headers: { name: string; value: string }[] }
+
+/**
+ * The Second Brain for a Hermes on a server: a loopback endpoint on this Mac that the chat's SSH
+ * connection forwards to the same port there. The vault never leaves the Mac, and the link only
+ * lives while the chat runs. Null when the feature is off or the endpoint cannot start.
+ */
+export async function secondBrainTunnel(): Promise<{
+  port: number
+  server: AcpMcpServer
+} | null> {
+  const vault = await secondBrainVault()
+  if (!vault) return null
+  const endpoint = await brainHttpStart(vault).catch(() => null)
+  if (!endpoint) return null
+  return {
+    port: endpoint.port,
+    server: {
+      type: 'http',
+      name: 'brain',
+      url: `http://127.0.0.1:${endpoint.port}/mcp`,
+      headers: [{ name: 'Authorization', value: `Bearer ${endpoint.token}` }],
+    },
+  }
 }
 
 /** The stdio server an ACP agent (Hermes on this Mac, Kimi) starts for its session. */

@@ -4599,6 +4599,42 @@ export const en = {
     'Note on {clip}: {note}',
   'studio.msgFooter':
     'Apply this to the corte-viral run at {dir} and continue to the next phase. Trims are in frames of the clip (negative = earlier).',
+  'ui.terminal.waitingOnYou':
+    'Waiting on you',
+  'brain.linkMissing':
+    'That note isn\'t in the vault index yet',
+  'brain.saved':
+    'Note saved and reindexed.',
+  'brain.saveError':
+    'Couldn\'t save: {error}',
+  'brain.noteMode':
+    'Note mode',
+  'brain.discardEdits':
+    'Discard your changes to this note?',
+  'brain.read':
+    'Read',
+  'brain.edit':
+    'Edit',
+  'brain.collapse':
+    'Make the note smaller',
+  'brain.expand':
+    'Read the note wide',
+  'brain.unsaved':
+    'Unsaved changes · ⌘S saves',
+  'brain.noChanges':
+    'No changes',
+  'brain.cancel':
+    'Cancel',
+  'brain.save':
+    'Save',
+  'brain.saving':
+    'Saving…',
+  'brain.properties':
+    'Properties',
+  'brain.readClipped':
+    'Long note: showing the beginning. Edit opens all of it.',
+  'brain.graphHint':
+    'Hover to see connections · drag to move · scroll to zoom · click to open',
 } as const
 
 export type MessageKey = keyof typeof en

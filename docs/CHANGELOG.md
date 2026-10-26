@@ -11,6 +11,19 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 ## [Unreleased]
 
 ### Added
+- **See every project at a glance in the sidebar.** Each chat and each project shows a dot: yellow
+  and pulsing while an agent works, yellow with a ring while it waits on you (a permission to
+  approve), green when it finished and you have not looked yet. Chats count now too: before, only
+  terminals showed as working.
+- **Second Brain looks and reads like a brain.** The vault draws as a living graph like
+  Obsidian's: notes settle under their connections, hovering a note lights its links and fades
+  the rest, notes can be dragged, the view zooms and pans, and names show as you zoom in. Clicking
+  a note opens it to read (wikilinks jump to the linked note, properties fold away) or to edit and
+  save (⌘S), with an option to read it wide. Saving reindexes the note at once.
+- **Hermes on your server can use the Second Brain.** When you chat with a Hermes that runs on a
+  server, the chat's own SSH connection carries the `brain_*` tools to it for as long as the chat is
+  open. The vault never leaves your computer: Hermes only sees the passages it asks for, through
+  a token-protected endpoint on this computer's loopback.
 - **Studio (video review).** Preferences → Features → Studio adds a view for the videos the
   editing skills produce. Pick the folders where your video projects keep their `runs/` and the
   Studio lists every corte-viral run with its phase and profile. For each clip it shows the skill's
@@ -184,6 +197,24 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   Uses the GitHub CLI (`gh`), so Athena stores no GitHub token of its own.
 
 ### Fixed
+- **The phone stays paired.** A paired phone now keeps its sign-in in a server-set cookie that
+  Safari does not clear, so reopening the page or the home-screen app connects again without a
+  new QR code; "Disconnect this phone" clears it. Phones that vanish without closing (locked
+  screen, changed network) are dropped within a minute, and when the six phone slots are full the
+  newest device takes the oldest one's place instead of being refused in silence.
+- **Studio no longer closes the app.** Opening a video in the Studio could abort Athena: the
+  local media scheme answered from a background thread, and when the video player cancelled a
+  request in the meantime (it does when seeking or after reading the metadata), the answer to a
+  cancelled request crashed the app. Answers now go back on the main thread.
+- **The agent map shows only agents.** Claude Code also reports background shell commands as
+  tasks, and the map listed each of them as an agent (41 "agents" with 0 tokens in a long chat).
+  Only real subagents appear now, and the lead stays pinned at the top while the list scrolls.
+- **Long chats compact before they get expensive.** Automatic compaction started at 80% of the
+  context window, which a 1M-token window never reaches, so a long conversation resent hundreds
+  of thousands of tokens on every message. It now also starts at 200k tokens of context.
+- **The session list no longer re-reads whole transcripts.** Each refresh parsed every session
+  file from the start (up to 7 s with a 15 MB transcript); it now reads only what was added since
+  the last scan (0.3 ms instead of 108 ms on the same folder).
 - **Local videos and images play again.** Video and image panes, the file preview, agent icons
   and the orchestration board loaded local files through a protocol that was never enabled, so
   they stayed blank. They now go through Athena's own `athena-media` scheme, which only serves

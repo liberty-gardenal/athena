@@ -6,6 +6,7 @@ import {
   resetSecondBrainForTests,
   secondBrainAcpServers,
   secondBrainClaudeArgs,
+  secondBrainTunnel,
   secondBrainVault,
 } from './secondBrain'
 import { EMPTY_PROJECTS_FILE } from './types'
@@ -19,6 +20,7 @@ const tauri = vi.hoisted(() => ({
   brainMcpConfigPath: vi.fn(async () => '/tmp/athena-brain-mcp-1.json'),
   brainCodexConfigWrite: vi.fn(async () => undefined),
   brainOpenCodeConfigWrite: vi.fn(async () => undefined),
+  brainHttpStart: vi.fn(async () => ({ port: 47817, token: 'tok' })),
 }))
 
 vi.mock('./tauri', async (importOriginal) => ({
@@ -83,6 +85,21 @@ describe('second brain', () => {
         env: [],
       },
     ])
+  })
+
+  it('gives a remote Hermes a tunnelled HTTP endpoint with its token', async () => {
+    setFeature(false)
+    expect(await secondBrainTunnel()).toBeNull()
+    setFeature(true)
+    expect(await secondBrainTunnel()).toEqual({
+      port: 47817,
+      server: {
+        type: 'http',
+        name: 'brain',
+        url: 'http://127.0.0.1:47817/mcp',
+        headers: [{ name: 'Authorization', value: 'Bearer tok' }],
+      },
+    })
   })
 
   it('quotes paths with spaces in the copyable claude mcp add line', () => {

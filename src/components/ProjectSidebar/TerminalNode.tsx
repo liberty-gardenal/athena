@@ -1,15 +1,15 @@
 import { useDraggable } from '@dnd-kit/core'
 import { FileText, MoreHorizontal } from 'lucide-react'
 
+import { useTerminalStatus } from '../../hooks/useSessionStatus'
 import { useSidebarChatTitle } from '../../hooks/useSidebarChatTitle'
 import { useT } from '../../lib/i18n'
 import { sidebarTerminalDisplayName } from '../../lib/terminalFactory'
 import { type AgentType, type Project, type Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
-import { useTerminalsStore } from '../../stores/terminalsStore'
 import { Favicon } from '../Favicon'
 import { AgentIcon } from '../icons/AgentIcons'
-import { DotmCircular2 } from '../ui/dotm-circular-2'
+import { StatusDot } from '../ui/StatusDot'
 import styles from './ProjectSidebar.module.css'
 
 export type TerminalNodeProps = {
@@ -47,10 +47,8 @@ export function TerminalNode({
     activeTab && uniqueTypes.length > 1
       ? [activeTab.type, ...uniqueTypes.filter((type) => type !== activeTab.type)]
       : uniqueTypes
-  const hasUnreadCompletion = terminal.tabs.some((tab) => tab.completionUnread)
-  const isWorking = useTerminalsStore((state) =>
-    terminal.tabs.some((tab) => tab.ptyId && state.byPtyId[tab.ptyId]?.status === 'working'),
-  )
+  const status = useTerminalStatus(terminal)
+  const isWorking = status === 'running' || status === 'waiting'
 
   return (
     <div
@@ -98,27 +96,9 @@ export function TerminalNode({
         <span className={styles.tabCount}>{terminal.tabs.length}</span>
       ) : null}
       <span
-        className={`${styles.rowEndSlot} ${isWorking || hasUnreadCompletion ? styles.rowEndSlotActive : ''}`}
+        className={`${styles.rowEndSlot} ${status ? styles.rowEndSlotActive : ''}`}
       >
-        {isWorking ? (
-          <DotmCircular2
-            size={13}
-            dotSize={2}
-            cellPadding={1}
-            speed={1.2}
-            bloom
-            ariaLabel={t('ui.terminal.working')}
-            className={`${styles.terminalLoading} ${styles.rowStatusIndicator}`}
-          />
-        ) : hasUnreadCompletion ? (
-          <span
-            className={`${styles.doneGlyph} ${styles.rowStatusIndicator}`}
-            title={t('ui.terminal.responseReady')}
-            aria-label={t('ui.terminal.responseReady')}
-          >
-            ✓
-          </span>
-        ) : null}
+        {status ? <StatusDot status={status} className={styles.rowStatusIndicator} /> : null}
         <button
           type="button"
           className={`${styles.terminalMenuBtn} ${styles.rowEndAction}`}

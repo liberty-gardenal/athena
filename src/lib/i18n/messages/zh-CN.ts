@@ -4385,4 +4385,40 @@ export const zhCN: Record<MessageKey, string> = {
     '{clip} 的备注：{note}',
   'studio.msgFooter':
     '请把以上内容应用到 {dir} 的 corte-viral 任务并进入下一阶段。调整以片段帧为单位（负数 = 提前）。',
+  'ui.terminal.waitingOnYou':
+    '等待你处理',
+  'brain.linkMissing':
+    '该笔记尚未进入索引',
+  'brain.saved':
+    '笔记已保存并重新索引。',
+  'brain.saveError':
+    '保存失败：{error}',
+  'brain.noteMode':
+    '笔记模式',
+  'brain.discardEdits':
+    '放弃对此笔记的修改？',
+  'brain.read':
+    '阅读',
+  'brain.edit':
+    '编辑',
+  'brain.collapse':
+    '缩小笔记',
+  'brain.expand':
+    '放大笔记',
+  'brain.unsaved':
+    '未保存的更改 · ⌘S 保存',
+  'brain.noChanges':
+    '没有更改',
+  'brain.cancel':
+    '取消',
+  'brain.save':
+    '保存',
+  'brain.saving':
+    '正在保存…',
+  'brain.properties':
+    '属性',
+  'brain.readClipped':
+    '长笔记：仅显示开头。编辑可打开全部。',
+  'brain.graphHint':
+    '悬停查看连接 · 拖动移动 · 滚动缩放 · 点击打开',
 }

@@ -36,6 +36,11 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat: sidebar status dots, Second Brain force graph with note reader/editor, Second Brain for a remote Hermes through the chat's SSH tunnel; fix(remote): phone cookie sign-in, dead-socket cleanup, newest device wins
+  - Files: `src/lib/sessionStatus.ts`, `src/components/ui/StatusDot.tsx`, `src/components/SecondBrain/{BrainForceGraph,forceSimulation,BrainNote,noteText}.ts(x)`, `src-tauri/src/brain.rs` (`brain_write_note`, `brain_http_start`), `src-tauri/src/claude_chat.rs` (`brain_tunnel_port`), `server/sync/src/{relay,ws,app}.js`, `server/sync/web/app.js`
+  - Contract: commands `brain_write_note(path, content)`, `brain_http_start(vault) -> { port, token }`; `claude_chat_start` accepts `brainTunnelPort` (adds `ssh -R 127.0.0.1:<port>:127.0.0.1:<port>`); ACP `mcpServers` may carry `{ type: 'http', name, url, headers }`; relay: `POST /relay/pair` sets cookie `athena_phone` (HttpOnly, 180 days), `POST /relay/unpair`, hello falls back to the cookie, error `replaced` when a newer device takes the slot
+- `pending` · `ui` · fix: Studio crash (media answers on the main thread), agent map lists only agents, auto-compaction also at 200k tokens, incremental session scan
+  - Files: `src-tauri/src/lib.rs` (athena-media handler), `src/lib/claudeChat/protocol.ts` (`applyTaskEvent`), `src/stores/claudeChatStore.ts` (`AUTO_COMPACT_TOKENS`, `autoCompactShare`), `src-tauri/src/claude_sessions.rs` (`prefix_cache`)
 - `pending` · `contract` · `a871fb47` feat: Claude-style chats for every agent, Hermes, phone remote, accounts, performance and ⌘K
   - Carries the entries below without a sha (chat view, Antigravity/Grok/ACP chats, Hermes, cloud relay, ⌘K, StateNotice, performance, Keychain) — one commit for all of them.
 - `pending` · `contract` · `603f2b99` feat(studio): Studio view for corte-viral runs (list runs, clip verdicts, profile checks, frame trims, review → chat), backed by `studio_*` commands

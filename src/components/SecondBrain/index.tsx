@@ -1,15 +1,13 @@
-import { Brain, ExternalLink, FolderOpen, RefreshCw, Search } from 'lucide-react'
+import { Brain, FolderOpen, RefreshCw, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { pickDirectory } from '../../lib/dialog'
 import { useT } from '../../lib/i18n'
-import { brainOpenInObsidian } from '../../lib/tauri'
-import { isLightTheme } from '../../lib/themes'
 import { type BrainGraphMode, useBrainStore } from '../../stores/brainStore'
 import { useProjectsStore } from '../../stores/projectsStore'
-import { MarkdownRenderer } from '../MarkdownPane/MarkdownRenderer'
-import { GraphCanvas, type GraphCanvasNode } from '../ui/GraphCanvas'
 import { StateNotice } from '../ui/StateNotice'
+import { BrainForceGraph, type BrainGraphNode } from './BrainForceGraph'
+import { BrainNote } from './BrainNote'
 import styles from './SecondBrain.module.css'
 
 /** Waits for a pause in typing so every keystroke is not a query. */
@@ -127,80 +125,6 @@ function SearchColumn() {
   )
 }
 
-function NoteColumn() {
-  const t = useT()
-  const selected = useBrainStore((s) => s.selected)
-  const note = useBrainStore((s) => s.note)
-  const preview = useBrainStore((s) => s.preview)
-  const select = useBrainStore((s) => s.select)
-  const dark = useProjectsStore((s) => !isLightTheme(s.preferences.uiTheme))
-
-  if (!selected) {
-    return (
-      <aside className={styles.noteColumn}>
-        <StateNotice kind="empty" title={t('brain.pickNoteTitle')} hint={t('brain.pickNoteHint')} />
-      </aside>
-    )
-  }
-  if (!note) {
-    return (
-      <aside className={styles.noteColumn}>
-        <StateNotice kind="loading" title={t('brain.opening')} compact />
-      </aside>
-    )
-  }
-  const links = (label: string, paths: string[]) =>
-    paths.length > 0 ? (
-      <section className={styles.linkGroup}>
-        <span className={styles.groupTitle}>
-          {label} · {paths.length}
-        </span>
-        {paths.map((path) => (
-          <button
-            key={path}
-            type="button"
-            className={styles.link}
-            onClick={() => void select(path)}
-            title={path}
-          >
-            {path.split('/').pop()?.replace(/\.md$/, '')}
-          </button>
-        ))}
-      </section>
-    ) : null
-
-  return (
-    <aside className={styles.noteColumn} aria-label={note.title}>
-      <header className={styles.noteHeader}>
-        <div className={styles.noteIdentity}>
-          <span className={styles.noteTitle}>{note.title}</span>
-          <span className={styles.notePath}>
-            {note.path} · {t('brain.tokens', { count: formatTokens(note.tokens) })}
-          </span>
-        </div>
-        <button
-          type="button"
-          className={styles.iconButton}
-          onClick={() => void brainOpenInObsidian(note.path)}
-          title={t('brain.openInObsidian')}
-          aria-label={t('brain.openInObsidian')}
-        >
-          <ExternalLink size={14} />
-        </button>
-      </header>
-      <div className={styles.noteBody}>
-        {links(t('brain.backlinks'), note.backlinks)}
-        {links(t('brain.linksOut'), note.linksOut)}
-        {preview !== null ? (
-          <div className={styles.preview}>
-            <MarkdownRenderer content={preview} dark={dark} />
-          </div>
-        ) : null}
-      </div>
-    </aside>
-  )
-}
-
 export function SecondBrain() {
   const t = useT()
   const status = useBrainStore((s) => s.status)
@@ -218,17 +142,17 @@ export function SecondBrain() {
   const select = useBrainStore((s) => s.select)
   const enabled = useProjectsStore((s) => s.preferences.enabledFeatures.secondBrain)
   const chosenVault = useProjectsStore((s) => s.preferences.secondBrainVault)
+  const [noteExpanded, setNoteExpanded] = useState(false)
 
   useEffect(() => {
     if (enabled) void open()
   }, [enabled, chosenVault, open])
 
-  const nodes = useMemo<GraphCanvasNode[]>(
+  const nodes = useMemo<BrainGraphNode[]>(
     () =>
       (graph?.nodes ?? []).map((node) => ({
         id: node.id,
         label: node.label,
-        kind: node.kind,
         group: node.group,
         weight: node.backlinks,
       })),
@@ -332,21 +256,20 @@ export function SecondBrain() {
           />
         </div>
       )}
-      <div className={styles.body}>
+      <div className={styles.body} data-note-expanded={noteExpanded}>
         <SearchColumn />
         <main className={styles.graphArea}>
           {graph && graph.nodes.length > 0 ? (
             <>
-              <GraphCanvas
+              <BrainForceGraph
                 nodes={nodes}
                 edges={graph.edges}
                 className={styles.canvas}
-                directed={false}
-                colorByGroup
                 selected={selected}
                 highlighted={highlighted}
                 onSelect={(id) => void select(id)}
               />
+              <span className={styles.graphHint}>{t('brain.graphHint')}</span>
               {graph.truncated ? (
                 <span className={styles.truncated}>
                   {t('brain.truncated', { shown: graph.nodes.length, total: graph.nodeCount })}
@@ -357,7 +280,7 @@ export function SecondBrain() {
             <StateNotice kind="empty" title={t('brain.emptyGraph')} />
           )}
         </main>
-        <NoteColumn />
+        <BrainNote expanded={noteExpanded} onToggleExpand={() => setNoteExpanded((v) => !v)} />
       </div>
     </div>
   )

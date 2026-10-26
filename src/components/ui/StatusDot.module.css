@@ -1,0 +1,50 @@
+.dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 3px;
+  border-radius: 50%;
+}
+
+.dot[data-status='running'] {
+  background: var(--status-waiting);
+}
+
+/* A soft ring that grows and fades: visible from across the sidebar without being loud. */
+.dot[data-status='running']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--status-waiting);
+  animation: pulse 1.4s ease-out infinite;
+}
+
+.dot[data-status='waiting'] {
+  background: var(--status-waiting);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--status-waiting) 35%, transparent);
+}
+
+.dot[data-status='done'] {
+  background: var(--status-working);
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot[data-status='running']::after {
+    animation: none;
+    opacity: 0;
+  }
+}

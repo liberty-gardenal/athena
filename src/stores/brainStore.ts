@@ -10,18 +10,17 @@ import {
   type BrainNoteInfo,
   brainNoteInfo,
   brainOpen,
-  brainRead,
   brainReindex,
   brainSearch,
   type BrainSearchHit,
   type BrainStats,
   brainStats,
+  brainWriteNote,
+  readTextFile,
 } from '../lib/tauri'
 
 export type BrainGraphMode = 'local' | 'vault'
 
-/** Lines of a note the preview renders; the outlier notes run to tens of thousands. */
-export const PREVIEW_LINES = 400
 /** Hops around the selected note in the local graph. */
 const LOCAL_DEPTH = 2
 
@@ -52,6 +51,8 @@ type BrainState = {
   loadGraph: () => Promise<void>
   search: (query: string) => Promise<void>
   select: (path: string | null) => Promise<void>
+  /** Writes an edited note back to the vault and reloads it. */
+  saveNote: (path: string, content: string) => Promise<void>
 }
 
 let unlistenChanged: UnlistenFn | null = null
@@ -159,16 +160,28 @@ export const useBrainStore = create<BrainState>((set, get) => ({
   select: async (path) => {
     set({ selected: path, note: null, preview: null })
     if (!path) return
+    const vault = get().stats?.vault
     try {
-      const [note, read] = await Promise.all([
+      // Read straight from the file: what the person reads here is not agent traffic, so it
+      // stays out of the savings the brain_* tools report.
+      const [note, content] = await Promise.all([
         brainNoteInfo(path),
-        brainRead({ path, fromLine: 1, toLine: PREVIEW_LINES }),
+        vault ? readTextFile(`${vault}/${path}`) : Promise.resolve(''),
       ])
       if (get().selected !== path) return
-      set({ note, preview: read.text })
+      set({ note, preview: content })
     } catch (cause) {
       if (get().selected === path) set({ error: String(cause) })
     }
     if (get().graphMode === 'local') await get().loadGraph()
+  },
+
+  saveNote: async (path, content) => {
+    await brainWriteNote(path, content)
+    if (get().selected === path) set({ preview: content })
+    const note = await brainNoteInfo(path).catch(() => null)
+    if (note && get().selected === path) set({ note })
+    await get().refreshStats()
+    await get().loadGraph()
   },
 }))

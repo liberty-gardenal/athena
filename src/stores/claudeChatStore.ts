@@ -21,7 +21,7 @@ import {
   reduceChatEvent,
   userMessage,
 } from '../lib/claudeChat/protocol'
-import { secondBrainAcpServers, secondBrainClaudeArgs } from '../lib/secondBrain'
+import { secondBrainAcpServers, secondBrainClaudeArgs, secondBrainTunnel } from '../lib/secondBrain'
 import {
   claudeChatHistory,
   claudeChatRunning,
@@ -136,6 +136,18 @@ const RECONNECT_WINDOW_MS = 120_000
 const pendingRestarts = new Set<string>()
 /** Context share at which a finished turn triggers `/compact` by itself. */
 export const AUTO_COMPACT_AT = 0.8
+/**
+ * And a ceiling in tokens: with a 1M window, 80% is never reached, and every call of a long
+ * conversation resends hundreds of thousands of tokens (measured: a two-day chat averaged 253k
+ * per call, 98M tokens read in total, without one compaction).
+ */
+export const AUTO_COMPACT_TOKENS = 200_000
+
+/** The share of this chat's window where automatic compaction starts. */
+export function autoCompactShare(state: { contextWindow: number }): number {
+  if (!state.contextWindow) return AUTO_COMPACT_AT
+  return Math.min(AUTO_COMPACT_AT, AUTO_COMPACT_TOKENS / state.contextWindow)
+}
 /** Off after an automatic compaction until usage drops again, so it never loops. */
 const autoCompactArmed = new Map<string, boolean>()
 
@@ -171,14 +183,15 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
     if (before.busy && !next.busy) hooks?.onTurnComplete?.()
 
     const usage = contextUsage(next)
-    if (usage < AUTO_COMPACT_AT) autoCompactArmed.set(tabId, true)
+    const threshold = autoCompactShare(next)
+    if (usage < threshold) autoCompactArmed.set(tabId, true)
     const autoCompact =
       isNative(next) && (useProjectsStore.getState().preferences.claudeChatAutoCompact ?? true)
     if (
       autoCompact &&
       before.busy &&
       !next.busy &&
-      usage >= AUTO_COMPACT_AT &&
+      usage >= threshold &&
       autoCompactArmed.get(tabId) !== false
     ) {
       autoCompactArmed.set(tabId, false)
@@ -347,6 +360,8 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
         options.set(tabId, opts)
       }
       const current = entry(tabId)
+      // A Hermes on a server reaches the Second Brain through this chat's own SSH connection.
+      const tunnel = agent === 'hermes' && opts.remoteHost ? await secondBrainTunnel() : null
       const result = await claudeChatStart({
         id: tabId,
         cwd: opts.cwd,
@@ -364,13 +379,18 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
             : [],
         agent,
         remoteHost: agent === 'hermes' ? opts.remoteHost : undefined,
+        brainTunnelPort: tunnel?.port,
       })
       patch(tabId, (c) => ({ ...c, generation: result.generation }))
       if (ACP_AGENTS.includes(agent)) {
         const driver = createAcpDriver({
           cwd: opts.remoteHost ? (opts.remoteCwd ?? opts.cwd) : opts.cwd,
-          // The vault stays on this Mac: a Hermes on a server gets no Second Brain.
-          mcpServers: opts.remoteHost ? [] : await secondBrainAcpServers(opts.cwd),
+          // Local agents start the server themselves; a remote Hermes gets the tunnelled endpoint.
+          mcpServers: opts.remoteHost
+            ? tunnel
+              ? [tunnel.server]
+              : []
+            : await secondBrainAcpServers(opts.cwd),
           sessionId: current.sessionId ?? opts.sessionId,
           model:
             current.modelChoice && current.modelChoice !== 'default'

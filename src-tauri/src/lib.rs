@@ -252,10 +252,15 @@ pub fn run() {
         .register_uri_scheme_protocol("athena-plugin", |ctx, request| {
             plugin_assets::serve(ctx.app_handle(), &request)
         })
-        // Video reads megabytes per request, so it is answered off the main thread.
+        // The file is read off the main thread, but the answer goes back on it: WebKit cancels
+        // media requests there (seeking, metadata-only reads), and answering a request it already
+        // cancelled from another thread aborts the whole app.
         .register_asynchronous_uri_scheme_protocol("athena-media", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
-            std::thread::spawn(move || responder.respond(media_scheme::serve(&app, &request)));
+            std::thread::spawn(move || {
+                let response = media_scheme::serve(&app, &request);
+                let _ = app.run_on_main_thread(move || responder.respond(response));
+            });
         });
 
     #[cfg(desktop)]
@@ -685,6 +690,8 @@ pub fn run() {
             brain::brain_graph,
             brain::brain_launch,
             brain::brain_open_in_obsidian,
+            brain::brain_write_note,
+            brain::brain_http_start,
             brain::brain_mcp_config_path,
             brain::brain_codex_config_write,
             brain::brain_opencode_config_write,

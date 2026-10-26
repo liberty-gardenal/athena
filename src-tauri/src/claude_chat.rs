@@ -117,6 +117,10 @@ pub struct ChatStartArgs {
     agent: Option<String>,
     /// Hermes only: an SSH host (an alias from `~/.ssh/config`) to run it on instead of here.
     remote_host: Option<String>,
+    /// Hermes over SSH: a loopback port on this Mac (the Second Brain endpoint) that the SSH
+    /// connection forwards to the same port on the server, for as long as the chat runs.
+    #[serde(default)]
+    brain_tunnel_port: Option<u16>,
 }
 
 #[derive(Serialize)]
@@ -502,9 +506,17 @@ fn acp_launch(args: &ChatStartArgs) -> Result<(PathBuf, Vec<String>), String> {
         // prompt nobody sees. `-T`: ACP needs a clean byte stream, not a terminal. Keepalives: a
         // long turn can send nothing for minutes (searching, thinking), and an idle connection gets
         // dropped by routers and NAT; when it drops, Hermes on the server dies with it.
+        // The Second Brain travels inside this connection: the server's 127.0.0.1:<port> reaches
+        // this Mac's loopback endpoint, and only while the chat is open. Nothing is copied there.
+        let tunnel = args
+            .brain_tunnel_port
+            .map(|port| vec!["-R".into(), format!("127.0.0.1:{port}:127.0.0.1:{port}")])
+            .unwrap_or_default();
         return Ok((
             program,
-            vec![
+            [
+                tunnel,
+                vec![
                 "-T".into(),
                 "-o".into(),
                 "BatchMode=yes".into(),
@@ -516,7 +528,9 @@ fn acp_launch(args: &ChatStartArgs) -> Result<(PathBuf, Vec<String>), String> {
                 "TCPKeepAlive=yes".into(),
                 host.to_string(),
                 REMOTE_HERMES_ACP.into(),
-            ],
+                ],
+            ]
+            .concat(),
         ));
     }
     let program = cli_resolver::find_windows_cli_launcher("hermes")
