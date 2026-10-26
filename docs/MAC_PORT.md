@@ -36,7 +36,7 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
-- `pending` · `contract` · fix(chat): master mode triages by difficulty and routes subagents to haiku / sonnet / opus (never fable by default)
+- `pending` · `contract` · `3503f376` fix(chat): master mode triages by difficulty and routes subagents to haiku / sonnet / opus (never fable by default)
   - Files: `src/lib/claudeChat/master.ts`
   - Contract: `--agents` team models are Claude Code aliases `scout: haiku`, `builder: sonnet`, `architect: opus`, `reviewer: opus`; the appended system prompt carries the LOW / MEDIUM / HIGH triage
 - `pending` · `contract` · `22195bfd` feat: sidebar status dots, Second Brain force graph with note reader/editor, Second Brain for a remote Hermes through the chat's SSH tunnel; fix(remote): phone cookie sign-in, dead-socket cleanup, newest device wins
