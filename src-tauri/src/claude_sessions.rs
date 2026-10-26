@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::provider_common::{file_modified_ms, provider_home_dir, provider_scope};
@@ -165,62 +166,124 @@ fn first_text_block(line: &str) -> Option<String> {
     }
 }
 
+/// Counts the bytes it hands to the `BufReader`, so a scan knows how far into the file it got.
+struct CountingReader<R> {
+    inner: R,
+    read: u64,
+}
+
+impl<R: Read> Read for CountingReader<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.read += n as u64;
+        Ok(n)
+    }
+}
+
+/// What a scan already learned from the start of a transcript, up to the last complete line.
+#[derive(Clone)]
+struct ParsedPrefix {
+    len: u64,
+    modified: Option<SystemTime>,
+    title: Option<String>,
+    first_user_prompt: Option<String>,
+    message_count: usize,
+}
+
+/// Transcripts only ever grow at the end, so a scan resumes where the last one stopped instead
+/// of re-reading tens of megabytes every time the sidebar refreshes.
+fn prefix_cache() -> &'static Mutex<HashMap<PathBuf, ParsedPrefix>> {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, ParsedPrefix>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
 fn parse_session_file(
     id: String,
     path: PathBuf,
     metadata: &fs::Metadata,
 ) -> Option<ClaudeSessionMeta> {
-    let file = fs::File::open(&path).ok()?;
-    let mut reader = BufReader::with_capacity(64 * 1024, file);
+    let size = metadata.len();
+    let modified = metadata.modified().ok();
+    let cached = prefix_cache()
+        .lock()
+        .ok()
+        .and_then(|cache| cache.get(&path).cloned());
+    // Resume only from a prefix the file still has; a shorter or rewritten file is read again.
+    let resume = cached
+        .filter(|prefix| prefix.len < size || (prefix.len == size && prefix.modified == modified));
+    let mut state = resume.unwrap_or(ParsedPrefix {
+        len: 0,
+        modified,
+        title: None,
+        first_user_prompt: None,
+        message_count: 0,
+    });
 
-    let mut title: Option<String> = None;
-    let mut first_user_prompt: Option<String> = None;
-    let mut message_count: usize = 0;
-    let mut buf: Vec<u8> = Vec::with_capacity(8 * 1024);
+    if state.len < size {
+        let mut file = fs::File::open(&path).ok()?;
+        file.seek(SeekFrom::Start(state.len)).ok()?;
+        let start = state.len;
+        let mut reader = BufReader::with_capacity(
+            64 * 1024,
+            CountingReader {
+                inner: file,
+                read: 0,
+            },
+        );
+        let mut buf: Vec<u8> = Vec::with_capacity(8 * 1024);
 
-    while read_capped_line(&mut reader, &mut buf).unwrap_or(false) {
-        if buf.is_empty() {
-            continue;
+        while read_capped_line(&mut reader, &mut buf).unwrap_or(false) {
+            let position = start + reader.get_ref().read - reader.buffer().len() as u64;
+            if buf.is_empty() {
+                state.len = position;
+                continue;
+            }
+            let Ok(line) = std::str::from_utf8(&buf) else {
+                continue;
+            };
+            // A line still being written does not parse yet; the next scan reads it again.
+            let Ok(header) = serde_json::from_str::<RecordHeader>(line) else {
+                continue;
+            };
+            state.len = position;
+            match header.entry_type.as_deref().unwrap_or("") {
+                "ai-title" => {
+                    if state.title.is_none() {
+                        state.title = header
+                            .ai_title
+                            .map(|value| value.trim().to_string())
+                            .filter(|value| !value.is_empty());
+                    }
+                }
+                "user" => {
+                    state.message_count += 1;
+                    // Only the first user record needs its payload, so this is the
+                    // one line per file that still pays for a full value tree.
+                    if state.first_user_prompt.is_none() {
+                        state.first_user_prompt = first_text_block(line)
+                            .and_then(|s| prompt_text(&s))
+                            .map(|s| truncate_chars(&s, 240));
+                    }
+                }
+                "assistant" => {
+                    state.message_count += 1;
+                }
+                _ => {}
+            }
         }
-        let Ok(line) = std::str::from_utf8(&buf) else {
-            continue;
-        };
-        let Ok(header) = serde_json::from_str::<RecordHeader>(line) else {
-            continue;
-        };
-        match header.entry_type.as_deref().unwrap_or("") {
-            "ai-title" => {
-                if title.is_none() {
-                    title = header
-                        .ai_title
-                        .map(|value| value.trim().to_string())
-                        .filter(|value| !value.is_empty());
-                }
-            }
-            "user" => {
-                message_count += 1;
-                // Only the first user record needs its payload, so this is the
-                // one line per file that still pays for a full value tree.
-                if first_user_prompt.is_none() {
-                    first_user_prompt = first_text_block(line)
-                        .and_then(|s| prompt_text(&s))
-                        .map(|s| truncate_chars(&s, 240));
-                }
-            }
-            "assistant" => {
-                message_count += 1;
-            }
-            _ => {}
+        state.modified = modified;
+        if let Ok(mut cache) = prefix_cache().lock() {
+            cache.insert(path, state.clone());
         }
     }
 
     Some(ClaudeSessionMeta {
         id,
-        title,
-        first_user_prompt,
-        message_count,
+        title: state.title,
+        first_user_prompt: state.first_user_prompt,
+        message_count: state.message_count,
         modified_at_ms: file_modified_ms(metadata),
-        size_bytes: metadata.len(),
+        size_bytes: size,
     })
 }
 
@@ -747,6 +810,59 @@ fn ymd_to_epoch_days(y: i64, m: u32, d: u32) -> i64 {
 
 #[cfg(test)]
 mod tests {
+    /// Times two scans of a real project: `SCAN_CWD=<cwd> cargo test --lib scan_timing -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn scan_timing() {
+        let Ok(cwd) = std::env::var("SCAN_CWD") else {
+            return;
+        };
+        for pass in ["first", "second"] {
+            let started = std::time::Instant::now();
+            let sessions = super::list_claude_sessions_inner(cwd.clone()).unwrap();
+            println!("{pass} scan: {} sessions in {:?}", sessions.len(), started.elapsed());
+        }
+    }
+
+    #[test]
+    fn a_growing_transcript_is_read_from_where_the_last_scan_stopped() {
+        let dir = std::env::temp_dir().join(format!("athena-scan-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("s.jsonl");
+        let user =
+            |text: &str| format!("{{\"type\":\"user\",\"message\":{{\"content\":\"{text}\"}}}}\n");
+        let assistant = "{\"type\":\"assistant\",\"message\":{\"content\":[]}}\n";
+        fs::write(&path, format!("{}{}", user("primeiro pedido"), assistant)).unwrap();
+        let scan = || {
+            let meta = fs::metadata(&path).unwrap();
+            parse_session_file("s".into(), path.clone(), &meta).unwrap()
+        };
+        let first = scan();
+        assert_eq!(first.message_count, 2);
+        assert_eq!(first.first_user_prompt.as_deref(), Some("primeiro pedido"));
+
+        // A line still being written at the end is not counted until it is complete.
+        let mut file = fs::OpenOptions::new().append(true).open(&path).unwrap();
+        use std::io::Write;
+        write!(file, "{}{{\"type\":\"assi", user("segundo")).unwrap();
+        assert_eq!(scan().message_count, 3);
+        write!(file, "stant\",\"message\":{{\"content\":[]}}}}\n").unwrap();
+        let grown = scan();
+        assert_eq!(grown.message_count, 4);
+        assert_eq!(grown.first_user_prompt.as_deref(), Some("primeiro pedido"));
+
+        // A rewritten, shorter file is read again from the start.
+        fs::write(&path, user("outra conversa")).unwrap();
+        let rewritten = scan();
+        assert_eq!(rewritten.message_count, 1);
+        assert_eq!(
+            rewritten.first_user_prompt.as_deref(),
+            Some("outra conversa")
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn titles_skip_command_wrappers() {
         let caveat = "<local-command-caveat>Caveat: generated by local commands</local-command-caveat>";

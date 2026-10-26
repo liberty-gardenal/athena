@@ -273,6 +273,10 @@ function applyTaskEvent(state: ChatState, raw: Json): ChatState {
   const id =
     toolUseId || state.taskOrder.find((key) => taskId && state.tasks[key]?.taskId === taskId) || ''
   if (!id) return state
+  // The CLI reports background shell commands and monitors as tasks too; only agents belong on
+  // the map. An agent is known from its Agent tool call, or says so in `task_type`.
+  const agentTask = /agent/.test(str(raw.task_type)) || Boolean(str(raw.subagent_type))
+  if (!state.tasks[id] && !(raw.subtype === 'task_started' && agentTask)) return state
   switch (raw.subtype) {
     case 'task_started':
       return upsertTask(state, id, (task) => ({

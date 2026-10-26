@@ -25,7 +25,7 @@ import {
 import type { SubTab, Theme } from '../../lib/types'
 import { ensureClaudeAccounts, useClaudeAccountsStore } from '../../stores/claudeAccountsStore'
 import {
-  AUTO_COMPACT_AT,
+  autoCompactShare,
   CHAT_AGENT_NAMES,
   CHAT_AGENTS,
   type ChatAgent,
@@ -750,7 +750,7 @@ export const ClaudeChatView = memo(function ClaudeChatView({
             commands={chat.commands}
             effort={chat.effort}
             contextUsage={contextUsage(chat)}
-            autoCompactAt={AUTO_COMPACT_AT}
+            autoCompactAt={autoCompactShare(chat)}
             focusToken={0}
             paletteSections={paletteSections}
             onSend={onSend}

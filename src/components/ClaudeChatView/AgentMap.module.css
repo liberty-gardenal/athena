@@ -127,15 +127,18 @@
   display: grid;
   grid-template-columns: minmax(220px, 0.9fr) minmax(260px, 1fr);
   gap: 36px;
-  align-items: center;
+  align-items: start;
   min-height: 0;
   padding: 12px 26px 26px;
   overflow-y: auto;
 }
 
+/* The lead stays in view while a long list of agents scrolls. */
 .leadColumn {
+  position: sticky;
+  top: 0;
   display: flex;
-  align-items: center;
+  align-self: start;
 }
 
 .leadColumn .node {

@@ -148,6 +148,35 @@ describe('subagent tasks', () => {
     expect(state.tasks.cut.status).toBe('stopped')
   })
 
+  it('keeps background shell commands off the map', () => {
+    let state = createChatState()
+    state = reduceChatEvent(state, {
+      type: 'system',
+      subtype: 'task_started',
+      task_id: 'b1',
+      tool_use_id: 'toolu_bash',
+      description: 'Start dev server and test auth',
+      task_type: 'local_bash',
+    })
+    state = reduceChatEvent(state, {
+      type: 'system',
+      subtype: 'task_notification',
+      task_id: 'b1',
+      tool_use_id: 'toolu_bash',
+      status: 'completed',
+    })
+    expect(state.taskOrder).toEqual([])
+    state = reduceChatEvent(state, {
+      type: 'system',
+      subtype: 'task_started',
+      task_id: 'a1',
+      tool_use_id: 'toolu_agent',
+      description: 'Research',
+      task_type: 'local_agent',
+    })
+    expect(state.taskOrder).toEqual(['toolu_agent'])
+  })
+
   it('ignores other tools and task events for unknown agents', () => {
     let state = reduceChatEvent(createChatState(), {
       type: 'assistant',
