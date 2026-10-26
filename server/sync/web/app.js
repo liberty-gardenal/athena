@@ -1,6 +1,7 @@
 // Athena remote: the phone side of the relay. It lists the chats open in Athena on the desktop,
 // shows one live, sends messages, answers permission prompts and stops a running turn. Nothing is
-// stored here but this phone's own session token.
+// stored here but this phone's own session token (plus an HttpOnly cookie the server sets on
+// pairing, which keeps the phone signed in after the browser clears page storage).
 'use strict'
 
 const TOKEN_KEY = 'athena.remote.token'
@@ -8,6 +9,10 @@ const app = document.getElementById('app')
 
 const state = {
   token: null,
+  /** Signed in through the pairing cookie, with no token in page storage. */
+  viaCookie: false,
+  /** Another device took this one's place; it waits to be shown again before reconnecting. */
+  replaced: false,
   socket: null,
   connected: false,
   desktopOnline: false,
@@ -287,6 +292,8 @@ function renderList() {
       onclick: () => {
         saveToken(null)
         state.token = null
+        state.viaCookie = false
+        void fetch('/relay/unpair', { method: 'POST' }).catch(() => undefined)
         state.socket?.close()
         state.error = 'Este celular saiu. Escaneie um QR code novo para conectar de novo.'
         render()
@@ -380,7 +387,7 @@ function renderChat() {
 
 function render() {
   if (state.scanner) return
-  if (!state.token) return renderPair()
+  if (!signedIn()) return renderPair()
   if (state.open) return renderChat()
   return renderList()
 }
@@ -411,6 +418,9 @@ function onMessage(message) {
     case 'welcome':
       state.connected = true
       state.retry = 0
+      state.error = ''
+      state.replaced = false
+      if (!state.token) state.viaCookie = true
       send({ type: 'list' })
       if (state.open) send({ type: 'open', chat: state.open.id })
       break
@@ -437,9 +447,16 @@ function onMessage(message) {
       break
     case 'error':
       if (message.error === 'unauthorized') {
+        const hadSession = Boolean(state.token) || state.viaCookie
         saveToken(null)
         state.token = null
-        state.error = 'Este celular saiu da conta. Escaneie o QR code de novo no Athena.'
+        state.viaCookie = false
+        state.error = hadSession
+          ? 'Este celular saiu da conta. Escaneie o QR code de novo no Athena.'
+          : ''
+      } else if (message.error === 'replaced') {
+        state.replaced = true
+        state.error = 'Outro aparelho conectou no lugar deste. Volte para esta tela para reconectar.'
       }
       break
     default:
@@ -449,12 +466,14 @@ function onMessage(message) {
 }
 
 function connect() {
-  if (!state.token) return render()
+  if (state.socket) return
+  state.replaced = false
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
   const socket = new WebSocket(`${scheme}://${location.host}/relay`)
   state.socket = socket
   socket.addEventListener('open', () => {
-    socket.send(JSON.stringify({ type: 'hello', role: 'mobile', token: state.token, name: navigator.platform || 'phone' }))
+    // Without a stored token the server falls back to the pairing cookie.
+    socket.send(JSON.stringify({ type: 'hello', role: 'mobile', token: state.token || '', name: navigator.platform || 'phone' }))
   })
   socket.addEventListener('message', (event) => {
     try {
@@ -466,7 +485,7 @@ function connect() {
   socket.addEventListener('close', () => {
     state.connected = false
     state.socket = null
-    if (!state.token) return render()
+    if (!signedIn() || state.replaced) return render()
     // Phones sleep and switch networks; come back with a growing pause.
     const delay = Math.min(15_000, 1000 * 2 ** state.retry++)
     setTimeout(connect, delay)
@@ -498,8 +517,19 @@ async function pairFromHash() {
   await pairWithCode(match[1])
 }
 
+function signedIn() {
+  return Boolean(state.token) || state.viaCookie
+}
+
+// Coming back to the page reconnects at once instead of waiting out the retry pause.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.token && !state.socket) connect()
+  if (document.visibilityState !== 'visible' || state.socket) return
+  state.retry = 0
+  if (signedIn() || state.replaced) connect()
+})
+window.addEventListener('online', () => {
+  state.retry = 0
+  if (signedIn() && !state.socket) connect()
 })
 
 ;(async () => {

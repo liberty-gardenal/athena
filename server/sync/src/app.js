@@ -9,6 +9,7 @@ import {
   newSessionToken,
   verifyPassword,
 } from './auth.js'
+import { PHONE_COOKIE, phoneCookie } from './relay.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -250,7 +251,23 @@ export function createApp({
       const userId = relay.redeemPairing(body.code)
       const user = userId ? store.userById(userId) : undefined
       if (!user) throw new HttpError(401, 'pairing_expired')
-      return send(res, 200, issueSession(user))
+      const session = issueSession(user)
+      // Server-set and HttpOnly: Safari keeps it for its whole lifetime, unlike page storage,
+      // which it clears after days without a visit.
+      res.setHeader(
+        'set-cookie',
+        `${PHONE_COOKIE}=${encodeURIComponent(session.token)}; Path=/; Max-Age=${Math.floor(
+          cfg.sessionTtlMs / 1000,
+        )}; HttpOnly; Secure; SameSite=Strict`,
+      )
+      return send(res, 200, session)
+    }
+    // "Disconnect this phone": ends the phone's session and drops its cookie.
+    if (method === 'POST' && path === '/relay/unpair') {
+      const token = phoneCookie(req.headers.cookie)
+      if (token) store.deleteSession(hashToken(token))
+      res.setHeader('set-cookie', `${PHONE_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`)
+      return send(res, 204)
     }
     if (method === 'POST' && path === '/auth/github') return send(res, 200, await githubLogin(req))
     if (method === 'POST' && path === '/auth/register') return send(res, 201, await register(req))

@@ -10,6 +10,18 @@ const HELLO_TIMEOUT_MS = 10_000
 const PING_MS = 25_000
 const PAIRING_TTL_MS = 2 * 60 * 1000
 const MAX_DEVICES_PER_ROLE = 6
+/** Cookie the pairing response sets on the phone; HttpOnly, so page scripts never see it. */
+export const PHONE_COOKIE = 'athena_phone'
+
+/** The phone session token from a Cookie header, if any. */
+export function phoneCookie(header) {
+  if (typeof header !== 'string') return ''
+  for (const part of header.split(';')) {
+    const [name, ...rest] = part.trim().split('=')
+    if (name === PHONE_COOKIE) return decodeURIComponent(rest.join('='))
+  }
+  return ''
+}
 
 export function createRelay({ store, now = () => Date.now() }) {
   /** userId -> { desktop: Set, mobile: Set } */
@@ -67,11 +79,18 @@ export function createRelay({ store, now = () => Date.now() }) {
   function handleUpgrade(req, socket) {
     const conn = acceptWebSocket(req, socket)
     if (!conn) return
+    // A paired phone also carries its session in a cookie, which outlives the page's storage.
+    const cookieToken = phoneCookie(req.headers.cookie)
     let peer = null
     const helloTimer = setTimeout(() => {
       if (!peer) conn.close(4001)
     }, HELLO_TIMEOUT_MS)
-    const pinger = setInterval(() => conn.ping(), PING_MS)
+    const pinger = setInterval(() => {
+      // A phone that slept or changed networks never closes its socket; without a pong in two
+      // rounds it is gone, and it must not keep holding one of the account's device slots.
+      if (Date.now() - conn.lastSeen > 2 * PING_MS + 5_000) return conn.close(4009)
+      conn.ping()
+    }, PING_MS)
 
     conn.on('close', () => {
       clearTimeout(helloTimer)
@@ -97,15 +116,19 @@ export function createRelay({ store, now = () => Date.now() }) {
         if (message.type !== 'hello' || !['desktop', 'mobile'].includes(message.role)) {
           return conn.close(4001)
         }
-        const user = userForToken(message.token)
+        const user = userForToken(message.token || cookieToken)
         if (!user) {
           conn.send(JSON.stringify({ type: 'error', error: 'unauthorized' }))
           return conn.close(4003)
         }
         const entry = room(user.id)
+        // At the limit, the device connecting now wins: the oldest one is usually a tab or an
+        // app the person already closed.
         if (entry[message.role].size >= MAX_DEVICES_PER_ROLE) {
-          conn.send(JSON.stringify({ type: 'error', error: 'too_many_devices' }))
-          return conn.close(4008)
+          const oldest = [...entry[message.role]].sort((a, b) => a.device - b.device)[0]
+          entry[message.role].delete(oldest)
+          oldest.conn.send(JSON.stringify({ type: 'error', error: 'replaced' }))
+          oldest.conn.close(4008)
         }
         clearTimeout(helloTimer)
         peer = {

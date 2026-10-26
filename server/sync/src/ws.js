@@ -52,6 +52,8 @@ class Connection {
     this.fragments = []
     this.fragmentBytes = 0
     this.open = true
+    /** Last time the peer sent anything (a pong counts): a phone that vanished stops updating it. */
+    this.lastSeen = Date.now()
     this.handlers = { message: [], close: [] }
     socket.on('data', (chunk) => this.receive(chunk))
     socket.on('close', () => this.finish())
@@ -122,6 +124,7 @@ class Connection {
   }
 
   handleFrame(fin, opcode, payload) {
+    this.lastSeen = Date.now()
     if (opcode === OP.close) return this.close(1000)
     if (opcode === OP.ping) return this.socket.write(frame(OP.pong, payload))
     if (opcode === OP.pong) return

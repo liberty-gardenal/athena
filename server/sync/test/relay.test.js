@@ -24,8 +24,11 @@ async function call(method, path, { body, token } = {}) {
 }
 
 /** Opens a relay socket, says hello, and collects what arrives. */
-async function connect(role, token) {
-  const socket = new WebSocket(`${base.replace('http', 'ws')}/relay`)
+async function connect(role, token, cookie) {
+  const socket = new WebSocket(
+    `${base.replace('http', 'ws')}/relay`,
+    cookie ? { headers: { cookie } } : undefined,
+  )
   const inbox = []
   const waiters = []
   socket.addEventListener('message', (event) => {
@@ -119,6 +122,47 @@ describe('relay', () => {
     const error = await intruder.next((m) => m.type === 'error')
     assert.equal(error.error, 'unauthorized')
     assert.equal(await intruder.closed, 4003)
+  })
+
+  it('keeps a paired phone signed in through its cookie, until it unpairs', async () => {
+    const token = await account('cookie@example.com')
+    const pairing = await call('POST', '/relay/pairing', { token })
+    const response = await fetch(`${base}/relay/pair`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code: pairing.body.code }),
+    })
+    const setCookie = response.headers.get('set-cookie') ?? ''
+    assert.match(setCookie, /athena_phone=/)
+    assert.match(setCookie, /HttpOnly/)
+    assert.match(setCookie, /Max-Age=15552000/)
+    const cookie = setCookie.split(';')[0]
+
+    // The page lost its storage: no token in hello, the cookie signs it in.
+    const phone = await connect('mobile', '', cookie)
+    await phone.next((m) => m.type === 'welcome')
+    phone.socket.close()
+
+    const unpair = await fetch(`${base}/relay/unpair`, { method: 'POST', headers: { cookie } })
+    assert.equal(unpair.status, 204)
+    assert.match(unpair.headers.get('set-cookie') ?? '', /Max-Age=0/)
+    const after = await connect('mobile', '', cookie)
+    assert.equal((await after.next((m) => m.type === 'error')).error, 'unauthorized')
+  })
+
+  it('lets a new device in at the limit by closing the oldest one', async () => {
+    const token = await account('many@example.com')
+    const phones = []
+    for (let i = 0; i < 6; i++) {
+      const phone = await connect('mobile', token)
+      await phone.next((m) => m.type === 'welcome')
+      phones.push(phone)
+    }
+    const newest = await connect('mobile', token)
+    await newest.next((m) => m.type === 'welcome')
+    assert.equal((await phones[0].next((m) => m.type === 'error')).error, 'replaced')
+    assert.equal(await phones[0].closed, 4008)
+    for (const phone of [...phones.slice(1), newest]) phone.socket.close()
   })
 
   it('serves the mobile app with a strict content security policy', async () => {
