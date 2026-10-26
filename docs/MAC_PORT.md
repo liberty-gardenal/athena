@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · fix(chat): master mode triages by difficulty and routes subagents to haiku / sonnet / opus (never fable by default)
+  - Files: `src/lib/claudeChat/master.ts`
+  - Contract: `--agents` team models are Claude Code aliases `scout: haiku`, `builder: sonnet`, `architect: opus`, `reviewer: opus`; the appended system prompt carries the LOW / MEDIUM / HIGH triage
 - `pending` · `contract` · `22195bfd` feat: sidebar status dots, Second Brain force graph with note reader/editor, Second Brain for a remote Hermes through the chat's SSH tunnel; fix(remote): phone cookie sign-in, dead-socket cleanup, newest device wins
   - Files: `src/lib/sessionStatus.ts`, `src/components/ui/StatusDot.tsx`, `src/components/SecondBrain/{BrainForceGraph,forceSimulation,BrainNote,noteText}.ts(x)`, `src-tauri/src/brain.rs` (`brain_write_note`, `brain_http_start`), `src-tauri/src/claude_chat.rs` (`brain_tunnel_port`), `server/sync/src/{relay,ws,app}.js`, `server/sync/web/app.js`
   - Contract: commands `brain_write_note(path, content)`, `brain_http_start(vault) -> { port, token }`; `claude_chat_start` accepts `brainTunnelPort` (adds `ssh -R 127.0.0.1:<port>:127.0.0.1:<port>`); ACP `mcpServers` may carry `{ type: 'http', name, url, headers }`; relay: `POST /relay/pair` sets cookie `athena_phone` (HttpOnly, 180 days), `POST /relay/unpair`, hello falls back to the cookie, error `replaced` when a newer device takes the slot

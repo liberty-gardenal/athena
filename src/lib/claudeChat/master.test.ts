@@ -3,22 +3,24 @@ import { describe, expect, it } from 'vitest'
 import { MASTER_AGENTS, MASTER_PROMPT, masterArgs } from './master'
 
 describe('master mode', () => {
-  it('hands Claude a team with a model each and the lead instruction', () => {
+  it('hands Claude a team on the cheapest model that fits each role', () => {
     const args = masterArgs()
     expect(args[0]).toBe('--agents')
     const team = JSON.parse(args[1]) as typeof MASTER_AGENTS
     expect(Object.keys(team)).toEqual(['scout', 'builder', 'architect', 'reviewer'])
-    expect(team.scout.model).toBe('fable')
+    expect(team.scout.model).toBe('haiku')
+    expect(team.builder.model).toBe('sonnet')
     expect(team.architect.model).toBe('opus')
-    for (const agent of Object.values(team)) expect(agent.description && agent.prompt).toBeTruthy()
+    expect(team.reviewer.model).toBe('opus')
+    // Fable is the most expensive model; the team never uses it on its own.
+    expect(Object.values(team).some((agent) => agent.model === ('fable' as string))).toBe(false)
     expect(args.slice(2)).toEqual(['--append-system-prompt', MASTER_PROMPT])
   })
 
-  it('tells the lead to run parts in parallel and keep small work to itself', () => {
-    expect(MASTER_PROMPT).toMatch(/parallel/)
-    expect(MASTER_PROMPT).toMatch(/fable/)
-    expect(MASTER_PROMPT).toMatch(/opus/)
-    expect(MASTER_PROMPT).toMatch(/never delegate those/)
-    expect(MASTER_PROMPT).toMatch(/default way of working/)
+  it('tells the lead to size the task and keep small work to itself', () => {
+    for (const level of ['LOW', 'MEDIUM', 'HIGH']) expect(MASTER_PROMPT).toContain(level)
+    expect(MASTER_PROMPT).toMatch(/No subagents/)
+    expect(MASTER_PROMPT).toMatch(/Never pick fable/)
+    expect(MASTER_PROMPT).toMatch(/in parallel/)
   })
 })

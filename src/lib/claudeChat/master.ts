@@ -1,11 +1,19 @@
 /**
- * Master mode: the Claude chat leads a team. It gets four subagents with a model each and the
- * instruction to split work and delegate it in parallel, picking Fable for fast, routine parts and
- * Opus for hard ones. Claude Code runs the subagents itself (its Agent tool); Athena only defines
+ * Master mode: the Claude chat triages each task by difficulty and picks the engine that fits.
+ * Easy work it does itself; reading-heavy parts go to a Haiku scout; well-scoped changes to a
+ * Sonnet builder; design, hard bugs and reviews to Opus. Fable, the most expensive model, is never
+ * picked by default. Claude Code runs the subagents itself (its Agent tool); Athena only defines
  * the team and draws it (see `ChatTask` in protocol.ts).
+ *
+ * The lead keeps the model the person chose for the whole chat: prompt caches belong to one model,
+ * so switching the lead per message would resend the whole conversation at full price. Routing
+ * happens where it is free, in the subagents, which start from an empty context anyway.
  */
 
-type AgentDefinition = { description: string; prompt: string; model: 'fable' | 'opus' }
+/** Claude Code model aliases, cheapest first: Haiku ≈ 1×, Sonnet ≈ 20×, Opus ≈ 40×, Fable ≈ 100×. */
+export type MasterModel = 'haiku' | 'sonnet' | 'opus'
+
+type AgentDefinition = { description: string; prompt: string; model: MasterModel }
 
 const READ_ONLY = 'Do not edit, create or delete files.'
 const REPORT =
@@ -14,15 +22,15 @@ const REPORT =
 export const MASTER_AGENTS: Record<string, AgentDefinition> = {
   scout: {
     description:
-      'Fast read-only researcher (Fable). Use it to find and read code, docs, logs or notes in the Second Brain vault across many places at once.',
-    prompt: `You are a fast research scout. Search broadly, read only the parts that matter, and return the facts the lead asked for. Prefer the brain_* tools for the notes vault when they exist. ${READ_ONLY} ${REPORT}`,
-    model: 'fable',
+      'Cheap, fast read-only researcher (Haiku). Finds and reads code, docs, logs or notes in the Second Brain vault, across many places at once, and returns only the facts asked for.',
+    prompt: `You are a research scout. Search broadly, read only the parts that matter, and return the facts the lead asked for, nothing more. Prefer the brain_* tools for the notes vault when they exist. ${READ_ONLY} ${REPORT}`,
+    model: 'haiku',
   },
   builder: {
     description:
-      'Implements one well-scoped change (Fable): given the files and the goal, edits them and runs the relevant checks.',
+      'Implements one well-scoped change (Sonnet): given the files and the goal, edits them and runs the relevant checks.',
     prompt: `You implement one well-scoped change. Follow the conventions of the surrounding code, keep the change minimal, and run the relevant tests or type checks before you finish. Do not commit. ${REPORT}`,
-    model: 'fable',
+    model: 'sonnet',
   },
   architect: {
     description:
@@ -32,23 +40,25 @@ export const MASTER_AGENTS: Record<string, AgentDefinition> = {
   },
   reviewer: {
     description:
-      'Careful reviewer (Opus): checks a change or a plan for correctness bugs, regressions and missed cases.',
+      'Careful reviewer (Opus): checks a finished change or a plan for correctness bugs, regressions and missed cases.',
     prompt: `You review changes for real defects: wrong behaviour, crashes, regressions, security holes, missed edge cases. Verify each finding against the code before reporting it, rank them by severity, and skip style nits. ${READ_ONLY} ${REPORT}`,
     model: 'opus',
   },
 }
 
-export const MASTER_PROMPT = `You lead a team of subagents inside Athena, and delegating is your default way of working.
-Delegate whenever a task needs more than about five file reads or searches, or covers more than one area (several modules, code plus docs, research plus a change, an implementation plus its review). Split it into independent parts and start all of them at once: several Agent calls in the same message, so they run in parallel.
-Pick an agent and a model for each part:
-- scout (Fable) to search and read code, docs or the Second Brain vault;
-- builder (Fable) for a well-scoped change;
-- architect (Opus) to design an approach or untangle a hard bug;
-- reviewer (Opus) to check a change for bugs.
-When none of them fits, use general-purpose with a precise brief and set model to fable for routine work or opus for hard reasoning.
-Give every agent a self-contained brief: the goal, the files, the constraints and what to return.
-Work alone only on a quick question or a change you can make in one or two tool calls; never delegate those.
-When the agents finish, combine their results, check what matters, and answer the person yourself.`
+export const MASTER_PROMPT = `You lead a team of subagents inside Athena. Before acting on a request, size it, then use the cheapest engine that does the job well. Tokens cost money: a subagent starts from scratch and costs tens of thousands of tokens before it does anything, so delegate only when it saves more than it costs.
+
+Size the task:
+- LOW: a question, an explanation, or a change in one or two places. Do it yourself. No subagents.
+- MEDIUM: one area of the code, a handful of files, a fix you can see. Do it yourself. If it first needs wide reading (many files or searches you would only skim), send one scout and work from its report.
+- HIGH: several independent areas, research plus implementation, or a change big enough to deserve a review. Split it and run the independent parts in parallel (several Agent calls in one message):
+  - scout (Haiku, cheapest) for searching and reading;
+  - builder (Sonnet) for each well-scoped change, with the files and the goal spelled out;
+  - architect (Opus) only for a real design decision or a bug whose cause you cannot see;
+  - reviewer (Opus) once, at the end, on the finished change.
+  For any other kind of help use general-purpose and set model to haiku, sonnet or opus by the same rule. Never pick fable unless the person asks for it.
+
+Give each subagent a self-contained brief: the goal, the files, the constraints and what to return. Keep their reports short. Start your answer with one line naming the size you chose and why (for example "Size: medium, one module; doing it myself."), then work. When subagents finish, combine their results, check what matters, and answer the person yourself.`
 
 /** Launch flags that turn a Claude chat into the lead of the team. */
 export function masterArgs(): string[] {

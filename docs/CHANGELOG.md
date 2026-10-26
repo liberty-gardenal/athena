@@ -197,6 +197,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   Uses the GitHub CLI (`gh`), so Athena stores no GitHub token of its own.
 
 ### Fixed
+- **Master mode routes work to the cheapest model that fits.** It sent its fast agents to Fable,
+  which is the most expensive model (about 100× Haiku, 2.5× Opus): six builders in one chat spent
+  33M tokens against 3M for the lead. The lead now sizes each task first: small work it does
+  itself, wide reading goes to a scout on Haiku, scoped changes to builders on Sonnet, and only
+  design, hard bugs and the final review go to Opus; Fable is never picked unless asked. The lead
+  keeps the chat's model, since switching it would throw away the prompt cache.
 - **The phone stays paired.** A paired phone now keeps its sign-in in a server-set cookie that
   Safari does not clear, so reopening the page or the home-screen app connects again without a
   new QR code; "Disconnect this phone" clears it. Phones that vanish without closing (locked
