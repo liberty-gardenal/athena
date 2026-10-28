@@ -3,6 +3,7 @@ import { create } from 'zustand'
 
 import { type AcpDriver, createAcpDriver } from '../lib/claudeChat/acp'
 import { antigravityUserMessage, createAntigravityTranslator } from '../lib/claudeChat/antigravity'
+import { type CousinTaskOutcome, createCodexDriver } from '../lib/claudeChat/codex'
 import { translateGrokEvent } from '../lib/claudeChat/grok'
 import { masterArgs } from '../lib/claudeChat/master'
 import {
@@ -19,8 +20,11 @@ import {
   type PermissionDecision,
   permissionResponse,
   reduceChatEvent,
+  stopRunningTasks,
   userMessage,
 } from '../lib/claudeChat/protocol'
+import { cousinsClaudeArgs } from '../lib/cousins'
+import { screenAcpServers, screenClaudeArgs } from '../lib/screenCapture'
 import { secondBrainAcpServers, secondBrainClaudeArgs, secondBrainTunnel } from '../lib/secondBrain'
 import {
   claudeChatHistory,
@@ -36,9 +40,16 @@ import {
 import { useProjectsStore } from './projectsStore'
 
 /** CLIs the chat can drive. Claude speaks the native protocol; the rest are translated. */
-export type ChatAgent = 'claude' | 'antigravity' | 'grok' | 'kimi' | 'hermes'
+export type ChatAgent = 'claude' | 'antigravity' | 'grok' | 'kimi' | 'hermes' | 'codex'
 
-export const CHAT_AGENTS: readonly string[] = ['claude', 'antigravity', 'grok', 'kimi', 'hermes']
+export const CHAT_AGENTS: readonly string[] = [
+  'claude',
+  'antigravity',
+  'grok',
+  'kimi',
+  'hermes',
+  'codex',
+]
 
 export const CHAT_AGENT_NAMES: Record<ChatAgent, string> = {
   claude: 'Claude',
@@ -46,6 +57,7 @@ export const CHAT_AGENT_NAMES: Record<ChatAgent, string> = {
   grok: 'Grok',
   kimi: 'Kimi',
   hermes: 'Hermes',
+  codex: 'Codex',
 }
 
 /** The personal Hermes chat, which belongs to no project and so is never pruned. */
@@ -53,6 +65,8 @@ export const ASSISTANT_CHAT_ID = 'athena-hermes-assistant'
 
 /** Agents the chat drives over the Agent Client Protocol. */
 const ACP_AGENTS: readonly ChatAgent[] = ['kimi', 'hermes']
+/** Agents whose JSON-RPC session the webview drives itself (ACP, and Codex's app-server). */
+const DRIVEN_AGENTS: readonly ChatAgent[] = [...ACP_AGENTS, 'codex']
 
 export type ChatEntry = ChatState & {
   /** Backend process generation; null while nothing is running for this tab. */
@@ -71,6 +85,8 @@ export type ChatStartOptions = {
   permissionMode?: string
   effort?: string
   extraArgs?: string[]
+  /** Claude only: cousin agents connected to this chat. */
+  cousins?: string[]
   onSessionId?: (sessionId: string) => void
   onTurnComplete?: () => void
   onSettingsChange?: (settings: { model: string; permissionMode: string; effort?: string }) => void
@@ -90,7 +106,18 @@ type ClaudeChatStore = {
   interrupt: (tabId: string) => void
   setModel: (tabId: string, model: string) => void
   setPermissionMode: (tabId: string, mode: string) => void
+  /** Connects cousin agents to a Claude chat; it restarts (after its turn) to pick them up. */
+  setCousins: (tabId: string, cousins: string[]) => void
   setEffort: (tabId: string, effort: string) => void
+  /**
+   * Runs a task a linked Claude chat delegated inside this Codex chat, in a thread of its own; null
+   * when this chat cannot take it now (not running, or busy with the person's own turn).
+   */
+  runCousinTask: (
+    tabId: string,
+    task: string,
+    mode: 'read' | 'write',
+  ) => Promise<CousinTaskOutcome> | null
   /** Summarises the conversation so far to free context (`/compact`). */
   compact: (tabId: string) => void
   /** Turns master mode on or off; Claude chats restart (after their turn) to pick it up. */
@@ -121,8 +148,22 @@ const FLUSH_MS = 33
 const outboxes = new Map<string, unknown[]>()
 /** Per-process translators for agents that do not speak Claude's stream-json. */
 const translators = new Map<string, (raw: unknown) => unknown[]>()
-/** ACP sessions, one per running process. */
-const drivers = new Map<string, AcpDriver>()
+/** ACP and Codex sessions, one per running process. */
+const drivers = new Map<
+  string,
+  AcpDriver & {
+    liveSettings?: boolean
+    compact?: () => void
+    runTask?: (content: unknown[], mode: 'read' | 'write') => Promise<CousinTaskOutcome>
+    abortTask?: (reason: string) => void
+  }
+>()
+
+/** Forgets a tab's session; a delegated task still running there ends as failed. */
+function dropDriver(tabId: string) {
+  drivers.get(tabId)?.abortTask?.('The Codex chat stopped before finishing the task.')
+  drivers.delete(tabId)
+}
 /** Prompts typed before the ACP driver existed. */
 const acpOutboxes = new Map<string, unknown[][]>()
 /** Recent automatic reconnects per tab, so a server that keeps dropping is not retried forever. */
@@ -148,8 +189,27 @@ export function autoCompactShare(state: { contextWindow: number }): number {
   if (!state.contextWindow) return AUTO_COMPACT_AT
   return Math.min(AUTO_COMPACT_AT, AUTO_COMPACT_TOKENS / state.contextWindow)
 }
-/** Off after an automatic compaction until usage drops again, so it never loops. */
+/**
+ * Off after an automatic compaction, so it never loops. It comes back when usage drops under the
+ * threshold, or when the conversation has grown well past where the compaction left it: a summary
+ * can stay above the threshold, and waiting for a drop would leave the chat growing for good.
+ */
 const autoCompactArmed = new Map<string, boolean>()
+/** The lowest usage seen since the last automatic compaction. */
+const autoCompactFloor = new Map<string, number>()
+/** Growth after a compaction that allows the next one. */
+export const AUTO_COMPACT_REARM_TOKENS = 50_000
+
+/** Whether automatic compaction may fire again after it went off, and the floor to keep. */
+export function rearmAfterCompaction(
+  usage: number,
+  floor: number | undefined,
+  contextWindow: number,
+): { armed: boolean; floor: number } {
+  const lowest = Math.min(floor ?? usage, usage)
+  const growth = contextWindow ? AUTO_COMPACT_REARM_TOKENS / contextWindow : 0.05
+  return { armed: usage >= lowest + growth, floor: lowest }
+}
 
 function blankEntry(overrides: Partial<ChatEntry> = {}): ChatEntry {
   return { ...createChatState(), generation: null, agent: 'claude', ...overrides }
@@ -184,7 +244,17 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
 
     const usage = contextUsage(next)
     const threshold = autoCompactShare(next)
-    if (usage < threshold) autoCompactArmed.set(tabId, true)
+    if (usage < threshold) {
+      autoCompactArmed.set(tabId, true)
+      autoCompactFloor.delete(tabId)
+    } else if (autoCompactArmed.get(tabId) === false && !next.busy) {
+      const rearm = rearmAfterCompaction(usage, autoCompactFloor.get(tabId), next.contextWindow)
+      autoCompactFloor.set(tabId, rearm.floor)
+      if (rearm.armed) {
+        autoCompactArmed.set(tabId, true)
+        autoCompactFloor.delete(tabId)
+      }
+    }
     const autoCompact =
       isNative(next) && (useProjectsStore.getState().preferences.claudeChatAutoCompact ?? true)
     if (
@@ -242,6 +312,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       listenClaudeChatLog(tabId, (line) => patch(tabId, (c) => appendLog(c, line) as ChatEntry)),
       listenClaudeChatExit(tabId, (payload) => {
         flush(tabId)
+        drivers.get(tabId)?.abortTask?.('The Codex chat stopped before finishing the task.')
         // A remote agent whose SSH connection dropped comes back on its own, on the same
         // conversation; the answer that was streaming is lost, so the person is told to resend.
         const current = entry(tabId)
@@ -272,7 +343,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
         patch(tabId, (c) => {
           if (c.generation !== payload.generation) return c
           const ended: ChatEntry = {
-            ...c,
+            ...stopRunningTasks(c),
             generation: null,
             status: 'exited',
             busy: false,
@@ -322,9 +393,10 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       options.set(tabId, opts)
       opts.onSessionId?.(opts.sessionId as string)
     }
-    drivers.delete(tabId)
+    dropDriver(tabId)
+    // A new process cannot reach the agents the previous one started.
     patch(tabId, (c) => ({
-      ...c,
+      ...stopRunningTasks(c),
       agent,
       status: 'starting',
       error: null,
@@ -374,7 +446,9 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
             ? [
                 ...(opts.extraArgs ?? []),
                 ...(await secondBrainClaudeArgs(opts.cwd, opts.extraArgs)),
+                ...(await screenClaudeArgs(opts.extraArgs)),
                 ...masterLaunchArgs(opts.extraArgs),
+                ...(await cousinsClaudeArgs(opts.cousins, opts.extraArgs, tabId)),
               ]
             : [],
         agent,
@@ -382,7 +456,38 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
         brainTunnelPort: tunnel?.port,
       })
       patch(tabId, (c) => ({ ...c, generation: result.generation }))
-      if (ACP_AGENTS.includes(agent)) {
+      if (agent === 'codex') {
+        const servers = [...(await secondBrainAcpServers(opts.cwd)), ...(await screenAcpServers())]
+        const driver = createCodexDriver({
+          cwd: opts.cwd,
+          sessionId: current.sessionId ?? opts.sessionId,
+          settings: () => {
+            const live = entry(tabId)
+            return {
+              model: live.modelChoice,
+              effort: live.effort ?? undefined,
+              permissionMode: live.permissionMode,
+            }
+          },
+          // Athena's servers join the ones in the person's own Codex config, for this thread only.
+          config: Object.fromEntries(
+            servers.flatMap((server) =>
+              'command' in server
+                ? [[`mcp_servers.${server.name}`, { command: server.command, args: server.args }]]
+                : [],
+            ),
+          ),
+          write: (message) => {
+            void claudeChatSend(tabId, message).catch((error: unknown) =>
+              patch(tabId, (c) => addNotice(c, 'error', String(error)) as ChatEntry),
+            )
+          },
+          onFatal: (error) => patch(tabId, (c) => ({ ...c, status: 'error', error, busy: false })),
+        })
+        drivers.set(tabId, driver)
+        for (const content of acpOutboxes.get(tabId) ?? []) driver.prompt(content)
+        acpOutboxes.delete(tabId)
+      } else if (ACP_AGENTS.includes(agent)) {
         const driver = createAcpDriver({
           cwd: opts.remoteHost ? (opts.remoteCwd ?? opts.cwd) : opts.cwd,
           // Local agents start the server themselves; a remote Hermes gets the tunnelled endpoint.
@@ -390,7 +495,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
             ? tunnel
               ? [tunnel.server]
               : []
-            : await secondBrainAcpServers(opts.cwd),
+            : [...(await secondBrainAcpServers(opts.cwd)), ...(await screenAcpServers())],
           sessionId: current.sessionId ?? opts.sessionId,
           model:
             current.modelChoice && current.modelChoice !== 'default'
@@ -414,7 +519,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
         patch(tabId, (c) => {
           if (c.generation !== result.generation) return c
           const ended: ChatEntry = {
-            ...c,
+            ...stopRunningTasks(c),
             generation: null,
             status: 'exited',
             busy: false,
@@ -468,7 +573,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       queues.delete(tabId)
       outboxes.delete(tabId)
       translators.delete(tabId)
-      drivers.delete(tabId)
+      dropDriver(tabId)
       acpOutboxes.delete(tabId)
       reconnects.delete(tabId)
       pendingRestarts.delete(tabId)
@@ -489,7 +594,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       patch(tabId, (c) => addLocalUserMessage(c, text, images) as ChatEntry)
       const message = userMessage(text, images)
       const agent = entry(tabId).agent
-      if (ACP_AGENTS.includes(agent)) {
+      if (DRIVEN_AGENTS.includes(agent)) {
         const content = ((message.message as { content?: unknown[] }).content ?? []) as unknown[]
         const driver = drivers.get(tabId)
         if (driver) driver.prompt(content)
@@ -545,7 +650,9 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
 
     setEffort: (tabId, effort) => {
       patch(tabId, (c) => ({ ...c, effort }))
-      if (!isNative(entry(tabId))) restartForSettings(tabId)
+      if (drivers.get(tabId)?.liveSettings) {
+        // Applied with the next turn.
+      } else if (!isNative(entry(tabId))) restartForSettings(tabId)
       else if (entry(tabId).generation !== null) {
         write(
           tabId,
@@ -555,9 +662,33 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       notifySettings(tabId)
     },
 
+    runCousinTask: (tabId, task, mode) => {
+      const driver = drivers.get(tabId)
+      const current = entry(tabId)
+      if (!driver?.runTask || current.generation === null || current.busy) return null
+      if (current.status !== 'ready') return null
+      patch(
+        tabId,
+        (c) => addLocalUserMessage(addNotice(c, 'info', mode, 'cousinTask'), task, []) as ChatEntry,
+      )
+      return driver.runTask([{ type: 'text', text: task }], mode)
+    },
+
     compact: (tabId) => {
-      if (entry(tabId).busy || !isNative(entry(tabId))) return
+      if (entry(tabId).busy) return
+      const driver = drivers.get(tabId)
+      if (driver?.compact) {
+        driver.compact()
+        return
+      }
+      if (!isNative(entry(tabId))) return
       get().send(tabId, '/compact')
+    },
+
+    setCousins: (tabId, cousins) => {
+      const current = options.get(tabId)
+      if (current) options.set(tabId, { ...current, cousins })
+      if (entry(tabId).agent === 'claude') restartForSettings(tabId)
     },
 
     setMaster: (on) => {
@@ -569,7 +700,9 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
 
     setPermissionMode: (tabId, mode) => {
       patch(tabId, (c) => ({ ...c, permissionMode: mode }))
-      if (!isNative(entry(tabId))) restartForSettings(tabId)
+      if (drivers.get(tabId)?.liveSettings) {
+        // Applied with the next turn.
+      } else if (!isNative(entry(tabId))) restartForSettings(tabId)
       else if (entry(tabId).generation !== null) {
         write(tabId, controlRequest({ subtype: 'set_permission_mode', mode }))
       }

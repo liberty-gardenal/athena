@@ -70,10 +70,16 @@ export const FEATURES: readonly FeatureDefinition[] = [
     keywordsKey: 'features.secondBrain.keywords',
   },
   {
-    id: 'studio',
-    titleKey: 'features.studio.title',
-    descriptionKey: 'features.studio.description',
-    keywordsKey: 'features.studio.keywords',
+    id: 'cousins',
+    titleKey: 'features.cousins.title',
+    descriptionKey: 'features.cousins.description',
+    keywordsKey: 'features.cousins.keywords',
+  },
+  {
+    id: 'screenCapture',
+    titleKey: 'features.screenCapture.title',
+    descriptionKey: 'features.screenCapture.description',
+    keywordsKey: 'features.screenCapture.keywords',
   },
   {
     id: 'prs',
@@ -127,8 +133,11 @@ export function normalizeEnabledFeatures(
       aiMemory: raw.enabledFeatures.aiMemory ?? false,
       // Opt-in: it indexes a folder of personal notes.
       secondBrain: raw.enabledFeatures.secondBrain ?? false,
-      // Opt-in: only for people who edit video with the skills.
-      studio: raw.enabledFeatures.studio ?? false,
+      // On by default: the server idles until an agent asks for a capture, and macOS asks the
+      // person for Screen Recording before the first one.
+      screenCapture: raw.enabledFeatures.screenCapture ?? true,
+      // On by default: nothing runs until a chat connects a cousin from its composer.
+      cousins: raw.enabledFeatures.cousins ?? true,
       // Opt-in: it launches a real browser process, so it must never start on its own.
       playwright: raw.enabledFeatures.playwright ?? false,
       // Opt-in: it lets the lead agent spawn worker agents that write to disk.
@@ -146,7 +155,8 @@ export function normalizeEnabledFeatures(
     graphify: true,
     aiMemory: false,
     secondBrain: false,
-    studio: false,
+    screenCapture: true,
+    cousins: true,
     mcp: true,
     playwright: false,
     orchestrator: false,

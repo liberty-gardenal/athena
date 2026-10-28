@@ -202,7 +202,8 @@ export const en = {
   'menu.exportBackupTitle': 'Export backup',
   'menu.importBackupTitle': 'Import backup',
   'backup.savedTitle': 'Backup saved',
-  'backup.complete': 'Projects, settings, theme, profile name and photo, and terminal history are all in the file.',
+  'backup.complete':
+    'Projects, settings, theme, profile name and photo, and terminal history are all in the file.',
   'backup.skipped': 'Files in use that were left out ({count}): {files}.',
   'backup.embeddedImages': 'Linked images saved inside the backup: {count}.',
   'backup.linksKept': 'Linked images that could not be downloaded and stay as links: {count}.',
@@ -2356,6 +2357,7 @@ export const en = {
   'ui.sidebar.newProjectInGroup': 'New project in this group',
   'ui.sidebar.groupEmpty': 'No projects yet. Click + to create one and add a terminal.',
   'ui.sidebar.newTerminal': 'New terminal',
+  'ui.sidebar.cousinWing': "{count} in Claude's wing — show or hide",
   'ui.sidebar.addToGrid': 'Add to grid',
   'ui.sidebar.activeProject': 'Active project',
   'ui.sidebar.primary': 'primary',
@@ -2854,13 +2856,11 @@ export const en = {
   'prefs.aboutUpToDate': "You're on the latest version (v{version}).",
   'prefs.aboutUpdateAvailable': "Version {version} is available — you're on {current}.",
   'prefs.aboutWhatsNew': "What's new",
-  'prefs.aboutCreatorTitle':
-    'Based on Alethe',
+  'prefs.aboutCreatorTitle': 'Based on Alethe',
   'prefs.aboutCreatorDesc':
     'Athena is an independent fork of Alethe, the open-source project created by Kauã Miguel.',
   'prefs.aboutCreatorPhotoAlt': 'Kauã Miguel',
-  'prefs.aboutCreatorRole':
-    'Creator of Alethe',
+  'prefs.aboutCreatorRole': 'Creator of Alethe',
   'prefs.aboutCreatorBio':
     'Athena builds on his AGPL-3.0 code. The Alethe name and branding belong to him, and Athena is not affiliated with or endorsed by Alethe.',
   'prefs.aboutOlderTitle': 'Older versions',
@@ -2871,18 +2871,22 @@ export const en = {
   'prefs.aboutOlderEmpty': 'There is no release older than v{version}.',
   'prefs.aboutOlderInstall': 'Install',
   'prefs.aboutOlderDownload': 'Download',
-  'prefs.aboutOlderManualHint': 'This release predates in-app installs. Download its installer from GitHub.',
-  'prefs.aboutOlderConfirm': 'Athena will close, install v{version}, and open again. An older version may not read everything a newer one saved, so export a backup first.',
+  'prefs.aboutOlderManualHint':
+    'This release predates in-app installs. Download its installer from GitHub.',
+  'prefs.aboutOlderConfirm':
+    'Athena will close, install v{version}, and open again. An older version may not read everything a newer one saved, so export a backup first.',
   'prefs.aboutOlderBackup': 'Export backup',
   'prefs.aboutOlderBackupDone': 'Backup saved',
   'prefs.aboutOlderBackupError': "Couldn't export the backup: {error}",
   'prefs.aboutOlderConfirmInstall': 'Install v{version}',
   'prefs.aboutOlderInstalling': 'Downloading v{version}… {percent}%',
   'prefs.aboutOlderInstallError': "Couldn't install v{version}: {error}",
-  'prefs.aboutOlderNotInstallable': "v{version} can't be installed from here. Download its installer from GitHub.",
+  'prefs.aboutOlderNotInstallable':
+    "v{version} can't be installed from here. Download its installer from GitHub.",
   'prefs.aboutOlderAll': 'All releases on GitHub',
   'prefs.aboutContributeTitle': 'Contribute',
-  'prefs.aboutContributeDesc': 'Athena is open source under AGPL-3.0. Report what broke, suggest what is missing, or send a change.',
+  'prefs.aboutContributeDesc':
+    'Athena is open source under AGPL-3.0. Report what broke, suggest what is missing, or send a change.',
   'prefs.aboutReportBug': 'Report a bug',
   'prefs.aboutRequestFeature': 'Request a feature',
   'prefs.aboutOpenPullRequest': 'Open a pull request',
@@ -2939,8 +2943,7 @@ export const en = {
   'sync.cloud.pushDone': 'Preferences uploaded.',
   'sync.cloud.pullDone': 'Preferences applied on this device.',
   'sync.cloud.premiumSoon': 'Full projects & stats sync — Premium, coming soon.',
-  'sync.sponsor':
-    'Sponsor Alethe\'s creator',
+  'sync.sponsor': "Sponsor Alethe's creator",
   'sync.error.empty_token': 'Paste a token first.',
   'sync.error.invalid_token': 'Invalid token — check it and try again.',
   'sync.error.not_connected': 'Connect to GitHub first.',
@@ -3628,7 +3631,7 @@ export const en = {
   'claudeChat.placeholderBusy': 'Queue another message…',
   'claudeChat.send': 'Send (Enter)',
   'claudeChat.stop': 'Stop (Esc)',
-  'claudeChat.attachImage': 'Attach image',
+  'claudeChat.attachImage': 'Attach files or videos',
   'claudeChat.removeImage': 'Remove image',
   'claudeChat.commands': 'Slash commands',
   'claudeChat.model': 'Model',
@@ -3658,7 +3661,8 @@ export const en = {
   'claudeChat.apiRetry': 'Retrying the request: {error}',
   'claudeChat.turnFailed': 'This turn ended with an error.',
   'claudeChat.exited': 'Session ended. Send a message to resume it.',
-  'claudeChat.reconnecting': 'The connection to the server dropped in the middle of the answer. Reconnecting to the same conversation; send your message again.',
+  'claudeChat.reconnecting':
+    'The connection to the server dropped in the middle of the answer. Reconnecting to the same conversation; send your message again.',
   'claudeChat.exitedCode': '{agent} exited with code {code}. Send a message to resume.',
   'claudeChat.restart': 'Restart chat session',
   'claudeChat.retry': 'Try again',
@@ -3690,951 +3694,530 @@ export const en = {
   'prefs.claudeChatViewEnable': 'Open Claude tabs in the chat view',
 
   /* ---- athena account sync ---- */
-  'sync.account.title':
-    'Athena account',
+  'sync.account.title': 'Athena account',
   'sync.account.desc':
     'Keep preferences, projects and your conversation index in sync across computers. Files and full conversations stay on each device.',
-  'sync.account.github':
-    'Continue with GitHub',
-  'sync.account.or':
-    'or',
-  'sync.account.email':
-    'Email',
-  'sync.account.password':
-    'Password',
-  'sync.account.passwordNew':
-    'Password (at least 8 characters)',
-  'sync.account.name':
-    'Name (optional)',
-  'sync.account.signIn':
-    'Sign in',
-  'sync.account.createAccount':
-    'Create account',
-  'sync.account.switchToCreate':
-    'No account yet? Create one',
-  'sync.account.switchToSignIn':
-    'Already have an account? Sign in',
-  'sync.account.guest':
-    'Continue as guest',
-  'sync.account.guestName':
-    'Your name',
-  'sync.account.guestHint':
-    'A guest keeps everything on this computer. You can sign in later.',
-  'sync.account.guestActive':
-    'Using Athena as {name}, on this computer only.',
-  'sync.account.viaGithub':
-    'via GitHub',
-  'sync.account.viaEmail':
-    'via email',
-  'sync.account.syncNow':
-    'Sync now',
-  'sync.account.syncing':
-    'Syncing…',
-  'sync.account.lastSync':
-    'Last sync: {when}',
-  'sync.account.elsewhereProjects':
-    'Projects on your other computers',
-  'sync.account.elsewhereSessions':
-    'Recent conversations on your other computers',
-  'sync.account.nothingElsewhere':
-    'Nothing from other computers yet.',
-  'sync.account.onDevice':
-    'on {device}',
-  'sync.account.openRepo':
-    'Open repository',
-  'sync.account.signOut':
-    'Sign out',
-  'sync.account.deleteAccount':
-    'Delete account',
+  'sync.account.github': 'Continue with GitHub',
+  'sync.account.or': 'or',
+  'sync.account.email': 'Email',
+  'sync.account.password': 'Password',
+  'sync.account.passwordNew': 'Password (at least 8 characters)',
+  'sync.account.name': 'Name (optional)',
+  'sync.account.signIn': 'Sign in',
+  'sync.account.createAccount': 'Create account',
+  'sync.account.switchToCreate': 'No account yet? Create one',
+  'sync.account.switchToSignIn': 'Already have an account? Sign in',
+  'sync.account.guest': 'Continue as guest',
+  'sync.account.guestName': 'Your name',
+  'sync.account.guestHint': 'A guest keeps everything on this computer. You can sign in later.',
+  'sync.account.guestActive': 'Using Athena as {name}, on this computer only.',
+  'sync.account.viaGithub': 'via GitHub',
+  'sync.account.viaEmail': 'via email',
+  'sync.account.syncNow': 'Sync now',
+  'sync.account.syncing': 'Syncing…',
+  'sync.account.lastSync': 'Last sync: {when}',
+  'sync.account.elsewhereProjects': 'Projects on your other computers',
+  'sync.account.elsewhereSessions': 'Recent conversations on your other computers',
+  'sync.account.nothingElsewhere': 'Nothing from other computers yet.',
+  'sync.account.onDevice': 'on {device}',
+  'sync.account.openRepo': 'Open repository',
+  'sync.account.signOut': 'Sign out',
+  'sync.account.deleteAccount': 'Delete account',
   'sync.account.confirmDelete':
     'Delete your Athena account and everything it synced? This cannot be undone.',
-  'sync.account.deleted':
-    'Account deleted.',
-  'sync.error.invalid_credentials':
-    'Wrong email or password.',
-  'sync.error.email_taken':
-    'An account with this email already exists. Sign in instead.',
-  'sync.error.weak_password':
-    'Use a password with at least 8 characters.',
-  'sync.error.invalid_email':
-    'Enter a valid email address.',
-  'sync.error.registration_closed':
-    'New accounts are closed on this server. Sign in with GitHub.',
-  'sync.error.too_many_attempts':
-    'Too many attempts. Wait a few minutes and try again.',
-  'sync.error.user_limit_reached':
-    'This server has reached its account limit.',
-  'sync.error.account_not_allowed':
-    'This GitHub account is not allowed on this server.',
-  'sync.error.revision_conflict':
-    'Another computer saved at the same time. Sync again.',
-  'sync.error.github_token_rejected':
-    'GitHub rejected the sign-in. Try again.',
+  'sync.account.deleted': 'Account deleted.',
+  'sync.error.invalid_credentials': 'Wrong email or password.',
+  'sync.error.email_taken': 'An account with this email already exists. Sign in instead.',
+  'sync.error.weak_password': 'Use a password with at least 8 characters.',
+  'sync.error.invalid_email': 'Enter a valid email address.',
+  'sync.error.registration_closed': 'New accounts are closed on this server. Sign in with GitHub.',
+  'sync.error.too_many_attempts': 'Too many attempts. Wait a few minutes and try again.',
+  'sync.error.user_limit_reached': 'This server has reached its account limit.',
+  'sync.error.account_not_allowed': 'This GitHub account is not allowed on this server.',
+  'sync.error.revision_conflict': 'Another computer saved at the same time. Sync again.',
+  'sync.error.github_token_rejected': 'GitHub rejected the sign-in. Try again.',
 
   /* ---- github repositories in the new project dialog ---- */
-  'crud.github.pick':
-    'Choose repository',
-  'crud.github.create':
-    'New repository',
-  'crud.github.as':
-    'as {login}',
-  'crud.github.search':
-    'Search your repositories',
-  'crud.github.loading':
-    'Loading repositories…',
-  'crud.github.empty':
-    'No repository matches.',
-  'crud.github.owner':
-    'Owner',
-  'crud.github.repoName':
-    'Repository name',
-  'crud.github.description':
-    'Description (optional)',
-  'crud.github.visibility':
-    'Visibility',
-  'crud.github.private':
-    'Private',
-  'crud.github.public':
-    'Public',
-  'crud.github.createConfirm':
-    'Create on GitHub',
+  'crud.github.pick': 'Choose repository',
+  'crud.github.create': 'New repository',
+  'crud.github.as': 'as {login}',
+  'crud.github.search': 'Search your repositories',
+  'crud.github.loading': 'Loading repositories…',
+  'crud.github.empty': 'No repository matches.',
+  'crud.github.owner': 'Owner',
+  'crud.github.repoName': 'Repository name',
+  'crud.github.description': 'Description (optional)',
+  'crud.github.visibility': 'Visibility',
+  'crud.github.private': 'Private',
+  'crud.github.public': 'Public',
+  'crud.github.createConfirm': 'Create on GitHub',
   'crud.github.folderMatches':
     'This folder is already a checkout of this repository. Athena uses it as it is.',
-  'crud.github.useFolder':
-    'What to do with the folder',
-  'crud.github.modeLink':
-    'Use this folder and link it to the repository',
+  'crud.github.useFolder': 'What to do with the folder',
+  'crud.github.modeLink': 'Use this folder and link it to the repository',
   'crud.github.firstCommit':
     'Make the first commit and push it. .env and key files are never committed.',
-  'crud.github.modeClone':
-    'Clone the repository inside this folder',
-  'crud.github.blockedTitle':
-    'Linked, but not committed',
+  'crud.github.modeClone': 'Clone the repository inside this folder',
+  'crud.github.blockedTitle': 'Linked, but not committed',
   'crud.github.blockedBody':
     'These files look like secrets and are not in .gitignore: {files}. Add them to .gitignore, then commit.',
-  'crud.github.linkedTitle':
-    'Folder linked to GitHub',
-  'crud.github.linkedPushed':
-    'The first commit is on GitHub.',
-  'crud.github.linkedBody':
-    'The folder now points at the repository.',
-  'crud.github.linkFailed':
-    'Could not link the folder',
-  'crud.github.error.gh_not_found':
-    'Install the GitHub CLI (gh) to list and create repositories.',
+  'crud.github.linkedTitle': 'Folder linked to GitHub',
+  'crud.github.linkedPushed': 'The first commit is on GitHub.',
+  'crud.github.linkedBody': 'The folder now points at the repository.',
+  'crud.github.linkFailed': 'Could not link the folder',
+  'crud.github.error.gh_not_found': 'Install the GitHub CLI (gh) to list and create repositories.',
   'crud.github.error.gh_not_authenticated':
     'Run gh auth login in a terminal to connect the GitHub CLI.',
-  'crud.github.error.repo_exists':
-    'A repository with this name already exists.',
-  'crud.github.error.invalid_repo_name':
-    'Use only letters, numbers, dots, dashes and underscores.',
-  'crud.github.error.generic':
-    'GitHub error: {error}',
+  'crud.github.error.repo_exists': 'A repository with this name already exists.',
+  'crud.github.error.invalid_repo_name': 'Use only letters, numbers, dots, dashes and underscores.',
+  'crud.github.error.generic': 'GitHub error: {error}',
 
   /* ---- claude chat composer menus ---- */
-  'claudeChat.modesTitle':
-    'Modes',
-  'claudeChat.modesHint':
-    'to switch',
-  'claudeChat.modeDesc.default':
-    'Claude asks for approval before each edit and command.',
-  'claudeChat.modeDesc.acceptEdits':
-    'Claude edits files without asking; commands still ask first.',
-  'claudeChat.modeDesc.plan':
-    'Claude explores the code and presents a plan before editing.',
+  'claudeChat.modesTitle': 'Modes',
+  'claudeChat.modesHint': 'to switch',
+  'claudeChat.modeDesc.default': 'Claude asks for approval before each edit and command.',
+  'claudeChat.modeDesc.acceptEdits': 'Claude edits files without asking; commands still ask first.',
+  'claudeChat.modeDesc.plan': 'Claude explores the code and presents a plan before editing.',
   'claudeChat.modeDesc.auto':
     'Claude approves actions that pass a safety check and pauses for anything risky.',
   'claudeChat.modeDesc.bypassPermissions':
     'Claude runs everything without asking. Use only in folders you trust.',
-  'claudeChat.effort':
-    'Effort',
-  'claudeChat.effortLevel.low':
-    'Low',
-  'claudeChat.effortLevel.medium':
-    'Medium',
-  'claudeChat.effortLevel.high':
-    'High',
-  'claudeChat.effortLevel.xhigh':
-    'Extra high',
-  'claudeChat.effortLevel.max':
-    'Max',
-  'claudeChat.contextLeft':
-    '{percent}% of context left until automatic compaction.',
-  'claudeChat.contextClick':
-    'Click to compact now.',
-  'claudeChat.compactNow':
-    'Compact conversation',
+  'claudeChat.effort': 'Effort',
+  'claudeChat.effortLevel.low': 'Low',
+  'claudeChat.effortLevel.medium': 'Medium',
+  'claudeChat.effortLevel.high': 'High',
+  'claudeChat.effortLevel.xhigh': 'Extra high',
+  'claudeChat.effortLevel.max': 'Max',
+  'claudeChat.contextLeft': '{percent}% of context left until automatic compaction.',
+  'claudeChat.contextClick': 'Click to compact now.',
+  'claudeChat.compactNow': 'Compact conversation',
   'claudeChat.autoCompacting':
     'Context {percent}% full: compacting the conversation to keep token use healthy.',
-  'claudeChat.paletteFilter':
-    'Filter actions…',
-  'claudeChat.paletteContext':
-    'Context',
-  'claudeChat.paletteModel':
-    'Model',
-  'claudeChat.paletteMode':
-    'Mode',
-  'claudeChat.paletteCommands':
-    'Commands',
-  'claudeChat.paletteSession':
-    'Session',
-  'claudeChat.paletteMcp':
-    'MCP servers',
-  'claudeChat.mentionFile':
-    'Mention a file',
-  'claudeChat.clearConversation':
-    'Clear conversation',
-  'claudeChat.autoCompactToggle':
-    'Compact automatically at 80% context',
-  'claudeChat.on':
-    'On',
-  'claudeChat.off':
-    'Off',
-  'claudeChat.mcpStatus.connected':
-    'connected',
-  'claudeChat.mcpStatus.needsAuth':
-    'needs sign-in',
-  'claudeChat.mcpStatus.failed':
-    'failed',
-  'claudeChat.mcpStatus.pending':
-    'connecting',
-  'claudeChat.mcpNone':
-    'No MCP servers yet. They appear once the session starts.',
-  'claudeChat.mcpManage':
-    'Manage MCP servers and skills',
+  'claudeChat.paletteFilter': 'Filter actions…',
+  'claudeChat.paletteContext': 'Context',
+  'claudeChat.paletteModel': 'Model',
+  'claudeChat.paletteMode': 'Mode',
+  'claudeChat.paletteCommands': 'Commands',
+  'claudeChat.paletteSession': 'Session',
+  'claudeChat.paletteMcp': 'MCP servers',
+  'claudeChat.mentionFile': 'Mention a file',
+  'claudeChat.clearConversation': 'Clear conversation',
+  'claudeChat.autoCompactToggle': 'Compact automatically at 80% context',
+  'claudeChat.on': 'On',
+  'claudeChat.off': 'Off',
+  'claudeChat.mcpStatus.connected': 'connected',
+  'claudeChat.mcpStatus.needsAuth': 'needs sign-in',
+  'claudeChat.mcpStatus.failed': 'failed',
+  'claudeChat.mcpStatus.pending': 'connecting',
+  'claudeChat.mcpNone': 'No MCP servers yet. They appear once the session starts.',
+  'claudeChat.mcpManage': 'Manage MCP servers and skills',
 
   /* ---- claude accounts ---- */
-  'claudeAccounts.title':
-    'Claude accounts',
-  'claudeAccounts.main':
-    'Main account',
-  'claudeAccounts.unnamed':
-    'Claude account',
-  'claudeAccounts.signedIn':
-    'Signed in',
-  'claudeAccounts.signedOut':
-    'Not signed in',
-  'claudeAccounts.week':
-    'week',
-  'claudeAccounts.signIn':
-    'Sign in',
-  'claudeAccounts.remove':
-    'Remove account',
+  'claudeAccounts.title': 'Claude accounts',
+  'claudeAccounts.main': 'Main account',
+  'claudeAccounts.unnamed': 'Claude account',
+  'claudeAccounts.signedIn': 'Signed in',
+  'claudeAccounts.signedOut': 'Not signed in',
+  'claudeAccounts.week': 'week',
+  'claudeAccounts.signIn': 'Sign in',
+  'claudeAccounts.remove': 'Remove account',
   'claudeAccounts.removeConfirm':
     'Remove {name}? Athena signs it out and deletes its folder. Shared skills, history and settings stay.',
-  'claudeAccounts.signingIn':
-    'Finish signing in in your browser…',
-  'claudeAccounts.openSignIn':
-    'Open sign-in page',
-  'claudeAccounts.labelPlaceholder':
-    'Name, such as Work',
-  'claudeAccounts.createAndSignIn':
-    'Create and sign in',
-  'claudeAccounts.add':
-    'Add Claude account',
-  'claudeAccounts.signInFailed':
-    'Sign-in did not finish. Try again.',
-  'claudeAccounts.sharedHint':
-    'Accounts share skills, MCP servers and history.',
-  'claudeAccounts.details':
-    'Usage details',
-  'claudeChat.paletteAccount':
-    'Claude account',
+  'claudeAccounts.signingIn': 'Finish signing in in your browser…',
+  'claudeAccounts.openSignIn': 'Open sign-in page',
+  'claudeAccounts.labelPlaceholder': 'Name, such as Work',
+  'claudeAccounts.createAndSignIn': 'Create and sign in',
+  'claudeAccounts.add': 'Add Claude account',
+  'claudeAccounts.signInFailed': 'Sign-in did not finish. Try again.',
+  'claudeAccounts.sharedHint': 'Accounts share skills, MCP servers and history.',
+  'claudeAccounts.details': 'Usage details',
+  'claudeChat.paletteAccount': 'Claude account',
 
   /* ---- agent accounts ---- */
-  'prefs.categoryAgentAccounts':
-    'Agent accounts',
-  'prefs.categoryAgentAccountsDesc':
-    'Sign in to Claude, Codex, Kimi and other agents',
-  'agentAccounts.claudeTitle':
-    'Claude',
+  'prefs.categoryAgentAccounts': 'Agent accounts',
+  'prefs.categoryAgentAccountsDesc': 'Sign in to Claude, Codex, Kimi and other agents',
+  'agentAccounts.claudeTitle': 'Claude',
   'agentAccounts.claudeDesc':
     'Every Claude account on this computer, with its usage. The active one runs Claude chats and terminals.',
-  'agentAccounts.othersTitle':
-    'Other agents',
+  'agentAccounts.othersTitle': 'Other agents',
   'agentAccounts.othersDesc':
     'Sign in once here; the agent then works in every terminal Athena opens.',
-  'agentAccounts.checking':
-    'Checking…',
-  'agentAccounts.notInstalled':
-    'Not installed',
-  'agentAccounts.incompatible':
-    'Does not run on this system',
-  'agentAccounts.connected':
-    'Signed in',
-  'agentAccounts.disconnected':
-    'Not signed in',
-  'agentAccounts.unknown':
-    'Sign-in status unknown',
-  'agentAccounts.login':
-    'Sign in',
-  'agentAccounts.loginAgain':
-    'Sign in again',
-  'agentAccounts.logout':
-    'Sign out',
-  'agentAccounts.region':
-    'Kimi site',
+  'agentAccounts.checking': 'Checking…',
+  'agentAccounts.notInstalled': 'Not installed',
+  'agentAccounts.incompatible': 'Does not run on this system',
+  'agentAccounts.connected': 'Signed in',
+  'agentAccounts.disconnected': 'Not signed in',
+  'agentAccounts.unknown': 'Sign-in status unknown',
+  'agentAccounts.login': 'Sign in',
+  'agentAccounts.loginAgain': 'Sign in again',
+  'agentAccounts.logout': 'Sign out',
+  'agentAccounts.region': 'Kimi site',
   'agentAccounts.loginRunning':
     'Finish signing in in your browser. If it asks for a code, use the one below.',
-  'agentAccounts.code':
-    'Code',
-  'agentAccounts.openLink':
-    'Open sign-in page',
-  'agentAccounts.loginFailed':
-    'Sign-in did not finish. Try again.',
+  'agentAccounts.code': 'Code',
+  'agentAccounts.openLink': 'Open sign-in page',
+  'agentAccounts.loginFailed': 'Sign-in did not finish. Try again.',
   'agentAccounts.incompatibleNote':
     'The system refuses to start this CLI build. Reinstall it or update macOS.',
   'agentAccounts.antigravityIncompatible':
     'This Antigravity CLI build is refused by this version of macOS: its code signature uses a newer format. The Antigravity app still works; the CLI needs a newer macOS or a fixed build from Google.',
-  'agentAccounts.loginInApp':
-    'Sign in from this agent\'s own app.',
+  'agentAccounts.loginInApp': "Sign in from this agent's own app.",
   'agentAccounts.install': 'Install',
-  'agentAccounts.refresh':
-    'Check again',
-  'claudeAccounts.manageAll':
-    'All agent accounts',
-  'claudeChat.manageAccounts':
-    'Agent accounts',
-  'hermesAssistant.title':
-    'Hermes assistant',
-  'hermesAssistant.short':
-    'Hermes',
-  'hermesAssistant.open':
-    'Open your Hermes assistant',
-  'hermesAssistant.local':
-    'Runs on this Mac · pick the model in the composer',
-  'hermesAssistant.onHost':
-    'Runs on {host} · pick the model in the composer',
-  'hermesAssistant.newConversation':
-    'New conversation',
-  'hermesAssistant.settings':
-    'Where Hermes runs',
+  'agentAccounts.refresh': 'Check again',
+  'claudeAccounts.manageAll': 'All agent accounts',
+  'claudeChat.manageAccounts': 'Agent accounts',
+  'hermesAssistant.title': 'Hermes assistant',
+  'hermesAssistant.short': 'Hermes',
+  'hermesAssistant.open': 'Open your Hermes assistant',
+  'hermesAssistant.local': 'Runs on this Mac · pick the model in the composer',
+  'hermesAssistant.onHost': 'Runs on {host} · pick the model in the composer',
+  'hermesAssistant.newConversation': 'New conversation',
+  'hermesAssistant.settings': 'Where Hermes runs',
   'hermesAssistant.emptyHint':
     'Ask for anything. Pick the model in the composer; set up the motor with Motor at the top.',
-  'hermesAssistant.connectTitle':
-    'Connect your Hermes',
+  'hermesAssistant.connectTitle': 'Connect your Hermes',
   'hermesAssistant.connectHint':
     'Hermes is not on this Mac. Point Athena at the server where it runs, or install it here.',
-  'hermesAssistant.stepServer':
-    'The server Hermes runs on',
-  'hermesAssistant.hostPlaceholder':
-    'SSH host from ~/.ssh/config, e.g. vps-neki',
-  'hermesAssistant.connect':
-    'Connect',
-  'hermesAssistant.stepMotor':
-    'Choose the motor',
+  'hermesAssistant.stepServer': 'The server Hermes runs on',
+  'hermesAssistant.hostPlaceholder': 'SSH host from ~/.ssh/config, e.g. vps-neki',
+  'hermesAssistant.connect': 'Connect',
+  'hermesAssistant.stepMotor': 'Choose the motor',
   'hermesAssistant.stepMotorHint':
     'Once connected, use Motor at the top to sign in with a subscription (Claude, ChatGPT, Grok…) or paste an API key; then switch models from the composer.',
-  'hermesAssistant.orLocal':
-    'Or run Hermes on this Mac',
+  'hermesAssistant.orLocal': 'Or run Hermes on this Mac',
   'hermesAssistant.serverNote':
     'The address of the server Hermes runs on. Athena reuses the SSH key you already use for it.',
-  'hermesMotor.button':
-    'Motor',
-  'hermesMotor.title':
-    'Hermes motor',
+  'hermesMotor.button': 'Motor',
+  'hermesMotor.title': 'Hermes motor',
   'hermesMotor.intro':
     'The motor is the AI Hermes thinks with. Sign in with a subscription you already have, or paste an API key. It is saved where Hermes runs.',
-  'hermesMotor.subscription':
-    'Sign in with a subscription',
+  'hermesMotor.subscription': 'Sign in with a subscription',
   'hermesMotor.signingIn':
     'Finish the sign-in in your browser. If the page gives you a code to paste back, paste it below.',
-  'hermesMotor.answerPlaceholder':
-    'Paste the code or answer here',
-  'hermesMotor.send':
-    'Send',
-  'hermesMotor.apiKey':
-    'Or use an API key',
-  'hermesMotor.provider':
-    'Provider',
-  'hermesMotor.keyPlaceholder':
-    'API key',
+  'hermesMotor.answerPlaceholder': 'Paste the code or answer here',
+  'hermesMotor.send': 'Send',
+  'hermesMotor.apiKey': 'Or use an API key',
+  'hermesMotor.provider': 'Provider',
+  'hermesMotor.keyPlaceholder': 'API key',
   'hermesMotor.keyNote':
     'The key goes straight to ~/.hermes/.env on the server over SSH; it never appears in a command line.',
-  'hermesMotor.save':
-    'Save',
+  'hermesMotor.save': 'Save',
   'hermesMotor.signedIn':
     'Signed in. The chat restarted with the new motor; pick its model in the composer.',
-  'hermesMotor.signInFailed':
-    'The sign-in did not finish. Try again, or use an API key.',
+  'hermesMotor.signInFailed': 'The sign-in did not finish. Try again, or use an API key.',
   'hermesMotor.keySaved':
     'Key saved. The chat restarted with the new motor; pick its model in the composer.',
-  'hermesMotor.missing':
-    'Hermes has no motor yet, so it cannot answer.',
-  'hermesMotor.configure':
-    'Set up the motor',
-  'cloudRemote.title':
-    'Remote through the cloud',
+  'hermesMotor.missing': 'Hermes has no motor yet, so it cannot answer.',
+  'hermesMotor.configure': 'Set up the motor',
+  'cloudRemote.title': 'Remote through the cloud',
   'cloudRemote.description':
     'Use your chats from the phone anywhere: Athena connects out to your sync server and the phone opens a page there, signed in to the same account. Nothing on this computer listens on the network.',
-  'cloudRemote.needAccount':
-    'Sign in to the Athena cloud account first',
-  'cloudRemote.needAccountHint':
-    'Preferences → Account; the phone joins the same account.',
-  'cloudRemote.off':
-    'Off',
-  'cloudRemote.on':
-    'On · {phones} phone(s) connected',
-  'cloudRemote.connecting':
-    'Connecting to the server…',
-  'cloudRemote.turnOn':
-    'Turn on',
-  'cloudRemote.turnOff':
-    'Turn off',
-  'cloudRemote.pairTitle':
-    'Pair a phone',
+  'cloudRemote.needAccount': 'Sign in to the Athena cloud account first',
+  'cloudRemote.needAccountHint': 'Preferences → Account; the phone joins the same account.',
+  'cloudRemote.off': 'Off',
+  'cloudRemote.on': 'On · {phones} phone(s) connected',
+  'cloudRemote.connecting': 'Connecting to the server…',
+  'cloudRemote.turnOn': 'Turn on',
+  'cloudRemote.turnOff': 'Turn off',
+  'cloudRemote.pairTitle': 'Pair a phone',
   'cloudRemote.pairHint':
     'Shows a QR code that signs the phone in to this account. It works once, for two minutes.',
-  'cloudRemote.pair':
-    'Show QR code',
-  'cloudRemote.qrAlt':
-    'QR code to pair a phone',
-  'cloudRemote.scan':
-    'Scan with the phone camera',
+  'cloudRemote.pair': 'Show QR code',
+  'cloudRemote.qrAlt': 'QR code to pair a phone',
+  'cloudRemote.scan': 'Scan with the phone camera',
   'cloudRemote.expires':
     'Expires in {seconds}s. Then add the page to the home screen to open it like an app.',
   'cloudRemote.note':
     'The phone sees the chats open in Athena (Claude, Hermes and the others), sends messages, approves or denies what they ask and stops a turn. Traffic goes over HTTPS to your server, which only links devices of this account.',
-  'hermesPanel.views':
-    'Hermes views',
-  'hermesPanel.chat':
-    'Chat',
-  'hermesPanel.panel':
-    'Dashboard',
-  'hermesPanel.title':
-    'Hermes dashboard',
+  'hermesPanel.views': 'Hermes views',
+  'hermesPanel.chat': 'Chat',
+  'hermesPanel.panel': 'Dashboard',
+  'hermesPanel.title': 'Hermes dashboard',
   'hermesPanel.opening':
     'Opening the Hermes dashboard… The first time it builds its web page, which can take a minute.',
   'hermesPanel.note':
     'The Hermes dashboard itself: skills, MCP connections, tools, cron, sessions and keys. Reached through a private SSH tunnel.',
-  'hermesPanel.reload':
-    'Reload',
-  'hermesPanel.openBrowser':
-    'Open in the browser',
+  'hermesPanel.reload': 'Reload',
+  'hermesPanel.openBrowser': 'Open in the browser',
   'hermesMotor.pasteWhole':
     'Copy the whole code from the page, including the # and what follows it.',
-  'agentAccounts.hermesTitle':
-    'Hermes',
+  'agentAccounts.hermesTitle': 'Hermes',
   'agentAccounts.hermesDesc':
     'Choose where Hermes chats run: on this Mac, or on your server over SSH.',
-  'agentAccounts.hermesLocal':
-    'Runs on this Mac',
-  'agentAccounts.hermesOnHost':
-    'Runs on {host} over SSH',
-  'agentAccounts.hermesWhere':
-    'Where Hermes runs',
-  'agentAccounts.hermesThisMac':
-    'This Mac',
-  'agentAccounts.hermesVps':
-    'VPS (SSH)',
-  'agentAccounts.hermesHost':
-    'Server',
-  'agentAccounts.hermesFolder':
-    'Folder on the server',
-  'agentAccounts.hermesFolderPlaceholder':
-    'home folder',
-  'agentAccounts.hermesTest':
-    'Test connection',
-  'agentAccounts.hermesReached':
-    'Connected. Hermes chats will work in {home}.',
+  'agentAccounts.hermesLocal': 'Runs on this Mac',
+  'agentAccounts.hermesOnHost': 'Runs on {host} over SSH',
+  'agentAccounts.hermesWhere': 'Where Hermes runs',
+  'agentAccounts.hermesThisMac': 'This Mac',
+  'agentAccounts.hermesVps': 'VPS (SSH)',
+  'agentAccounts.hermesHost': 'Server',
+  'agentAccounts.hermesFolder': 'Folder on the server',
+  'agentAccounts.hermesFolderPlaceholder': 'home folder',
+  'agentAccounts.hermesTest': 'Test connection',
+  'agentAccounts.hermesReached': 'Connected. Hermes chats will work in {home}.',
   'agentAccounts.hermesRemoteNote':
     'Use a host from ~/.ssh/config that logs in with a key. Hermes must be installed on the server; the chat runs `hermes acp` there.',
-  'agentAccounts.expired':
-    'Session expired, sign in again',
-  'widget.sessionExpired':
-    'signed out or session expired',
-  'widget.signInFromAccounts':
-    'Sign in again from Agent accounts to see live usage.',
-  'widget.openAgentAccounts':
-    'Open agent accounts',
-  'widget.claudeAccounts':
-    'Claude accounts',
-  'widget.claudeAccountActive':
-    'active',
-  'widget.claudeAccountSwitchTo':
-    'Switch to {name}',
-  'widget.claudeAccountSignedOut':
-    'signed out',
-  'devServer.run':
-    'Run project (right-click to pick the script)',
-  'devServer.starting':
-    'Starting {script}… click to see the terminal',
-  'devServer.openPreview':
-    'Open {url}',
-  'devServer.stop':
-    'Stop server',
-  'devServer.showTerminal':
-    'Show the server terminal',
-  'devServer.noFolder':
-    'This project has no folder to run',
-  'devServer.noScript':
-    'No dev script found',
-  'devServer.noScriptHint':
-    'Add a dev or start script to package.json.',
-  'devServer.previewName':
-    'Preview · {host}',
-  'claudeChat.thoughtFor':
-    'Thought for {seconds}s',
+  'agentAccounts.expired': 'Session expired, sign in again',
+  'widget.sessionExpired': 'signed out or session expired',
+  'widget.signInFromAccounts': 'Sign in again from Agent accounts to see live usage.',
+  'widget.openAgentAccounts': 'Open agent accounts',
+  'widget.claudeAccounts': 'Claude accounts',
+  'widget.claudeAccountActive': 'active',
+  'widget.claudeAccountSwitchTo': 'Switch to {name}',
+  'widget.claudeAccountSignedOut': 'signed out',
+  'devServer.run': 'Run project (right-click to pick the script)',
+  'devServer.starting': 'Starting {script}… click to see the terminal',
+  'devServer.openPreview': 'Open {url}',
+  'devServer.stop': 'Stop server',
+  'devServer.showTerminal': 'Show the server terminal',
+  'devServer.noFolder': 'This project has no folder to run',
+  'devServer.noScript': 'No dev script found',
+  'devServer.noScriptHint': 'Add a dev or start script to package.json.',
+  'devServer.previewName': 'Preview · {host}',
+  'claudeChat.thoughtFor': 'Thought for {seconds}s',
   'claudeChat.workingVerbs':
     'Brewing|Wrangling|Finagling|Pondering|Crafting|Tinkering|Conjuring|Noodling|Percolating|Simmering|Whirring|Forging',
-  'claudeChat.workingElapsed':
-    '{seconds}s · esc to interrupt',
-  'claudeChat.ioIn':
-    'IN',
-  'claudeChat.ioOut':
-    'OUT',
-  'common.retry':
-    'Try again',
-  'hermesPanel.failed':
-    'The Hermes dashboard could not open',
-  'cloudRemote.connectionFailed':
-    'Not connected to the server',
-  'cloudRemote.reconnect':
-    'Reconnect',
-  'cloudRemote.pairFailed':
-    'Could not create a pairing code',
-  'devServer.started':
-    'Running {command}',
-  'devServer.listening':
-    'Server up at {url}',
-  'devServer.openPreviewAction':
-    'Open preview',
-  'claudeAccounts.switched':
-    'Claude account: {name}',
-  'commands.title':
-    'Search and act',
-  'commands.placeholder':
-    'Actions, chats, projects… (⌘K)',
-  'commands.suggested':
-    'Suggested',
-  'commands.sectionChat':
-    'Chats',
-  'commands.sectionAccount':
-    'Claude accounts',
-  'commands.sectionProject':
-    'Project',
-  'commands.sectionHermes':
-    'Hermes',
-  'commands.sectionRemote':
-    'Phone remote',
-  'commands.sectionApp':
-    'Athena',
-  'commands.newChatWith':
-    'New chat with {agent}',
-  'commands.needsProject':
-    'Create a project first',
-  'commands.newTerminal':
-    'New terminal…',
-  'commands.interrupt':
-    'Stop the current turn',
-  'commands.compact':
-    'Compact this conversation',
-  'commands.useAccount':
-    'Use Claude account: {name}',
-  'commands.runProject':
-    'Run project',
-  'commands.remoteOn':
-    'Turn on remote through the cloud',
-  'commands.remoteOff':
-    'Turn off remote through the cloud',
-  'commands.usage':
-    'AI usage',
-  'commands.recentChats':
-    'Recent chats',
-  'commands.mcp':
-    'Manage MCP servers',
-  'commands.plugins':
-    'Plugin marketplace',
-  'commands.theme':
-    'Change theme',
-  'claudeChat.showEarlier':
-    'Show {count} earlier messages',
-  'claudeChat.composerHints':
-    '↩ send · ⇧↩ new line · Esc stop · / commands · ⌘K actions',
-  'claudeChat.emptyTitleAgent':
-    'What should {agent} work on?',
-  'claudeChat.placeholderAgent':
-    'Ask {agent} to build, fix or explain something.',
-  'claudeChat.agyNotFoundTitle':
-    'Antigravity CLI is not installed',
-  'claudeChat.agyNotFoundBody':
-    'Install agy from Preferences → Agent accounts, then try again.',
-  'claudeChat.grokNotFoundTitle':
-    'Grok Build is not installed',
-  'claudeChat.grokNotFoundBody':
-    'Install grok from Preferences → Agent accounts, then try again.',
-  'claudeChat.kimiNotFoundTitle':
-    'Kimi Code is not installed',
-  'claudeChat.kimiNotFoundBody':
-    'Install kimi from Preferences → Agent accounts, then try again.',
-  'claudeChat.hermesNotFoundTitle':
-    'Hermes is not installed here',
+  'claudeChat.workingElapsed': '{seconds}s · esc to interrupt',
+  'claudeChat.ioIn': 'IN',
+  'claudeChat.ioOut': 'OUT',
+  'common.retry': 'Try again',
+  'hermesPanel.failed': 'The Hermes dashboard could not open',
+  'cloudRemote.connectionFailed': 'Not connected to the server',
+  'cloudRemote.reconnect': 'Reconnect',
+  'cloudRemote.pairFailed': 'Could not create a pairing code',
+  'devServer.started': 'Running {command}',
+  'devServer.listening': 'Server up at {url}',
+  'devServer.openPreviewAction': 'Open preview',
+  'claudeAccounts.switched': 'Claude account: {name}',
+  'commands.title': 'Search and act',
+  'commands.placeholder': 'Actions, chats, projects… (⌘K)',
+  'commands.suggested': 'Suggested',
+  'commands.sectionChat': 'Chats',
+  'commands.sectionAccount': 'Claude accounts',
+  'commands.sectionProject': 'Project',
+  'commands.sectionHermes': 'Hermes',
+  'commands.sectionRemote': 'Phone remote',
+  'commands.sectionApp': 'Athena',
+  'commands.newChatWith': 'New chat with {agent}',
+  'commands.needsProject': 'Create a project first',
+  'commands.newTerminal': 'New terminal…',
+  'commands.interrupt': 'Stop the current turn',
+  'commands.newConversationDetail': 'Same tab, empty context; the current one stays in the history',
+  'commands.splitWithPrevious': 'Split with the previous tab',
+  'commands.splitWithPreviousDetail': 'Shows the tab you came from beside this one',
+  'commands.openPaneAlone': 'Open this pane alone',
+  'commands.openPaneAloneDetail': 'Its own tab; the split tab stays as it is',
+  'commands.compact': 'Compact this conversation',
+  'commands.useAccount': 'Use Claude account: {name}',
+  'commands.runProject': 'Run project',
+  'commands.remoteOn': 'Turn on remote through the cloud',
+  'commands.remoteOff': 'Turn off remote through the cloud',
+  'commands.usage': 'AI usage',
+  'commands.recentChats': 'Recent chats',
+  'commands.mcp': 'Manage MCP servers',
+  'commands.plugins': 'Plugin marketplace',
+  'commands.theme': 'Change theme',
+  'claudeChat.showEarlier': 'Show {count} earlier messages',
+  'claudeChat.newConversation': 'New conversation',
+  'claudeChat.newConversationBusy': 'Stop the current turn to start a new conversation',
+  'claudeChat.pastConversations': 'Past conversations',
+  'claudeChat.pastConversationsShort': 'History',
+  'claudeChat.searchConversations': 'Search conversations…',
+  'claudeChat.noPastConversations': 'No earlier conversation in this folder.',
+  'claudeChat.conversationHere': 'here',
+  'claudeChat.conversationOpen': 'open',
+  'claudeChat.imageOpen': 'Open image',
+  'claudeChat.imageViewer': 'Image viewer',
+  'claudeChat.imageCount': '{index} of {total}',
+  'claudeChat.imageActual': 'Click the image for actual size · ← → to page · Esc to close',
+  'claudeChat.imageFit': 'Click the image to fit it',
+  'claudeChat.imageClose': 'Close',
+  'claudeChat.imagePrevious': 'Previous image',
+  'claudeChat.imageNext': 'Next image',
+  'claudeChat.removeAttachment': 'Remove attachment',
+  'claudeChat.mentionFiles': 'Project files',
+  'claudeChat.cousins': 'Cousins',
+  'claudeChat.cousinsHint':
+    'Other agents this Claude may hand tasks to; they run on their own plans',
+  'claudeChat.cousinsNone': 'No cousin agent installed (Codex, Kimi or Antigravity).',
+  'claudeChat.cousinsNotInstalled': 'not installed',
+  'claudeChat.cousinsRestart': 'The chat restarts after its turn to connect them.',
+  'claudeChat.effortLevel.ultra': 'Ultra',
+  'claudeChat.codexNotFoundTitle': 'Codex is not installed',
+  'claudeChat.codexNotFoundBody':
+    'Install the Codex CLI (npm install -g @openai/codex), sign in with codex login, then try again.',
+  'claudeChat.cousinLink': "Claude's cousin",
+  'claudeChat.cousinLinked': "In Claude's wing",
+  'claudeChat.cousinLinkHint':
+    'Links this Codex to a Claude chat in this project: Claude leads in Master mode and hands Codex well-defined tasks, which run on your ChatGPT plan.',
+  'claudeChat.cousinLinkNone': 'Open a Claude chat in this project to link it.',
+  'claudeChat.cousinLinkPick': 'Link to which Claude chat?',
+  'claudeChat.cousinUnlink': 'Unlink',
+  'claudeChat.cousinGoToClaude': 'Go to the Claude chat',
+  'claudeChat.cousinTasks': 'Tasks from Claude',
+  'claudeChat.cousinTasksEmpty':
+    'Nothing delegated yet. Ask in the Claude chat: it hands Codex the well-defined tasks.',
+  'claudeChat.sendToClaude': 'Send to Claude',
+  'claudeChat.sendToClaudeHint':
+    'Tells the Claude chat what you did here since the last update: a short summary, sent only when you click.',
+  'claudeChat.cousinTaskNotice': 'Task from Claude · {mode}',
+  'claudeChat.cousinModeRead': 'read-only',
+  'claudeChat.cousinModeWrite': 'may edit files',
+  'claudeChat.videoComment': 'Comment here',
+  'claudeChat.videoCommentHint': 'Add a note at this moment of the video to your message',
+  'claudeChat.videoReveal': 'Show in Finder',
+  'claudeChat.composerHints': '↩ send · ⇧↩ new line · Esc stop · / commands · ⌘K actions',
+  'claudeChat.emptyTitleAgent': 'What should {agent} work on?',
+  'claudeChat.placeholderAgent': 'Ask {agent} to build, fix or explain something.',
+  'claudeChat.agyNotFoundTitle': 'Antigravity CLI is not installed',
+  'claudeChat.agyNotFoundBody': 'Install agy from Preferences → Agent accounts, then try again.',
+  'claudeChat.grokNotFoundTitle': 'Grok Build is not installed',
+  'claudeChat.grokNotFoundBody': 'Install grok from Preferences → Agent accounts, then try again.',
+  'claudeChat.kimiNotFoundTitle': 'Kimi Code is not installed',
+  'claudeChat.kimiNotFoundBody': 'Install kimi from Preferences → Agent accounts, then try again.',
+  'claudeChat.hermesNotFoundTitle': 'Hermes is not installed here',
   'claudeChat.hermesNotFoundBody':
     'Install Hermes from Preferences → Agent accounts, or point the Hermes chat at your VPS there.',
-  'claudeChat.signInTitle':
-    'Sign in again',
+  'claudeChat.signInTitle': 'Sign in again',
   'claudeChat.signInBody':
     'The agent says this account is not signed in. Sign in from Preferences → Agent accounts, then try again.',
-  'claudeChat.hostKeyTitle':
-    'The server identity changed',
+  'claudeChat.hostKeyTitle': 'The server identity changed',
   'claudeChat.hostKeyBody':
     'SSH refused to connect because the server key is not the one it knew. If you reinstalled or replaced the server, accept its new key once in a terminal (ssh <host>); otherwise check who answers at that address.',
-  'claudeChat.limitWeekly':
-    'You\'ve used {percent}% of your weekly limit',
-  'claudeChat.limitSession':
-    'You\'ve used {percent}% of your 5-hour limit',
-  'claudeChat.usageResetsIn':
-    'resets in {time}',
-  'claudeChat.usageGetMore':
-    'Get more usage',
-  'claudeChat.usageView':
-    'View usage',
-  'claudeChat.usageTitle':
-    'Account & usage',
-  'claudeChat.usageAccount':
-    'Account',
-  'claudeChat.usageAuth':
-    'Auth method',
-  'claudeChat.usageAuthClaude':
-    'Claude AI',
-  'claudeChat.usageEmail':
-    'Email',
-  'claudeChat.usagePlan':
-    'Plan',
-  'claudeChat.usageSection':
-    'Usage',
-  'claudeChat.usageSession':
-    'Session (5h)',
-  'claudeChat.usageWeekly':
-    'Weekly (7 days)',
-  'claudeChat.usageOpus':
-    'Opus (7 days)',
-  'claudeChat.usageUnavailable':
-    'Usage could not be read right now.',
-  'claudeChat.usageManage':
-    'Manage usage on claude.ai',
-  'features.secondBrain.title':
-    'Second Brain',
+  'claudeChat.limitWeekly': "You've used {percent}% of your weekly limit",
+  'claudeChat.limitSession': "You've used {percent}% of your 5-hour limit",
+  'claudeChat.usageResetsIn': 'resets in {time}',
+  'claudeChat.usageGetMore': 'Get more usage',
+  'claudeChat.usageView': 'View usage',
+  'claudeChat.usageTitle': 'Account & usage',
+  'claudeChat.usageAccount': 'Account',
+  'claudeChat.usageAuth': 'Auth method',
+  'claudeChat.usageAuthClaude': 'Claude AI',
+  'claudeChat.usageEmail': 'Email',
+  'claudeChat.usagePlan': 'Plan',
+  'claudeChat.usageSection': 'Usage',
+  'claudeChat.usageSession': 'Session (5h)',
+  'claudeChat.usageWeekly': 'Weekly (7 days)',
+  'claudeChat.usageOpus': 'Opus (7 days)',
+  'claudeChat.usageUnavailable': 'Usage could not be read right now.',
+  'claudeChat.usageManage': 'Manage usage on claude.ai',
+  'features.secondBrain.title': 'Second Brain',
   'features.secondBrain.description':
     'Index your markdown vault (Obsidian) so every agent searches it and reads only the passages it needs.',
   'features.secondBrain.keywords':
     'obsidian vault notes knowledge memory search graph markdown second brain',
-  'commands.sectionBrain':
-    'Second Brain',
-  'brain.title':
-    'Second Brain',
-  'brain.short':
-    'Brain',
-  'brain.open':
-    'Open the Second Brain',
-  'brain.keywords':
-    'obsidian vault notes search graph',
-  'brain.reindexCommand':
-    'Reindex the Second Brain',
-  'brain.offTitle':
-    'The Second Brain is off',
+  'features.screenCapture.title': 'Screen capture',
+  'features.screenCapture.description':
+    'Agents can see this computer: list the open windows and capture a display, a window of any app or a region, then show the image in the chat. macOS asks for Screen Recording before the first capture.',
+  'features.screenCapture.keywords': 'screenshot capture print screen window image see vision',
+  'features.cousins.title': 'Cousin agents',
+  'features.cousins.description':
+    'Connect Codex, Kimi or Antigravity to a Claude chat (the Cousins chip under the message box): Claude hands them well-scoped tasks (tests, boilerplate, a review, a search), which run on their own plans instead of Claude tokens.',
+  'features.cousins.keywords':
+    'cousins codex kimi antigravity delegate other agents gpt openai plan save tokens',
+  'commands.sectionBrain': 'Second Brain',
+  'brain.title': 'Second Brain',
+  'brain.short': 'Brain',
+  'brain.open': 'Open the Second Brain',
+  'brain.keywords': 'obsidian vault notes search graph',
+  'brain.reindexCommand': 'Reindex the Second Brain',
+  'brain.offTitle': 'The Second Brain is off',
   'brain.offHint':
     'Turn it on to index your notes vault and give every agent search over it, instead of reading whole notes.',
-  'brain.turnOn':
-    'Turn on',
-  'brain.noVaultTitle':
-    'No vault found',
+  'brain.turnOn': 'Turn on',
+  'brain.noVaultTitle': 'No vault found',
   'brain.noVaultHint':
     'Choose the folder of your markdown vault. Notes stay where they are; Athena only keeps an index.',
-  'brain.chooseVault':
-    'Choose vault',
-  'brain.changeVault':
-    'Change vault',
-  'brain.errorTitle':
-    'Couldn\'t open the vault',
-  'brain.indexing':
-    'Indexing your notes…',
-  'brain.indexingHint':
-    'The first time reads every note; after that only what changed.',
-  'brain.stats':
-    '{notes} notes · {links} connections',
-  'brain.savings':
-    'agents read {pct}% less ({served} tokens served)',
-  'brain.graphMode':
-    'Graph view',
-  'brain.modeVault':
-    'Whole vault',
-  'brain.modeLocal':
-    'Around the note',
-  'brain.reindex':
-    'Reindex',
-  'brain.reindexHint':
-    'Reads the notes that changed since the last scan',
-  'brain.binaryMissingTitle':
-    'Agents can\'t reach the Second Brain yet',
+  'brain.chooseVault': 'Choose vault',
+  'brain.changeVault': 'Change vault',
+  'brain.errorTitle': "Couldn't open the vault",
+  'brain.indexing': 'Indexing your notes…',
+  'brain.indexingHint': 'The first time reads every note; after that only what changed.',
+  'brain.stats': '{notes} notes · {links} connections',
+  'brain.savings': 'agents read {pct}% less ({served} tokens served)',
+  'brain.graphMode': 'Graph view',
+  'brain.modeVault': 'Whole vault',
+  'brain.modeLocal': 'Around the note',
+  'brain.reindex': 'Reindex',
+  'brain.reindexHint': 'Reads the notes that changed since the last scan',
+  'brain.binaryMissingTitle': "Agents can't reach the Second Brain yet",
   'brain.binaryMissingHint':
     'The athena-brain server is missing. In development, build it with: cd src-tauri && cargo build --bin athena-brain',
-  'brain.searchLabel':
-    'Search the vault',
-  'brain.searchPlaceholder':
-    'Search notes, decisions, sessions…',
+  'brain.searchLabel': 'Search the vault',
+  'brain.searchPlaceholder': 'Search notes, decisions, sessions…',
   'brain.searchHint':
     'Same search the agents use: ranked passages, not whole notes. Accents are ignored.',
-  'brain.noResults':
-    'Nothing found',
-  'brain.lines':
-    'lines {from}–{to}',
-  'brain.tokens':
-    '{count} tokens',
-  'brain.truncated':
-    'Showing {shown} of {total} notes',
-  'brain.emptyGraph':
-    'No notes to draw yet',
-  'brain.pickNoteTitle':
-    'Pick a note',
-  'brain.pickNoteHint':
-    'Click a node in the graph or a search result to see its connections.',
-  'brain.opening':
-    'Opening the note…',
-  'brain.openInObsidian':
-    'Open in Obsidian',
-  'brain.backlinks':
-    'Linked from',
-  'brain.linksOut':
-    'Links to',
+  'brain.noResults': 'Nothing found',
+  'brain.lines': 'lines {from}–{to}',
+  'brain.tokens': '{count} tokens',
+  'brain.truncated': 'Showing {shown} of {total} notes',
+  'brain.emptyGraph': 'No notes to draw yet',
+  'brain.pickNoteTitle': 'Pick a note',
+  'brain.pickNoteHint': 'Click a node in the graph or a search result to see its connections.',
+  'brain.opening': 'Opening the note…',
+  'brain.openInObsidian': 'Open in Obsidian',
+  'brain.backlinks': 'Linked from',
+  'brain.linksOut': 'Links to',
   'brain.panelIntro':
     'Agents get search, section reads and heading-level edits over this vault through the brain_* tools. They write only to the folder of the project they work in and to _insights.',
-  'brain.panelStats':
-    '{notes} notes · {chunks} passages · index {mb} MB',
-  'brain.copyCli':
-    'Copy claude mcp add',
+  'brain.panelStats': '{notes} notes · {chunks} passages · index {mb} MB',
+  'brain.copyCli': 'Copy claude mcp add',
   'brain.copied':
     'Command copied. Paste it in any terminal to give Claude Code the Second Brain outside Athena.',
-  'brain.registerGlobal':
-    'Add to Claude, Antigravity and Kimi',
+  'brain.registerGlobal': 'Add to Claude, Antigravity and Kimi',
   'brain.registered':
     'Added to the global config of Claude, Antigravity and Kimi (read-only outside Athena).',
-  'brain.registerError':
-    'Couldn\'t add it: {error}',
-  'agentMap.title':
-    'Agent map',
-  'agentMap.subtitle':
-    '{count} agents · click an agent for details',
-  'agentMap.open':
-    'Open the agent map',
-  'agentMap.view':
-    'View map',
-  'agentMap.close':
-    'Close',
-  'agentMap.back':
-    'All agents',
-  'agentMap.stripCount':
-    '{count} agents',
-  'agentMap.stripRunning':
-    '{count} running',
-  'agentMap.tokens':
-    '{count} tokens',
-  'agentMap.inContext':
-    '{count} tokens in context',
-  'agentMap.toolUses':
-    '{count} tool calls',
-  'agentMap.agent':
-    'Agent',
-  'agentMap.model':
-    'Model',
-  'agentMap.inherited':
-    'Same as the lead\'s',
-  'agentMap.state':
-    'Status',
-  'agentMap.time':
-    'Time',
-  'agentMap.spent':
-    'Spent',
-  'agentMap.now':
-    'Now',
-  'agentMap.background':
-    'in the background',
-  'agentMap.statusRunning':
-    'Running',
-  'agentMap.statusDone':
-    'Done',
-  'agentMap.statusFailed':
-    'Failed',
-  'agentMap.statusStopped':
-    'Stopped',
-  'agentMap.brief':
-    'Brief from the lead',
-  'agentMap.result':
-    'Result',
-  'agentMap.waiting':
-    'Still working…',
-  'agentMap.noResult':
-    'No result came back.',
-  'agentMap.master':
-    'Master',
+  'brain.registerError': "Couldn't add it: {error}",
+  'agentMap.title': 'Agent map',
+  'agentMap.subtitle': '{count} agents · click an agent for details',
+  'agentMap.open': 'Open the agent map',
+  'agentMap.view': 'View map',
+  'agentMap.close': 'Close',
+  'agentMap.back': 'All agents',
+  'agentMap.stripCount': '{count} agents',
+  'agentMap.stripRunning': '{count} running',
+  'agentMap.tokens': '{count} tokens',
+  'agentMap.inContext': '{count} tokens in context',
+  'agentMap.toolUses': '{count} tool calls',
+  'agentMap.agent': 'Agent',
+  'agentMap.model': 'Model',
+  'agentMap.inherited': "Same as the lead's",
+  'agentMap.state': 'Status',
+  'agentMap.time': 'Time',
+  'agentMap.spent': 'Spent',
+  'agentMap.now': 'Now',
+  'agentMap.background': 'in the background',
+  'agentMap.statusRunning': 'Running',
+  'agentMap.statusDone': 'Done',
+  'agentMap.statusFailed': 'Failed',
+  'agentMap.statusStopped': 'Stopped',
+  'agentMap.brief': 'Brief from the lead',
+  'agentMap.result': 'Result',
+  'agentMap.waiting': 'Still working…',
+  'agentMap.noResult': 'No result came back.',
+  'agentMap.master': 'Master',
   'agentMap.masterOnHint':
-    'Master mode on: Claude splits the work and starts agents (Fable for quick parts, Opus for hard ones). Click to turn off.',
+    'Master mode on: Claude sizes each task and only starts agents when they pay off (Haiku to read, Sonnet to build, Opus for hard calls). Click to turn off.',
   'agentMap.masterOffHint':
     'Master mode off: Claude works alone unless you ask for agents. Click to turn on.',
-  'agentMap.masterToggle':
-    'Master mode (lead a team of agents)',
-  'features.studio.title':
-    'Studio',
-  'features.studio.description':
-    'Review the videos the editing skills produce: play cuts and finals, check them against your style, approve or reject each clip and send the decisions to the chat.',
-  'features.studio.keywords':
-    'video editing reels shorts tiktok clips review corte viral',
-  'commands.sectionStudio':
-    'Studio',
-  'studio.title':
-    'Studio',
-  'studio.short':
-    'Studio',
-  'studio.open':
-    'Open the Studio',
-  'studio.keywords':
-    'video reels shorts clips review',
-  'studio.noFolderTitle':
-    'Pick where your video runs live',
-  'studio.noFolderHint':
-    'The Studio lists the runs the corte-viral skill writes (a runs/ folder inside your video projects). Nothing is moved or rewritten.',
-  'studio.addFolder':
-    'Add folder',
-  'studio.openFolder':
-    'Open the run folder',
-  'studio.refresh':
-    'Refresh',
-  'studio.runs':
-    'Runs',
-  'studio.runsCount':
-    '{count} runs',
-  'studio.noRuns':
-    'No runs yet',
-  'studio.noRunsHint':
-    'Start one by asking Claude to cut a video with the corte-viral skill.',
-  'studio.errorTitle':
-    'Couldn\'t read the runs',
-  'studio.clips':
-    'Clips',
-  'studio.noClips':
-    'No clips in this run yet',
-  'studio.noClipsHint':
-    'Clips appear after the cuts phase.',
-  'studio.pickClip':
-    'Pick a clip',
-  'studio.sourceFinal':
-    'Final',
-  'studio.sourceCut':
-    'Cut',
-  'studio.loadingVideo':
-    'Opening the video…',
-  'studio.noVideo':
-    'No video for this clip yet',
-  'studio.trimStart':
-    'Start',
-  'studio.trimEnd':
-    'End',
-  'studio.frames':
-    '{count} frames',
-  'studio.frameEarlier':
-    'One frame earlier',
-  'studio.frameLater':
-    'One frame later',
-  'studio.checksTitle':
-    'Against the {perfil} profile',
-  'studio.skillNotes':
-    'The skill\'s notes',
-  'studio.transcript':
-    'What is said',
-  'studio.approve':
-    'Approve',
-  'studio.reject':
-    'Reject',
-  'studio.rejectReason':
-    'Why? (goes to the chat)',
-  'studio.notePlaceholder':
-    'A note for this clip',
-  'studio.send':
-    'Send review to the chat',
-  'studio.sendHint':
-    'Approvals, rejections and frame trims go to the Claude chat of this project, which applies them with the skill.',
-  'studio.sentAt':
-    'Last sent {at}',
-  'studio.sent':
-    'Review sent to the chat.',
-  'studio.sendError':
-    'Couldn\'t send: {error}',
-  'studio.phaseMoments':
-    'phase 1 · moments',
-  'studio.phaseCuts':
-    'phase 2 · cuts',
-  'studio.phaseVertical':
-    'phase 3 · vertical',
-  'studio.phaseDelivery':
-    'phase 4 · delivery',
-  'studio.checkPublishability':
-    'Publishability {value} (min {min})',
-  'studio.checkHook':
-    'Hook {value} (min {min})',
-  'studio.checkPayoff':
-    'Payoff {value} (min {min})',
-  'studio.checkTruth':
-    'Faithful to what was said {value} (min {min})',
-  'studio.checkHardFails':
-    '{count} blocking problems',
-  'studio.checkWords':
-    '{count} caption blocks above {max} words',
-  'studio.checkHighlights':
-    '{count} highlights, one every {min}–{max} s',
-  'studio.checkHighlightNumber':
-    '{count} highlights on a number',
-  'studio.checkNoCaptionMap':
-    'No caption map: captions were not checked',
-  'studio.msgHeader':
-    'Studio review — run {run} ({name}), profile {perfil}',
-  'studio.msgApproved':
-    'Approved: {clips}',
-  'studio.msgRejected':
-    'Rejected: {clip} — {reason}',
-  'studio.msgNoReason':
-    'no reason given',
-  'studio.msgTrim':
-    'Trim {clip}: start {start} frames, end {end} frames',
-  'studio.msgNote':
-    'Note on {clip}: {note}',
-  'studio.msgFooter':
-    'Apply this to the corte-viral run at {dir} and continue to the next phase. Trims are in frames of the clip (negative = earlier).',
-  'ui.terminal.waitingOnYou':
-    'Waiting on you',
-  'brain.linkMissing':
-    'That note isn\'t in the vault index yet',
-  'brain.saved':
-    'Note saved and reindexed.',
-  'brain.saveError':
-    'Couldn\'t save: {error}',
-  'brain.noteMode':
-    'Note mode',
-  'brain.discardEdits':
-    'Discard your changes to this note?',
-  'brain.read':
-    'Read',
-  'brain.edit':
-    'Edit',
-  'brain.collapse':
-    'Make the note smaller',
-  'brain.expand':
-    'Read the note wide',
-  'brain.unsaved':
-    'Unsaved changes · ⌘S saves',
-  'brain.noChanges':
-    'No changes',
-  'brain.cancel':
-    'Cancel',
-  'brain.save':
-    'Save',
-  'brain.saving':
-    'Saving…',
-  'brain.properties':
-    'Properties',
-  'brain.readClipped':
-    'Long note: showing the beginning. Edit opens all of it.',
-  'brain.graphHint':
-    'Hover to see connections · drag to move · scroll to zoom · click to open',
+  'agentMap.masterToggle': 'Master mode (lead a team of agents)',
+  'ui.terminal.waitingOnYou': 'Waiting on you',
+  'brain.linkMissing': "That note isn't in the vault index yet",
+  'brain.saved': 'Note saved and reindexed.',
+  'brain.saveError': "Couldn't save: {error}",
+  'brain.noteMode': 'Note mode',
+  'brain.discardEdits': 'Discard your changes to this note?',
+  'brain.read': 'Read',
+  'brain.edit': 'Edit',
+  'brain.collapse': 'Make the note smaller',
+  'brain.expand': 'Read the note wide',
+  'brain.unsaved': 'Unsaved changes · ⌘S saves',
+  'brain.noChanges': 'No changes',
+  'brain.cancel': 'Cancel',
+  'brain.save': 'Save',
+  'brain.saving': 'Saving…',
+  'brain.properties': 'Properties',
+  'brain.readClipped': 'Long note: showing the beginning. Edit opens all of it.',
+  'brain.graphHint': 'Hover to see connections · drag to move · scroll to zoom · click to open',
 } as const
 
 export type MessageKey = keyof typeof en

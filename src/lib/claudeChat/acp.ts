@@ -77,6 +77,20 @@ function toolCallText(content: unknown): string {
     .join('\n')
 }
 
+/** Image blocks of a tool call's content list, in the MCP shape `toolResultImages` reads. */
+function toolCallImages(content: unknown): Json[] {
+  if (!Array.isArray(content)) return []
+  return content.flatMap((entry) =>
+    isObject(entry) &&
+    entry.type === 'content' &&
+    isObject(entry.content) &&
+    entry.content.type === 'image' &&
+    str(entry.content.data)
+      ? [{ type: 'image', data: str(entry.content.data), mimeType: str(entry.content.mimeType) }]
+      : [],
+  )
+}
+
 /** Claude content blocks as ACP prompt blocks. */
 export function acpPromptBlocks(content: unknown[]): Json[] {
   return content.filter(isObject).flatMap((block): Json[] => {
@@ -210,6 +224,7 @@ export function createAcpDriver(options: {
     if (status !== 'completed' && status !== 'failed') return
     const text =
       toolCallText(update.content) || (typeof update.rawOutput === 'string' ? update.rawOutput : '')
+    const images = toolCallImages(update.content)
     out.push({
       type: 'user',
       message: {
@@ -218,7 +233,7 @@ export function createAcpDriver(options: {
           {
             type: 'tool_result',
             tool_use_id: `acp-tool-${str(update.toolCallId)}`,
-            content: text,
+            content: images.length ? [{ type: 'text', text }, ...images] : text,
             is_error: status === 'failed',
           },
         ],

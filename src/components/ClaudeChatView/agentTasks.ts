@@ -1,8 +1,15 @@
 import type { ChatTask } from '../../lib/claudeChat/protocol'
 
+const COUSIN_NAMES: Record<string, string> = {
+  codex: 'Codex',
+  kimi: 'Kimi',
+  antigravity: 'Antigravity',
+}
+
 /** "claude-opus-5-5" → "Opus 5.5", "fable" → "Fable": the name a person knows the model by. */
 export function modelShortName(model: string | null | undefined): string | null {
   if (!model) return null
+  if (COUSIN_NAMES[model]) return COUSIN_NAMES[model]
   const match = /(opus|sonnet|haiku|fable)(?:[-.](\d+)(?:[-.](\d+))?)?/i.exec(model)
   if (!match) return model
   const family = match[1][0].toUpperCase() + match[1].slice(1).toLowerCase()

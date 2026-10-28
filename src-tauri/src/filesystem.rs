@@ -408,6 +408,99 @@ pub fn unwatch_file(state: tauri::State<'_, FileWatchers>, path: String) -> Resu
     Ok(())
 }
 
+/// Most files one listing returns; a chat's `@` search only ever shows the best few.
+const PROJECT_FILES_LIMIT: usize = 20_000;
+/// Folders a walk never enters when the project is not a git repository.
+const SKIPPED_DIRS: &[&str] = &[
+    "node_modules",
+    "target",
+    "dist",
+    "build",
+    ".next",
+    ".nuxt",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "Pods",
+    "DerivedData",
+    ".gradle",
+    "coverage",
+];
+
+/// The files of a project, relative to `cwd`, for the chat's `@` mention: what git tracks plus
+/// untracked files it does not ignore, or a bounded walk outside a repository.
+#[tauri::command]
+pub async fn list_project_files(cwd: String) -> Result<Vec<String>, String> {
+    tokio::task::spawn_blocking(move || list_project_files_inner(Path::new(cwd.trim())))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn list_project_files_inner(cwd: &Path) -> Result<Vec<String>, String> {
+    if !cwd.is_dir() {
+        return Err("not_a_directory".to_string());
+    }
+    let git = crate::git_control::git_command(
+        cwd,
+        &[
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "-z",
+        ],
+    );
+    if let Ok(output) = git {
+        if output.status.success() {
+            let mut files: Vec<String> = output
+                .stdout
+                .split(|byte| *byte == 0)
+                .filter(|raw| !raw.is_empty())
+                .filter_map(|raw| std::str::from_utf8(raw).ok().map(str::to_string))
+                .take(PROJECT_FILES_LIMIT)
+                .collect();
+            files.sort();
+            files.dedup();
+            return Ok(files);
+        }
+    }
+    let mut files = Vec::new();
+    walk_project(cwd, cwd, 0, &mut files);
+    files.sort();
+    Ok(files)
+}
+
+fn walk_project(root: &Path, dir: &Path, depth: usize, out: &mut Vec<String>) {
+    if depth > 12 || out.len() >= PROJECT_FILES_LIMIT {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if out.len() >= PROJECT_FILES_LIMIT {
+            return;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.') && name != ".github" {
+            continue;
+        }
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        let path = entry.path();
+        if kind.is_dir() {
+            if !SKIPPED_DIRS.contains(&name.as_str()) {
+                walk_project(root, &path, depth + 1, out);
+            }
+        } else if kind.is_file() {
+            if let Ok(relative) = path.strip_prefix(root) {
+                out.push(relative.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+}
+
 /// Where a relative path printed in a terminal really is. Agents often write
 /// in another git worktree of the project while the pane stays in the main
 /// checkout, so when the path is not under `cwd` it is looked up under every
@@ -464,6 +557,31 @@ mod tests {
     use super::*;
     use crate::git_control::checked_output;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn lists_project_files_from_git_or_a_walk() {
+        let suffix = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let repo = std::env::temp_dir().join(format!("athena-project-files-{suffix}"));
+        fs::create_dir_all(repo.join("src")).unwrap();
+        fs::create_dir_all(repo.join("node_modules/x")).unwrap();
+        fs::write(repo.join("src/a.ts"), "a").unwrap();
+        fs::write(repo.join("node_modules/x/i.js"), "x").unwrap();
+        fs::write(repo.join(".env"), "SECRET=1").unwrap();
+        // Outside git: a walk that skips dependencies and dot files.
+        assert_eq!(list_project_files_inner(&repo).unwrap(), ["src/a.ts"]);
+        // In git: tracked plus untracked files the ignore rules allow.
+        checked_output(&repo, &["init", "-b", "main"]).unwrap();
+        fs::write(repo.join(".gitignore"), "node_modules\n.env\n").unwrap();
+        fs::write(repo.join("notes.md"), "n").unwrap();
+        assert_eq!(
+            list_project_files_inner(&repo).unwrap(),
+            [".gitignore", "notes.md", "src/a.ts"]
+        );
+        let _ = fs::remove_dir_all(&repo);
+    }
 
     #[test]
     fn finds_a_relative_path_in_a_sibling_worktree() {

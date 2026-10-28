@@ -63,7 +63,7 @@ keyring = { version = "3", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 dirs-next = "2"
 base64 = "0.22"
-image = { version = "0.25", default-features = false, features = ["png", "bmp"] }
+image = { version = "0.25", default-features = false, features = ["png", "bmp", "jpeg"] }
 urlencoding = "2"
 dotenvy = "0.15"
 discord-rich-presence = "1.1.0"
@@ -82,6 +82,11 @@ toml_edit = "0.22"
 # a crate não suporta mobile.
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2"
+
+# Screen and window capture for the `athena-screen` MCP server (bin). Linux is left out: its
+# backends need PipeWire/X11 system libraries the Linux build does not install.
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+xcap = { version = "0.9.8", default-features = false }
 
 # Dependências só-macOS para o bridge nativo do Ghostty (embutir surfaces de
 # terminal numa NSView sobre a WebView do Tauri). Versões alinhadas com as que

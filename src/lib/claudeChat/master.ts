@@ -58,9 +58,27 @@ Size the task:
   - reviewer (Opus) once, at the end, on the finished change.
   For any other kind of help use general-purpose and set model to haiku, sonnet or opus by the same rule. Never pick fable unless the person asks for it.
 
+Your own price matters too. If you are running on Fable, you cost about 2.5 times Opus for every token you read or write, so your work is to decide, plan and check: even at MEDIUM size, send the reading to a scout and each well-scoped change to a builder, keep the architect and the reviewer for the deep parts, and do yourself only a short answer or a one-line fix. On Opus or a cheaper model, the sizes above apply as written.
+
+Cousin agents: when a cousin_run tool is available, other coding agents (Codex, Kimi, Antigravity) are connected to this chat and run on their own plans, so their work costs none of your tokens. For a well-scoped MEDIUM or HIGH piece (tests, boilerplate, a mechanical change across files, an independent review or search), prefer a cousin over the builder; use mode "write" only when the piece is to change files, then check what it changed before you report it.
+
 Give each subagent a self-contained brief: the goal, the files, the constraints and what to return. Keep their reports short. Start your answer with one line naming the size you chose and why (for example "Size: medium, one module; doing it myself."), then work. When subagents finish, combine their results, check what matters, and answer the person yourself.`
+
+/**
+ * The model a subagent runs on when its call names none: a general-purpose agent would otherwise
+ * inherit the lead's, and a Fable lead then fills the map with Fable agents. Agents that name a
+ * model (the team above, or a call with `model`) keep theirs; measured on Claude Code 2.1.310.
+ */
+export const MASTER_SUBAGENT_DEFAULT: MasterModel = 'sonnet'
 
 /** Launch flags that turn a Claude chat into the lead of the team. */
 export function masterArgs(): string[] {
-  return ['--agents', JSON.stringify(MASTER_AGENTS), '--append-system-prompt', MASTER_PROMPT]
+  return [
+    '--agents',
+    JSON.stringify(MASTER_AGENTS),
+    '--append-system-prompt',
+    MASTER_PROMPT,
+    '--settings',
+    JSON.stringify({ env: { CLAUDE_CODE_SUBAGENT_MODEL: MASTER_SUBAGENT_DEFAULT } }),
+  ]
 }

@@ -4,13 +4,17 @@ import {
   DEFAULT_PREFERENCES,
   type Preferences,
   type Project,
+  type WorkspaceHistoryEntry,
+  type WorkspaceTab,
   type WorkspaceViewSnapshot,
 } from './types'
 import {
   captureWorkspaceSnapshot,
   cloneWorkspaceSnapshot,
   compositionLabel,
+  findTabShowingTerminal,
   MAX_WORKSPACE_HISTORY,
+  previousWorkspaceTab,
   pushWorkspaceHistory,
   sanitizeWorkspaceSnapshot,
 } from './workspaceNavigation'
@@ -129,5 +133,60 @@ describe('workspaceNavigation', () => {
 
     expect(original.containers[0].paneIds).toEqual(['terminal-a'])
     expect(compositionLabel(cloned, projects)).toBe('Project A + 1')
+  })
+})
+
+function tab(id: string, paneIds: string[], updatedAt = 1): WorkspaceTab {
+  const base = snapshot()
+  return {
+    id,
+    kind: paneIds.length > 1 ? 'composition' : 'terminal',
+    label: id,
+    snapshot: { ...base, containers: [{ ...base.containers[0], paneIds }] },
+    createdAt: 1,
+    updatedAt,
+  }
+}
+
+function visit(tabId: string, visitedAt: number): WorkspaceHistoryEntry {
+  return { id: `${tabId}-${visitedAt}`, tabId, label: tabId, snapshot: snapshot(), visitedAt }
+}
+
+describe('findTabShowingTerminal', () => {
+  const solo = tab('solo', ['b'])
+  const split = tab('split', ['a', 'b'])
+  const other = tab('other', ['c'])
+
+  it('returns the most recently visited tab that shows the pane, solo or split', () => {
+    const tabs = [solo, split, other]
+    expect(
+      findTabShowingTerminal(tabs, [visit('solo', 1), visit('split', 5)], 'project-a', 'b')?.id,
+    ).toBe('split')
+    expect(
+      findTabShowingTerminal(tabs, [visit('split', 1), visit('solo', 5)], 'project-a', 'b')?.id,
+    ).toBe('solo')
+  })
+
+  it('skips the excluded tab and other projects, and returns null when nothing shows it', () => {
+    expect(findTabShowingTerminal([solo, split], [], 'project-a', 'b', 'split')?.id).toBe('solo')
+    expect(findTabShowingTerminal([solo], [], 'project-b', 'b')).toBeNull()
+    expect(findTabShowingTerminal([other], [], 'project-a', 'b')).toBeNull()
+  })
+})
+
+describe('previousWorkspaceTab', () => {
+  const tabs = [tab('a', ['a'], 3), tab('b', ['b'], 2), tab('c', ['c'], 1)]
+
+  it('walks the history back to the last other tab that still exists', () => {
+    const history = [visit('c', 1), visit('gone', 2), visit('b', 3), visit('a', 4)]
+    expect(previousWorkspaceTab(tabs, history, 3, 'a')?.id).toBe('b')
+    expect(previousWorkspaceTab(tabs, history.slice(0, 2).concat(visit('a', 4)), 2, 'a')?.id).toBe(
+      'c',
+    )
+  })
+
+  it('falls back to the most recently updated other tab without history', () => {
+    expect(previousWorkspaceTab(tabs, [], -1, 'a')?.id).toBe('b')
+    expect(previousWorkspaceTab([tabs[0]], [], -1, 'a')).toBeNull()
   })
 })

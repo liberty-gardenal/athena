@@ -4,10 +4,13 @@
 //! free of the GUI stack. Logs go to stderr only; stdout carries JSON-RPC.
 //!
 //! Usage:
-//!   athena-brain serve  --vault <path> [--db <path>] [--allow-write <folder>]... [--read-only]
+//!   athena-brain serve  --vault <path> [--db <path>] [--allow-write <folder>]... [--allow-write-cwd] [--read-only]
 //!   athena-brain index  --vault <path> [--db <path>] [--full]
 //!   athena-brain stats  --vault <path> [--db <path>] [--json]
 //!   athena-brain search --vault <path> [--db <path>] <query...>
+//!
+//! `--allow-write-cwd` also allows the vault context that owns the working directory (from
+//! `_brain/routing.json`), so one user-wide registration follows whichever project a session is in.
 
 #[path = "../brain_core.rs"]
 mod brain_core;
@@ -16,10 +19,12 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use brain_core::{handle_mcp_body, spawn_watcher, Brain, BrainConfig, SearchQuery, SERVER_NAME};
+use brain_core::{
+    context_for_cwd, handle_mcp_body, spawn_watcher, Brain, BrainConfig, SearchQuery, SERVER_NAME,
+};
 
 const USAGE: &str = "usage:
-  athena-brain serve  --vault <path> [--db <path>] [--allow-write <folder>]... [--read-only]
+  athena-brain serve  --vault <path> [--db <path>] [--allow-write <folder>]... [--allow-write-cwd] [--read-only]
   athena-brain index  --vault <path> [--db <path>] [--full]
   athena-brain stats  --vault <path> [--db <path>] [--json]
   athena-brain search --vault <path> [--db <path>] <query...>";
@@ -29,6 +34,7 @@ struct Args {
     vault: Option<PathBuf>,
     db: Option<PathBuf>,
     allow_write: Vec<String>,
+    allow_write_cwd: bool,
     read_only: bool,
     full: bool,
     json: bool,
@@ -42,6 +48,7 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
         vault: None,
         db: None,
         allow_write: Vec::new(),
+        allow_write_cwd: false,
         read_only: false,
         full: false,
         json: false,
@@ -60,6 +67,7 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
             "--vault" => args.vault = Some(PathBuf::from(take_value(&mut i)?)),
             "--db" => args.db = Some(PathBuf::from(take_value(&mut i)?)),
             "--allow-write" => args.allow_write.push(take_value(&mut i)?),
+            "--allow-write-cwd" => args.allow_write_cwd = true,
             "--read-only" => args.read_only = true,
             "--full" => args.full = true,
             "--json" => args.json = true,
@@ -79,10 +87,19 @@ fn open(args: &Args) -> Result<Brain, String> {
         .vault
         .clone()
         .ok_or_else(|| format!("--vault is required\n{USAGE}"))?;
+    let mut allow_write = args.allow_write.clone();
+    if args.allow_write_cwd {
+        let cwd = std::env::current_dir().ok();
+        if let Some(context) = context_for_cwd(&vault, cwd.as_deref().and_then(|p| p.to_str())) {
+            if !allow_write.contains(&context) {
+                allow_write.insert(0, context);
+            }
+        }
+    }
     Brain::open(BrainConfig {
         vault,
         db: args.db.clone(),
-        allow_write: args.allow_write.clone(),
+        allow_write,
         read_only: args.read_only,
     })
 }
@@ -91,6 +108,10 @@ fn run(args: Args) -> Result<(), String> {
     match args.command.as_str() {
         "serve" => {
             let brain = Arc::new(open(&args)?);
+            eprintln!(
+                "[{SERVER_NAME}] writable folders: {:?}",
+                brain.config().allow_write
+            );
             match brain.scan(false) {
                 Ok(r) => eprintln!(
                     "[{SERVER_NAME}] indexed {} notes / {} chunks in {} ms (+{} ~{} -{} evicted {})",

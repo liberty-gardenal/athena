@@ -34,9 +34,10 @@ export function BrainPanel() {
       setVault(found)
       if (!found) return
       void open()
-      // Outside Athena there is no working directory, so the server only reads.
+      // A user-wide registration has no single project: the server writes to the context that
+      // owns the session's working directory, plus `_insights/`.
       const launch = await brainLaunch(found, null).catch(() => null)
-      if (live) setSpec(launch)
+      if (live) setSpec(launch ? { ...launch, args: [...launch.args, '--allow-write-cwd'] } : null)
     })
     return () => {
       live = false

@@ -29,6 +29,76 @@ fn check_token(request: &tiny_http::Request) -> bool {
         .any(|h| h.field.equiv("X-Athena-Token") && h.value.as_str() == expected)
 }
 
+/// Cousin tasks handed to a Codex chat open in Athena, waiting for the webview's answer.
+static COUSIN_RUNS: OnceLock<
+    std::sync::Mutex<std::collections::HashMap<String, std::sync::mpsc::Sender<serde_json::Value>>>,
+> = OnceLock::new();
+/// The webview says at once whether it took the task; silence means no chat can (or no webview).
+const COUSIN_ACK: Duration = Duration::from_secs(5);
+/// A task in a visible chat may wait on the person (approvals); past this it is reported stopped.
+const COUSIN_RUN_LIMIT: Duration = Duration::from_secs(15 * 60);
+
+fn cousin_runs() -> &'static std::sync::Mutex<
+    std::collections::HashMap<String, std::sync::mpsc::Sender<serde_json::Value>>,
+> {
+    COUSIN_RUNS.get_or_init(Default::default)
+}
+
+/// Endpoint and token of this listener, for Athena's own helper servers (the cousins server).
+pub fn local_endpoint() -> Option<(String, String)> {
+    wait_for_listener_port().map(|port| (listener_endpoint(port), init_token().to_string()))
+}
+
+/// The webview's answer to a cousin task: `{status: "accepted"}` first, then the outcome
+/// (`{status: "done", ok, text}`), or `{status: "unavailable"}` when no Codex chat can take it.
+#[tauri::command]
+pub fn cousin_bridge_reply(id: String, result: serde_json::Value) {
+    let accepted = result.get("status").and_then(|v| v.as_str()) == Some("accepted");
+    let Ok(mut runs) = cousin_runs().lock() else {
+        return;
+    };
+    let sender = if accepted {
+        runs.get(&id).cloned()
+    } else {
+        runs.remove(&id)
+    };
+    if let Some(sender) = sender {
+        let _ = sender.send(result);
+    }
+}
+
+/// Hands a cousin task to the webview and waits for its outcome.
+fn run_cousin_in_chat(app: &AppHandle, body: &str) -> serde_json::Value {
+    let unavailable = serde_json::json!({ "status": "unavailable" });
+    let Ok(mut payload) = serde_json::from_str::<serde_json::Value>(body) else {
+        return unavailable;
+    };
+    let Some(object) = payload.as_object_mut() else {
+        return unavailable;
+    };
+    let id = nanoid::nanoid!(12);
+    object.insert("id".into(), serde_json::Value::String(id.clone()));
+    let (sender, receiver) = std::sync::mpsc::channel();
+    if let Ok(mut runs) = cousin_runs().lock() {
+        runs.insert(id.clone(), sender);
+    }
+    let _ = app.emit("cousin-bridge://run", &payload);
+    let first = receiver.recv_timeout(COUSIN_ACK).ok();
+    let outcome = match first {
+        Some(answer) if answer.get("status").and_then(|v| v.as_str()) == Some("accepted") => {
+            receiver
+                .recv_timeout(COUSIN_RUN_LIMIT)
+                .unwrap_or_else(|_| serde_json::json!({ "status": "timeout" }))
+        }
+        Some(answer) => answer,
+        None => unavailable,
+    };
+    if let Ok(mut runs) = cousin_runs().lock() {
+        runs.remove(&id);
+    }
+    outcome
+}
+
 fn listener_addr(port: u16) -> String {
     format!("{HOST}:{port}")
 }
@@ -193,7 +263,10 @@ pub fn agent_hooks_settings_path(
     let ai_port = ai_memory_port.unwrap_or(crate::ai_memory::DEFAULT_PORT);
     let ai_on = ai_memory_enabled.unwrap_or(false);
     if let Some(theirs) = crate::ai_memory::claude_hooks(&app, ai_on, ai_port) {
-        if let Some(hooks) = settings.get_mut("hooks").and_then(|value| value.as_object_mut()) {
+        if let Some(hooks) = settings
+            .get_mut("hooks")
+            .and_then(|value| value.as_object_mut())
+        {
             if let Err(error) = crate::ai_memory_hooks::merge_hooks(hooks, &theirs) {
                 eprintln!("[ai_memory] hooks not merged: {error}");
             }
@@ -569,6 +642,19 @@ pub fn start_listener(app: AppHandle) {
             // processo real (claude/codex/opencode) via
             // `curl -X POST /spawn -d '{"agent":"codex","task":"...","mode":"exec"}'`.
             // O Athena emite `agent-spawn`; o front sobe um PTY worker. Campos:
+
+            if url.starts_with("/cousin/run") {
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    let outcome = run_cousin_in_chat(&app, &body);
+                    let header = tiny_http::Header::from_bytes("Content-Type", "application/json")
+                        .expect("static header");
+                    let _ = request.respond(
+                        tiny_http::Response::from_string(outcome.to_string()).with_header(header),
+                    );
+                });
+                continue;
+            }
 
             if url.starts_with("/mcp") {
                 let planner = request

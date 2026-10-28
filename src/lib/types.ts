@@ -179,7 +179,8 @@ export type FeatureId =
   | 'graphify'
   | 'aiMemory'
   | 'secondBrain'
-  | 'studio'
+  | 'screenCapture'
+  | 'cousins'
   | 'mcp'
   | 'playwright'
   | 'orchestrator'
@@ -248,6 +249,10 @@ export type SubTab = {
   view?: ClaudeTabView
   /** Model and permission mode last picked in the chat composer. */
   chat?: ClaudeChatSettings
+  /** Claude chats only: cousin agents (codex, kimi, antigravity) this chat may hand tasks to. */
+  cousins?: string[]
+  /** Codex chats only: the Claude chat tab this Codex is linked to as a cousin. */
+  cousinOf?: string
 }
 
 export type ClaudeTabView = 'chat' | 'terminal'
@@ -916,8 +921,6 @@ export type Preferences = {
   hermesServerLabel?: string
   /** The personal Hermes chat: its conversation and the provider/model picked for it. */
   hermesAssistant?: { sessionId?: string; model?: string }
-  /** Folders the Studio looks for video-editing runs in (corte-viral `runs/`). */
-  studioFolders?: string[]
   /** Markdown vault the Second Brain indexes; unset falls back to the vault Obsidian has open. */
   secondBrainVault?: string
   /** Publishes the open chats to phones paired through the sync server's relay. Off by default. */
@@ -1075,7 +1078,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
     graphify: true,
     aiMemory: false,
     secondBrain: false,
-    studio: false,
+    screenCapture: true,
+    cousins: true,
     gsdSync: false,
     mcp: true,
     playwright: false,

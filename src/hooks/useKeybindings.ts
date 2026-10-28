@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 
+import { activeChatId } from '../lib/appCommands'
 import { APP_SHELL_ID } from '../lib/appShell'
+import { requestChatConversation } from '../lib/claudeChat/conversationEvents'
 import { getLocale, translate } from '../lib/i18n'
 import {
   MAX_RECENT_PROJECT_TABS,
@@ -141,6 +143,40 @@ export function useKeybindings() {
         const container = selectActiveContainer(projects)
         if (!container || container.paneIds.length === 0) return
         projects.closePane(container.projectId, container.paneIds[0])
+        return
+      }
+
+      // Ctrl+N: a fresh conversation in the chat in front. Ctrl+Shift+O: its past conversations.
+      if (ctrl && !e.altKey && (e.key === 'n' || e.key === 'N' || e.key === 'o' || e.key === 'O')) {
+        const isNew = e.key === 'n' || e.key === 'N'
+        if (isNew === e.shiftKey) return
+        const chatId = activeChatId()
+        if (!chatId || useUiStore.getState().activeView !== 'workspace') return
+        e.preventDefault()
+        requestChatConversation(chatId, isNew ? 'new' : 'history')
+        return
+      }
+
+      // Ctrl+\ splits the current tab with the previous one; Ctrl+Shift+\ opens the focused pane
+      // alone in its own tab (the split tab stays as it was).
+      if (ctrl && !e.altKey && (e.key === '\\' || e.key === '|' || e.code === 'Backslash')) {
+        e.preventDefault()
+        const projects = useProjectsStore.getState()
+        const ui = useUiStore.getState()
+        if (e.shiftKey) {
+          const terminalId = ui.activeTerminal?.terminalId ?? projects.workspace.focusedTerminalId
+          const projectId =
+            ui.activeTerminal?.projectId ??
+            projects.workspace.containers.find((c) => terminalId && c.paneIds.includes(terminalId))
+              ?.projectId
+          if (!terminalId || !projectId) return
+          projects.openTerminalWorkspace(projectId, terminalId)
+          ui.setActiveTerminal(projectId, terminalId)
+          ui.requestPaneFocus(terminalId)
+        } else if (!projects.splitWithPreviousTab()) {
+          return
+        }
+        ui.setActiveView('workspace')
         return
       }
 

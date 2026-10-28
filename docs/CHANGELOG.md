@@ -10,7 +10,82 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Codex in the chat.** Codex tabs now open in the same chat as Claude, through Codex's own
+  app-server: streamed answers and reasoning, commands with their output, file edits as diffs, real
+  approval prompts, the plan as a checklist, the context meter, `/compact`, and the model and effort
+  picker with Codex's models. The modes are Ask (workspace sandbox, asks before leaving it), Plan
+  (read-only) and Bypass. A Codex session started in the terminal reopens in the chat, and the
+  terminal stays one click away.
+- **Link Codex to Claude in one click.** The new *Claude's cousin* chip in a Codex chat links it to
+  a Claude chat in the same project: Claude gets Codex as a cousin and Master mode turns on, so
+  Claude leads and hands Codex the well-defined tasks on your ChatGPT plan. The Codex chat lists the
+  tasks Claude delegated, with each result. In the sidebar, a linked Codex moves into the Claude
+  chat's wing: the Claude row shows how many agents it leads and opens like a folder to show them.
+  Composer chips now wrap in narrow panes instead of drawing over each other.
+- **Watch Codex work on Claude's tasks.** When a Codex chat linked to a Claude chat is open, the
+  tasks Claude delegates to Codex run inside it, each in a new conversation marked *Task from
+  Claude*: every step, command and edit shows live, approvals appear there, and Codex's final
+  answer goes back to Claude when it ends. If that chat is closed or busy with your own turn, the
+  task runs in the background as before. *Send to Claude* in the Codex chat tells Claude, in a short
+  summary, what you did there yourself since the last update.
+
 ### Added
+- **Cousin agents.** The new *Cousins* chip under a Claude chat's message box connects Codex, Kimi
+  or Antigravity to that chat. Claude can then hand them well-scoped tasks (tests, boilerplate, a
+  mechanical change across files, an independent review or search): each runs non-interactively
+  in the chat's folder on the cousin's own plan, so it spends none of Claude's tokens, and comes
+  back with its report and the files it changed. Tasks only read by default; Claude asks for
+  write mode when the task is to change files (Codex then runs in its workspace sandbox), cousins
+  never commit, and a task stops after 15 minutes. Each task shows on the agent map with the
+  cousin's name, and Master mode prefers a connected cousin over the Sonnet builder for scoped
+  work. Preferences → Features → Cousin agents turns it off.
+- **`@` mentions and a fuller `/` menu in the chat.** Type `@` to pick a project file from a
+  list that ranks as you type (what git tracks plus untracked files it does not ignore; a walk that
+  skips dependencies outside a repository) and insert it as `@path`. The `/` menu now lists every
+  command and skill with its description, searches descriptions too (`/design` finds
+  `frontend-design` and `apple-design`), scrolls, and follows the mouse.
+- **Images in the chat.** Screenshots and every other image a tool returns (a Read of a PNG,
+  Playwright or Chrome DevTools captures) show as thumbnails on the tool card instead of
+  `[image]`. Click one to open the viewer: fit or actual size, ← → through every image of the
+  conversation, which reads as the work's progress, and Esc to close.
+- **Agents can see the screen.** With Preferences → Features → Screen capture (on by default),
+  every agent gets `screen_list` and `screen_capture`: it can capture a display, a window of any
+  app (Athena included) or a region, and the image shows in the chat. Images go to the agent
+  downscaled (about 1.5–2k tokens each) and the full-resolution PNG is kept in the app data
+  `captures/` folder (newest 300). macOS asks for Screen Recording before the first capture.
+- **Videos in the chat.** A video an agent delivers ("saved output/final.mp4") plays right in the
+  message, with *Comment here*, which puts `[final.mp4 @ 0:12.4]` into your message so the next
+  edit lands on the right moment, and *Show in Finder*. Attach videos and other files with the clip
+  button or by dropping them on the chat: they go to the agent as paths (images still go inline),
+  and the ones you send play in your own message too.
+- **New conversation and past conversations in every chat.** Under the composer, *New
+  conversation* (⌘N / Ctrl+N) starts the same tab over with an empty context, so a long
+  conversation stops resending everything on each turn; the old one stays saved. *History*
+  (⌘⇧O / Ctrl+Shift+O) lists this folder's earlier Claude conversations, newest first, with an
+  accent-insensitive search; picking one reopens it in the tab, or jumps to the tab that already
+  has it open. Both are also in ⌘K.
+- **Split shortcuts.** ⌘\ / Ctrl+\ shows the tab you came from beside the current one; ⌘⇧\ /
+  Ctrl+Shift+\ opens the focused pane alone in its own tab and leaves the split tab as it was;
+  ⌘-click (Ctrl-click) a pane in the sidebar adds it to the current tab. Both shortcuts are in ⌘K.
+
+### Changed
+- **Master mode spends like a lead, also on Fable.** A subagent whose call names no model now
+  runs on Sonnet instead of inheriting the chat's model, so a Fable or Opus chat no longer fills
+  the map with agents on its own engine (the team keeps Haiku for the scout and Opus for the
+  architect and reviewer). And when the chat itself runs on Fable, the lead keeps to deciding and
+  checking: reading goes to the Haiku scout and well-scoped changes to the Sonnet builder even on
+  medium tasks.
+- **Clicking a pane in the sidebar goes to where it already is.** If a tab already shows that pane,
+  alone or in a split, Athena switches to it and keeps its layout, instead of rebuilding the
+  project tab with every pane. Only a pane no tab shows opens in a new tab of its own. ⌘K and the
+  jump list behave the same way.
+- The master mode hint names the engines it now uses (Haiku, Sonnet, Opus) instead of Fable.
+- **Second Brain everywhere, writing to the right project.** *Register for every agent* in
+  Preferences → Second Brain now lets a session write to the vault folder of the project it runs in
+  (plus `_insights/`), so one registration gives the `brain_*` tools to every Claude Code, Codex or
+  OpenCode session on the Mac, not only to chats Athena opens. Agents outside Athena stop reading
+  whole notes from disk.
+
 - **See every project at a glance in the sidebar.** Each chat and each project shows a dot: yellow
   and pulsing while an agent works, yellow with a ring while it waits on you (a permission to
   approve), green when it finished and you have not looked yet. Chats count now too: before, only
@@ -24,17 +99,6 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   server, the chat's own SSH connection carries the `brain_*` tools to it for as long as the chat is
   open. The vault never leaves your computer: Hermes only sees the passages it asks for, through
   a token-protected endpoint on this computer's loopback.
-- **Studio (video review).** Preferences → Features → Studio adds a view for the videos the
-  editing skills produce. Pick the folders where your video projects keep their `runs/` and the
-  Studio lists every corte-viral run with its phase and profile. For each clip it shows the skill's
-  verdict (status, publishability, hook, payoff, faithfulness, blocking problems, warnings and the
-  quality reviewer's notes), plays the cut and the final vertical, draws the waveform, and checks
-  the clip against its style profile (caption blocks of at most 3 words, a highlight every
-  2.6–4.3 s and never on a number, for the viral v1 profile). Approve or reject each clip, leave a
-  note, nudge the start and the end by single frames, and send the review to the project's Claude
-  chat (one is opened if none is running), which applies it with the skill. The review is saved in
-  the run (`.athena/review.json`); the skill's own files are never edited. Off by default.
-
 - **Master mode and the agent map.** Claude chats lead a team now: with Master on (the new chip
   next to the model picker, on by default), Claude splits work that spans several areas or needs a
   lot of reading, and starts subagents in parallel, picking a model for each: `scout` and `builder`
@@ -197,6 +261,23 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   Uses the GitHub CLI (`gh`), so Athena stores no GitHub token of its own.
 
 ### Fixed
+- **Scrolling a chat no longer fights you.** Scrolling up a little near the end threw you back
+  to the bottom at the next update, and long turns jumped while scrolling because off-screen turns
+  swapped a placeholder height for their real one (WebKit has no scroll anchoring). Now any scroll
+  up stops following at once, holding the scrollbar or selecting text is never pulled, and turns
+  keep their real size.
+- **Automatic compaction also covers turns the agent starts by itself.** Turns started by `/loop`,
+  a background agent's notice or a scheduled wake-up never counted as a finished turn, so a chat
+  running on its own grew past 600k tokens without compacting. Those turns count now, and after an
+  automatic compaction that still leaves the chat above the threshold, the next one comes once the
+  conversation grows another 50k tokens instead of never.
+- **Agents no longer stay "running" forever on the map.** A background agent whose end the
+  chat missed kept counting minutes with 0 tokens: its notification reached the lead as text the
+  chat ignored, a resumed conversation never closed background agents, and an agent the lead
+  stopped (or that the CLI no longer knew) stayed on. Now the notification ends it (and no longer
+  shows as a message of yours), stopping it ends it, and when the chat's process exits or
+  restarts every agent it ran is marked stopped. Agent cards also show their state (done,
+  stopped, failed) and leave out "0 tokens" while no usage has been reported.
 - **Master mode routes work to the cheapest model that fits.** It sent its fast agents to Fable,
   which is the most expensive model (about 100× Haiku, 2.5× Opus): six builders in one chat spent
   33M tokens against 3M for the lead. The lead now sizes each task first: small work it does
@@ -208,7 +289,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   new QR code; "Disconnect this phone" clears it. Phones that vanish without closing (locked
   screen, changed network) are dropped within a minute, and when the six phone slots are full the
   newest device takes the oldest one's place instead of being refused in silence.
-- **Studio no longer closes the app.** Opening a video in the Studio could abort Athena: the
+- **Playing a local video no longer closes the app.** Opening a local video could abort Athena: the
   local media scheme answered from a background thread, and when the video player cancelled a
   request in the meantime (it does when seeking or after reading the metadata), the answer to a
   cancelled request crashed the app. Answers now go back on the main thread.

@@ -1,8 +1,21 @@
-import { ArrowUp, ChevronDown, Network, Paperclip, Slash, Square, X } from 'lucide-react'
+import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { open as openDialog } from '@tauri-apps/plugin-dialog'
+import {
+  ArrowUp,
+  ChevronDown,
+  FileText,
+  Film,
+  Network,
+  Paperclip,
+  Slash,
+  Square,
+  X,
+} from 'lucide-react'
 import {
   type ClipboardEvent,
   type KeyboardEvent,
   memo,
+  type ReactNode,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -10,17 +23,28 @@ import {
   useState,
 } from 'react'
 
+import { attachmentsText, baseName, isImagePath, isVideoPath } from '../../lib/claudeChat/chatMedia'
+import {
+  insertMention,
+  mentionQueryAt,
+  projectFiles,
+  rankFiles,
+  slashQueryOf,
+} from '../../lib/claudeChat/mentions'
 import type { ChatCommand, ChatImage, ChatModel } from '../../lib/claudeChat/protocol'
 import { useT } from '../../lib/i18n'
+import { allowMediaFile, mediaUrl } from '../../lib/media'
 import { Dropdown } from '../ui/Dropdown'
 import { CommandPalette, ContextRing, ModeMenu, type PaletteSection } from './ChatMenus'
 import { asMode, type ComposerMode, effortLabelKey, MODE_ICONS, MODE_LABELS } from './chatModes'
 import styles from './ClaudeChatView.module.css'
+import { CousinsChip } from './CousinsChip'
 
 export type { ComposerMode } from './chatModes'
 
 const IMAGE_LIMIT_BYTES = 5 * 1024 * 1024
-const MENU_LIMIT = 8
+/** Rows a `/` or `@` menu holds; it scrolls, and typing narrows it. */
+const MENU_LIMIT = 60
 
 function readImage(file: File): Promise<ChatImage | null> {
   if (!file.type.startsWith('image/') || file.size > IMAGE_LIMIT_BYTES) return Promise.resolve(null)
@@ -36,6 +60,19 @@ function readImage(file: File): Promise<ChatImage | null> {
   })
 }
 
+const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+
+/** A dropped or picked image file as an inline attachment, read through the media scheme. */
+async function readImagePath(path: string): Promise<ChatImage | null> {
+  try {
+    await allowMediaFile(path)
+    const blob = await (await fetch(mediaUrl(path))).blob()
+    return await readImage(new File([blob], baseName(path), { type: blob.type || 'image/png' }))
+  } catch {
+    return null
+  }
+}
+
 type Props = {
   busy: boolean
   disabled: boolean
@@ -48,6 +85,10 @@ type Props = {
   contextUsage: number
   autoCompactAt: number
   focusToken: number
+  /** The chat's folder: `@` lists its files. */
+  cwd?: string
+  /** Text to put into the input, such as a timestamped note on a video; a new token inserts it. */
+  insertRequest?: { token: number; text: string } | null
   /** Extra palette sections the chat view owns (session, MCP, accounts). */
   paletteSections: (insertText: (text: string) => void) => PaletteSection[]
   onSend: (text: string, images: ChatImage[]) => void
@@ -61,6 +102,10 @@ type Props = {
   agentName?: string
   /** Claude only: master mode, where the chat leads a team of subagents. */
   master?: { on: boolean; onToggle: () => void }
+  /** Claude only: cousin agents connected to this chat. */
+  cousins?: { on: readonly string[]; onChange: (cousins: string[]) => void }
+  /** More chips beside Master (a Codex chat's cousin link). */
+  extraChips?: ReactNode
 }
 
 export const Composer = memo(function Composer({
@@ -75,6 +120,8 @@ export const Composer = memo(function Composer({
   contextUsage,
   autoCompactAt,
   focusToken,
+  cwd,
+  insertRequest,
   paletteSections,
   onSend,
   onStop,
@@ -84,12 +131,21 @@ export const Composer = memo(function Composer({
   onCompact,
   agentName,
   master,
+  cousins,
+  extraChips,
 }: Props) {
   const t = useT()
   const [text, setText] = useState('')
   const [images, setImages] = useState<ChatImage[]>([])
+  /** Files other than images go to the agent as paths: videos, documents, folders of footage. */
+  const [files, setFiles] = useState<string[]>([])
+  const [dropActive, setDropActive] = useState(false)
+  const rootRef = useRef<HTMLDivElement | null>(null)
   const [menuIndex, setMenuIndex] = useState(0)
   const [menuDismissed, setMenuDismissed] = useState(false)
+  const [caret, setCaret] = useState(0)
+  const [projectList, setProjectList] = useState<string[] | null>(null)
+  const menuRef = useRef<HTMLUListElement | null>(null)
   const [modeOpen, setModeOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const areaRef = useRef<HTMLTextAreaElement | null>(null)
@@ -113,44 +169,174 @@ export const Composer = memo(function Composer({
       ? effort
       : (effortLevels.find((level) => level === 'high') ?? effortLevels[0] ?? '')
 
-  const slashQuery = /^\/(\S*)$/.exec(text)?.[1]
+  const slashQuery = slashQueryOf(text)
   const matches = useMemo(() => {
     if (slashQuery === undefined) return []
     const query = slashQuery.toLowerCase()
+    // Name first, then description: "/design" finds frontend-design and apple-design.
+    const rank = (command: ChatCommand) => {
+      const name = command.name.toLowerCase()
+      if (name.startsWith(query)) return 0
+      if (name.includes(query)) return 1
+      return command.description.toLowerCase().includes(query) ? 2 : -1
+    }
     return commands
-      .filter((command) => command.name.toLowerCase().includes(query))
-      .sort(
-        (a, b) =>
-          Number(!a.name.toLowerCase().startsWith(query)) -
-          Number(!b.name.toLowerCase().startsWith(query)),
-      )
+      .map((command) => ({ command, score: rank(command) }))
+      .filter((entry) => entry.score >= 0)
+      .sort((a, b) => a.score - b.score || a.command.name.localeCompare(b.command.name))
       .slice(0, MENU_LIMIT)
+      .map((entry) => entry.command)
   }, [commands, slashQuery])
-  const menuOpen = matches.length > 0 && !menuDismissed
+
+  const mentionQuery = slashQuery === undefined && cwd ? mentionQueryAt(text, caret) : undefined
+  const mentioning = mentionQuery !== undefined
+  useEffect(() => {
+    if (!mentioning || !cwd) return
+    let live = true
+    void projectFiles(cwd).then((files) => {
+      if (live) setProjectList(files)
+    })
+    return () => {
+      live = false
+    }
+  }, [mentioning, cwd])
+  const fileMatches = useMemo(
+    () =>
+      mentionQuery === undefined ? [] : rankFiles(projectList ?? [], mentionQuery, MENU_LIMIT),
+    [mentionQuery, projectList],
+  )
+
+  const menuCount = slashQuery !== undefined ? matches.length : fileMatches.length
+  const menuOpen = menuCount > 0 && !menuDismissed
 
   useEffect(() => {
     setMenuIndex(0)
-  }, [slashQuery])
+  }, [slashQuery, mentionQuery])
+
+  useEffect(() => {
+    menuRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [menuIndex])
+
+  const syncCaret = () => setCaret(areaRef.current?.selectionStart ?? 0)
 
   const insertText = (value: string) => {
     setText((current) =>
       current && !current.endsWith(' ') ? `${current} ${value}` : `${current}${value}`,
     )
     setMenuDismissed(false)
-    window.requestAnimationFrame(() => areaRef.current?.focus())
+    window.requestAnimationFrame(() => {
+      const area = areaRef.current
+      if (!area) return
+      area.focus()
+      area.setSelectionRange(area.value.length, area.value.length)
+      setCaret(area.value.length)
+    })
   }
 
+  useEffect(() => {
+    if (insertRequest) insertText(insertRequest.text)
+    // Only a new token inserts; the text alone repeats when the same note is asked twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [insertRequest?.token])
+
   const submit = () => {
-    if (disabled || (!text.trim() && images.length === 0)) return
-    onSend(text, images)
+    if (disabled || (!text.trim() && images.length === 0 && files.length === 0)) return
+    onSend(attachmentsText(text, files), images)
     setText('')
     setImages([])
+    setFiles([])
   }
+
+  /** Images ride inline (small enough to send); everything else is handed over by path. */
+  const addPaths = async (paths: readonly string[]) => {
+    const others: string[] = []
+    const read: Promise<ChatImage | null>[] = []
+    for (const path of paths) {
+      if (isImagePath(path)) read.push(readImagePath(path))
+      else others.push(path)
+    }
+    const loaded = (await Promise.all(read)).filter((image): image is ChatImage => image !== null)
+    if (loaded.length) setImages((current) => [...current, ...loaded])
+    if (others.length) {
+      setFiles((current) => [...current, ...others.filter((path) => !current.includes(path))])
+    }
+    areaRef.current?.focus()
+  }
+
+  const pickAttachments = async () => {
+    if (!isTauri()) {
+      fileRef.current?.click()
+      return
+    }
+    const picked = await openDialog({ multiple: true, directory: false }).catch(() => null)
+    const paths = Array.isArray(picked) ? picked : typeof picked === 'string' ? [picked] : []
+    if (paths.length) await addPaths(paths)
+  }
+
+  const addPathsRef = useRef(addPaths)
+  useLayoutEffect(() => {
+    addPathsRef.current = addPaths
+  })
+
+  // Files dropped anywhere on this chat attach here; the native drop event carries real paths.
+  useEffect(() => {
+    if (!isTauri()) return
+    let unlisten: (() => void) | null = null
+    let disposed = false
+    const over = (position: { x: number; y: number }) => {
+      const dpr = window.devicePixelRatio || 1
+      const target = document.elementFromPoint(position.x / dpr, position.y / dpr)
+      const chat = rootRef.current?.closest(`.${styles.root}`) ?? rootRef.current
+      return Boolean(target && chat?.contains(target))
+    }
+    void getCurrentWebview()
+      .onDragDropEvent((event) => {
+        const payload = event.payload
+        if (payload.type === 'enter' || payload.type === 'over')
+          setDropActive(over(payload.position))
+        else if (payload.type === 'leave') setDropActive(false)
+        else if (payload.type === 'drop') {
+          setDropActive(false)
+          if (payload.paths.length && over(payload.position)) {
+            void addPathsRef.current(payload.paths)
+          }
+        }
+      })
+      .then((stop) => {
+        if (disposed) stop()
+        else unlisten = stop
+      })
+      .catch(() => undefined)
+    return () => {
+      disposed = true
+      unlisten?.()
+    }
+  }, [])
 
   const pickCommand = (command: ChatCommand) => {
     setText(`/${command.name} `)
     setMenuDismissed(true)
     areaRef.current?.focus()
+  }
+
+  const pickFile = (path: string) => {
+    const next = insertMention(text, caret, path)
+    setText(next.text)
+    setCaret(next.caret)
+    window.requestAnimationFrame(() => {
+      areaRef.current?.focus()
+      areaRef.current?.setSelectionRange(next.caret, next.caret)
+    })
+  }
+
+  const pickMenu = (index: number) => {
+    if (slashQuery !== undefined) {
+      const command = matches[index] ?? matches[0]
+      if (command) pickCommand(command)
+    } else {
+      const path = fileMatches[index] ?? fileMatches[0]
+      if (path) pickFile(path)
+    }
   }
 
   const cycleMode = () => {
@@ -170,12 +356,12 @@ export const Composer = memo(function Composer({
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
         const step = event.key === 'ArrowDown' ? 1 : -1
-        setMenuIndex((index) => (index + step + matches.length) % matches.length)
+        setMenuIndex((index) => (index + step + menuCount) % menuCount)
         return
       }
       if (event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)) {
         event.preventDefault()
-        pickCommand(matches[menuIndex] ?? matches[0])
+        pickMenu(menuIndex)
         return
       }
       if (event.key === 'Escape') {
@@ -236,7 +422,7 @@ export const Composer = memo(function Composer({
         {
           id: 'attach',
           label: t('claudeChat.attachImage'),
-          run: () => fileRef.current?.click(),
+          run: () => void pickAttachments(),
         },
         {
           id: 'mention',
@@ -286,9 +472,44 @@ export const Composer = memo(function Composer({
   ]
 
   return (
-    <div className={styles.composer} data-mode={current}>
-      {menuOpen ? (
-        <ul className={styles.commandMenu} role="listbox" aria-label={t('claudeChat.commands')}>
+    <div ref={rootRef} className={styles.composer} data-mode={current} data-drop={dropActive}>
+      {menuOpen && mentionQuery !== undefined ? (
+        <ul
+          ref={menuRef}
+          className={styles.commandMenu}
+          role="listbox"
+          aria-label={t('claudeChat.mentionFiles')}
+        >
+          {fileMatches.map((path, index) => {
+            const slash = path.lastIndexOf('/')
+            return (
+              <li key={path}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={index === menuIndex}
+                  className={styles.commandItem}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setMenuIndex(index)}
+                  onClick={() => pickFile(path)}
+                >
+                  <FileText size={12} className={styles.mentionIcon} />
+                  <span className={styles.commandName}>{path.slice(slash + 1)}</span>
+                  <span className={styles.commandDescription}>
+                    {slash > 0 ? path.slice(0, slash) : ''}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : menuOpen ? (
+        <ul
+          ref={menuRef}
+          className={styles.commandMenu}
+          role="listbox"
+          aria-label={t('claudeChat.commands')}
+        >
           {matches.map((command, index) => (
             <li key={command.name}>
               <button
@@ -297,6 +518,7 @@ export const Composer = memo(function Composer({
                 aria-selected={index === menuIndex}
                 className={styles.commandItem}
                 onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setMenuIndex(index)}
                 onClick={() => pickCommand(command)}
               >
                 <span className={styles.commandName}>
@@ -339,6 +561,26 @@ export const Composer = memo(function Composer({
         </div>
       ) : null}
 
+      {files.length ? (
+        <div className={styles.fileChips}>
+          {files.map((path) => (
+            <span key={path} className={styles.fileChip} title={path}>
+              {isVideoPath(path) ? <Film size={12} /> : <FileText size={12} />}
+              <span className={styles.fileChipName}>{baseName(path)}</span>
+              <button
+                type="button"
+                className={styles.fileChipRemove}
+                aria-label={t('claudeChat.removeAttachment')}
+                title={t('claudeChat.removeAttachment')}
+                onClick={() => setFiles(files.filter((other) => other !== path))}
+              >
+                <X size={10} />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
       <textarea
         ref={areaRef}
         data-chat-input
@@ -355,8 +597,11 @@ export const Composer = memo(function Composer({
         }
         onChange={(event) => {
           setText(event.target.value)
+          setCaret(event.target.selectionStart)
           setMenuDismissed(false)
         }}
+        onSelect={syncCaret}
+        onClick={syncCaret}
         onKeyDown={onKeyDown}
         onPaste={onPaste}
         spellCheck
@@ -367,7 +612,7 @@ export const Composer = memo(function Composer({
           <button
             type="button"
             className={styles.iconButton}
-            onClick={() => fileRef.current?.click()}
+            onClick={() => void pickAttachments()}
             title={t('claudeChat.attachImage')}
             aria-label={t('claudeChat.attachImage')}
             disabled={disabled}
@@ -419,6 +664,10 @@ export const Composer = memo(function Composer({
               {t('agentMap.master')}
             </button>
           ) : null}
+          {cousins ? (
+            <CousinsChip on={cousins.on} disabled={disabled} onChange={cousins.onChange} />
+          ) : null}
+          {extraChips}
           <Dropdown
             value={model}
             options={modelOptions}

@@ -257,6 +257,34 @@ pub fn token_estimate(bytes: usize) -> u32 {
     (bytes as f64 / TOKEN_BYTES).round() as u32
 }
 
+/// The vault folder a working directory belongs to, from `_brain/routing.json`: the context whose
+/// `paths` contain the directory. Agents may write only there and in `_insights/`.
+pub fn context_for_cwd(vault: &Path, cwd: Option<&str>) -> Option<String> {
+    let cwd = cwd?.trim_end_matches('/');
+    if cwd.is_empty() {
+        return None;
+    }
+    let raw = fs::read_to_string(vault.join("_brain").join("routing.json")).ok()?;
+    let routing: Value = serde_json::from_str(&raw).ok()?;
+    routing
+        .get("contexts")?
+        .as_array()?
+        .iter()
+        .find_map(|entry| {
+            let context = entry.get("context")?.as_str()?;
+            let owns = entry
+                .get("paths")?
+                .as_array()?
+                .iter()
+                .filter_map(Value::as_str)
+                .any(|path| {
+                    let path = path.trim_end_matches('/');
+                    cwd == path || cwd.starts_with(&format!("{path}/"))
+                });
+            owns.then(|| context.to_string())
+        })
+}
+
 fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -3724,7 +3752,10 @@ mod tests {
             "_brain/routing.json",
             r#"{"contexts":[{"context":"hermes-context","project":"Hermes","sessionsDir":"10 - Sessões"}]}"#,
         );
-        v.write(decomposed, "---\ndata: 2026-07-02\n---\n# Robustez\n\nTool-use.\n");
+        v.write(
+            decomposed,
+            "---\ndata: 2026-07-02\n---\n# Robustez\n\nTool-use.\n",
+        );
         let b = v.brain(&[]);
         b.scan(false).unwrap();
         let brief = b.project_brief("hermes").unwrap();

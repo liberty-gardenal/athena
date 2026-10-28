@@ -5,8 +5,8 @@
 //! open, and writes the launch configs that give every agent the `brain_*` tools.
 
 use std::hash::{Hash, Hasher};
-use std::path::{Path, PathBuf};
 use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
@@ -14,8 +14,8 @@ use serde_json::Value;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::brain_core::{
-    spawn_watcher, Brain, BrainConfig, GraphData, GraphQuery, NoteInfo, ReadQuery, ReadResult,
-    ScanReport, SearchQuery, SearchResult, Stats, WatcherHandle,
+    context_for_cwd, spawn_watcher, Brain, BrainConfig, GraphData, GraphQuery, NoteInfo, ReadQuery,
+    ReadResult, ScanReport, SearchQuery, SearchResult, Stats, WatcherHandle,
 };
 
 const BINARY_NAME: &str = if cfg!(windows) {
@@ -115,34 +115,6 @@ fn vault_dir(vault: &str) -> Result<PathBuf, String> {
         return Err("vault_not_found".to_string());
     }
     std::fs::canonicalize(&path).map_err(|e| format!("vault_not_found:{e}"))
-}
-
-/// The vault folder a working directory belongs to, from `_brain/routing.json`: the context whose
-/// `paths` contain the directory. Agents may write only there and in `_insights/`.
-fn context_for_cwd(vault: &Path, cwd: Option<&str>) -> Option<String> {
-    let cwd = cwd?.trim_end_matches('/');
-    if cwd.is_empty() {
-        return None;
-    }
-    let raw = std::fs::read_to_string(vault.join("_brain").join("routing.json")).ok()?;
-    let routing: Value = serde_json::from_str(&raw).ok()?;
-    routing
-        .get("contexts")?
-        .as_array()?
-        .iter()
-        .find_map(|entry| {
-            let context = entry.get("context")?.as_str()?;
-            let owns = entry
-                .get("paths")?
-                .as_array()?
-                .iter()
-                .filter_map(Value::as_str)
-                .any(|path| {
-                    let path = path.trim_end_matches('/');
-                    cwd == path || cwd.starts_with(&format!("{path}/"))
-                });
-            owns.then(|| context.to_string())
-        })
 }
 
 fn serve_args(vault: &Path, cwd: Option<&str>) -> Vec<String> {
@@ -378,7 +350,9 @@ fn note_file(vault: &Path, note: &str) -> Result<PathBuf, String> {
     let rel = note.trim().trim_start_matches('/');
     if rel.is_empty()
         || !rel.to_ascii_lowercase().ends_with(".md")
-        || rel.split(['/', '\\']).any(|part| part == ".." || part.is_empty())
+        || rel
+            .split(['/', '\\'])
+            .any(|part| part == ".." || part.is_empty())
     {
         return Err("invalid_note_path".into());
     }
@@ -425,8 +399,9 @@ fn serve_mcp_http(server: Arc<tiny_http::Server>, brain: Arc<Brain>, token: Stri
             h.field.equiv("Authorization") && h.value.as_str() == format!("Bearer {token}")
         });
         let respond = |request: tiny_http::Request, status: u16, body: String| {
-            let header = tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..])
-                .expect("static header");
+            let header =
+                tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..])
+                    .expect("static header");
             let _ = request.respond(
                 tiny_http::Response::from_string(body)
                     .with_status_code(status)
@@ -472,9 +447,15 @@ pub async fn brain_http_start(
 ) -> Result<BrainEndpoint, String> {
     let dir = vault_dir(&vault)?;
     {
-        let current = state.http.lock().map_err(|_| "brain lock poisoned".to_string())?;
+        let current = state
+            .http
+            .lock()
+            .map_err(|_| "brain lock poisoned".to_string())?;
         if let Some(http) = current.as_ref().filter(|http| http.vault == dir) {
-            return Ok(BrainEndpoint { port: http.port, token: http.token.clone() });
+            return Ok(BrainEndpoint {
+                port: http.port,
+                token: http.token.clone(),
+            });
         }
     }
     let vault_path = dir.clone();
@@ -493,9 +474,8 @@ pub async fn brain_http_start(
         .map(Arc::new)
     })
     .await?;
-    let server = Arc::new(
-        tiny_http::Server::http("127.0.0.1:0").map_err(|e| format!("listen_failed:{e}"))?,
-    );
+    let server =
+        Arc::new(tiny_http::Server::http("127.0.0.1:0").map_err(|e| format!("listen_failed:{e}"))?);
     let port = server
         .server_addr()
         .to_ip()
@@ -508,7 +488,10 @@ pub async fn brain_http_start(
         .name("brain-mcp-http".into())
         .spawn(move || serve_mcp_http(worker, brain, worker_token))
         .map_err(|e| format!("listen_failed:{e}"))?;
-    *state.http.lock().map_err(|_| "brain lock poisoned".to_string())? = Some(BrainHttp {
+    *state
+        .http
+        .lock()
+        .map_err(|_| "brain lock poisoned".to_string())? = Some(BrainHttp {
         vault: dir,
         port,
         token: token.clone(),

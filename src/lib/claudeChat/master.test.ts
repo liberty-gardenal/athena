@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MASTER_AGENTS, MASTER_PROMPT, masterArgs } from './master'
+import { MASTER_AGENTS, MASTER_PROMPT, MASTER_SUBAGENT_DEFAULT, masterArgs } from './master'
 
 describe('master mode', () => {
   it('hands Claude a team on the cheapest model that fits each role', () => {
@@ -14,7 +14,18 @@ describe('master mode', () => {
     expect(team.reviewer.model).toBe('opus')
     // Fable is the most expensive model; the team never uses it on its own.
     expect(Object.values(team).some((agent) => agent.model === ('fable' as string))).toBe(false)
-    expect(args.slice(2)).toEqual(['--append-system-prompt', MASTER_PROMPT])
+    expect(args.slice(2, 4)).toEqual(['--append-system-prompt', MASTER_PROMPT])
+  })
+
+  it('keeps unnamed subagents off the lead model, so a Fable lead does not spawn Fable agents', () => {
+    const args = masterArgs()
+    const settings = JSON.parse(args[args.indexOf('--settings') + 1]) as {
+      env: Record<string, string>
+    }
+    expect(MASTER_SUBAGENT_DEFAULT).toBe('sonnet')
+    expect(settings.env.CLAUDE_CODE_SUBAGENT_MODEL).toBe('sonnet')
+    expect(MASTER_PROMPT).toMatch(/If you are running on Fable/)
+    expect(MASTER_PROMPT).toMatch(/cousin_run/)
   })
 
   it('tells the lead to size the task and keep small work to itself', () => {

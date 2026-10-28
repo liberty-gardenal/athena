@@ -36,6 +36,7 @@ pub const AGY_NOT_FOUND_ERROR: &str = "AGY_NOT_FOUND";
 pub const GROK_NOT_FOUND_ERROR: &str = "GROK_NOT_FOUND";
 pub const KIMI_NOT_FOUND_ERROR: &str = "KIMI_NOT_FOUND";
 pub const HERMES_NOT_FOUND_ERROR: &str = "HERMES_NOT_FOUND";
+pub const CODEX_NOT_FOUND_ERROR: &str = "CODEX_NOT_FOUND";
 const EFFORT_LEVELS: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 /// Older entries than this stay on disk; the chat opens on the recent part of the conversation.
 const HISTORY_ENTRY_LIMIT: usize = 600;
@@ -71,7 +72,9 @@ pub struct ClaudeChatSessions {
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 impl ClaudeChatSessions {
@@ -153,9 +156,9 @@ fn is_safe_model(model: &str) -> bool {
     !model.is_empty()
         && model.len() <= 128
         && !model.starts_with('-')
-        && model
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '[' | ']' | ':' | '/'))
+        && model.chars().all(|c| {
+            c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '[' | ']' | ':' | '/')
+        })
 }
 
 /// Session, permission and output flags belong to the chat transport; a stale copy carried over
@@ -206,11 +209,21 @@ fn sanitize_extra_args(args: &[String]) -> Result<Vec<String>, String> {
 /// IDE extensions ship their own Claude binary. When no CLI is installed on PATH, the newest one
 /// bundled with VS Code, Antigravity or Cursor is still a full Claude Code.
 fn bundled_extension_binary() -> Option<PathBuf> {
-    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
-        .map(PathBuf::from)?;
-    let binary = if cfg!(windows) { "claude.exe" } else { "claude" };
+    let home =
+        std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)?;
+    let binary = if cfg!(windows) {
+        "claude.exe"
+    } else {
+        "claude"
+    };
     let mut found: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
-    for editor in [".vscode", ".antigravity", ".cursor", ".windsurf", ".vscode-insiders"] {
+    for editor in [
+        ".vscode",
+        ".antigravity",
+        ".cursor",
+        ".windsurf",
+        ".vscode-insiders",
+    ] {
         let Ok(entries) = std::fs::read_dir(home.join(editor).join("extensions")) else {
             continue;
         };
@@ -266,7 +279,10 @@ pub(crate) fn build_command(program: &Path, args: &[String], cwd: &str) -> Comma
         let mut path = cli_resolver::rebuilt_path();
         for extra in cli_resolver::agent_search_dirs() {
             let extra = extra.to_string_lossy().to_string();
-            if !path.split(';').any(|part| part.eq_ignore_ascii_case(&extra)) {
+            if !path
+                .split(';')
+                .any(|part| part.eq_ignore_ascii_case(&extra))
+            {
                 if !path.is_empty() && !path.ends_with(';') {
                     path.push(';');
                 }
@@ -347,12 +363,15 @@ fn start_inner(
     if args.agent.as_deref() == Some("grok") {
         return start_grok(app, sessions, &args);
     }
-    if matches!(args.agent.as_deref(), Some("kimi") | Some("hermes")) {
+    if matches!(
+        args.agent.as_deref(),
+        Some("kimi") | Some("hermes") | Some("codex")
+    ) {
         let (program, cli_args) = acp_launch(&args)?;
         if let Some(previous) = sessions.take(&args.id) {
             kill_tree(&mut lock(&previous.child));
         }
-        // The webview drives the ACP session itself (initialize, session/new or load, prompts).
+        // The webview drives the session itself (ACP, or Codex's app-server JSON-RPC).
         let command = build_command(&program, &cli_args, &args.cwd);
         return spawn_chat(app, sessions, &args.id, command, None, &program, false);
     }
@@ -395,7 +414,11 @@ fn start_inner(
             cli_args.extend(["--session-id".into(), session_id.to_string()]);
         }
     }
-    if let Some(model) = args.model.as_deref().filter(|m| !m.is_empty() && *m != "default") {
+    if let Some(model) = args
+        .model
+        .as_deref()
+        .filter(|m| !m.is_empty() && *m != "default")
+    {
         if !is_safe_model(model) {
             return Err("invalid model id".into());
         }
@@ -435,7 +458,15 @@ fn start_inner(
             "request": { "subtype": "initialize" },
         })
     };
-    spawn_chat(app, sessions, &args.id, command, Some(&init), &program, resumed)
+    spawn_chat(
+        app,
+        sessions,
+        &args.id,
+        command,
+        Some(&init),
+        &program,
+        resumed,
+    )
 }
 
 /// `agy` in stream-json mode. Headless `agy` cannot ask for permission, so anything outside plan
@@ -452,7 +483,11 @@ fn antigravity_launch(args: &ChatStartArgs) -> Result<(PathBuf, Vec<String>, boo
         cli_args.push(format!("--conversation={id}"));
         resumed = true;
     }
-    if let Some(model) = args.model.as_deref().filter(|m| !m.is_empty() && *m != "default") {
+    if let Some(model) = args
+        .model
+        .as_deref()
+        .filter(|m| !m.is_empty() && *m != "default")
+    {
         if !is_safe_model(model) {
             return Err("invalid model id".into());
         }
@@ -489,14 +524,25 @@ fn is_safe_ssh_host(host: &str) -> bool {
 /// constant: nothing from the webview reaches the remote shell.
 const REMOTE_HERMES_ACP: &str = "PATH=\"$HOME/.local/bin:$PATH\" exec hermes acp";
 
-/// Agents that speak the Agent Client Protocol on stdio: Kimi Code, and Hermes here or over SSH.
+/// Agents whose JSON-RPC session the webview drives on stdio: Kimi Code and Hermes (ACP, Hermes
+/// here or over SSH) and Codex (its app-server).
 fn acp_launch(args: &ChatStartArgs) -> Result<(PathBuf, Vec<String>), String> {
+    if args.agent.as_deref() == Some("codex") {
+        let program = cli_resolver::find_windows_cli_launcher("codex")
+            .ok_or_else(|| CODEX_NOT_FOUND_ERROR.to_string())?;
+        return Ok((program, vec!["app-server".into()]));
+    }
     if args.agent.as_deref() == Some("kimi") {
         let program = cli_resolver::find_windows_cli_launcher("kimi")
             .ok_or_else(|| KIMI_NOT_FOUND_ERROR.to_string())?;
         return Ok((program, vec!["acp".into()]));
     }
-    if let Some(host) = args.remote_host.as_deref().map(str::trim).filter(|h| !h.is_empty()) {
+    if let Some(host) = args
+        .remote_host
+        .as_deref()
+        .map(str::trim)
+        .filter(|h| !h.is_empty())
+    {
         if !is_safe_ssh_host(host) {
             return Err("invalid SSH host".into());
         }
@@ -517,17 +563,17 @@ fn acp_launch(args: &ChatStartArgs) -> Result<(PathBuf, Vec<String>), String> {
             [
                 tunnel,
                 vec![
-                "-T".into(),
-                "-o".into(),
-                "BatchMode=yes".into(),
-                "-o".into(),
-                "ServerAliveInterval=20".into(),
-                "-o".into(),
-                "ServerAliveCountMax=6".into(),
-                "-o".into(),
-                "TCPKeepAlive=yes".into(),
-                host.to_string(),
-                REMOTE_HERMES_ACP.into(),
+                    "-T".into(),
+                    "-o".into(),
+                    "BatchMode=yes".into(),
+                    "-o".into(),
+                    "ServerAliveInterval=20".into(),
+                    "-o".into(),
+                    "ServerAliveCountMax=6".into(),
+                    "-o".into(),
+                    "TCPKeepAlive=yes".into(),
+                    host.to_string(),
+                    REMOTE_HERMES_ACP.into(),
                 ],
             ]
             .concat(),
@@ -581,7 +627,11 @@ pub fn hermes_setup_info() -> HermesSetupInfo {
 /// the IPs the name resolves to), so its user and key are used; else `root@address`.
 #[tauri::command]
 pub async fn hermes_resolve_server(address: String) -> Result<String, String> {
-    let address = address.trim().trim_start_matches("ssh://").trim_end_matches('/').to_string();
+    let address = address
+        .trim()
+        .trim_start_matches("ssh://")
+        .trim_end_matches('/')
+        .to_string();
     if !is_safe_ssh_host(&address) {
         return Err("invalid server address".into());
     }
@@ -596,7 +646,11 @@ pub async fn hermes_resolve_server(address: String) -> Result<String, String> {
             .unwrap_or_default();
         let ssh = cli_resolver::find_windows_cli_launcher("ssh").ok_or("ssh is not installed")?;
         for alias in ssh_config_hosts(&config) {
-            let Ok(output) = Command::new(&ssh).args(["-G", &alias]).stdin(Stdio::null()).output() else {
+            let Ok(output) = Command::new(&ssh)
+                .args(["-G", &alias])
+                .stdin(Stdio::null())
+                .output()
+            else {
                 continue;
             };
             let resolved = String::from_utf8_lossy(&output.stdout);
@@ -609,7 +663,11 @@ pub async fn hermes_resolve_server(address: String) -> Result<String, String> {
                 return Ok(alias);
             }
         }
-        Ok(if address.contains('@') { address } else { format!("root@{address}") })
+        Ok(if address.contains('@') {
+            address
+        } else {
+            format!("root@{address}")
+        })
     })
     .await
     .map_err(|e| format!("join error: {e}"))?
@@ -622,18 +680,36 @@ pub async fn hermes_remote_home(host: String) -> Result<String, String> {
         return Err("invalid SSH host".into());
     }
     tokio::task::spawn_blocking(move || {
-        let program = cli_resolver::find_windows_cli_launcher("ssh").ok_or("ssh is not installed")?;
+        let program =
+            cli_resolver::find_windows_cli_launcher("ssh").ok_or("ssh is not installed")?;
         let output = Command::new(program)
-            .args(["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", &host, "pwd"])
+            .args([
+                "-T",
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "ConnectTimeout=10",
+                &host,
+                "pwd",
+            ])
             .stdin(Stdio::null())
             .output()
             .map_err(|e| format!("could not run ssh: {e}"))?;
         if !output.status.success() {
             let reason = String::from_utf8_lossy(&output.stderr);
-            return Err(reason.lines().last().unwrap_or("ssh failed").trim().to_string());
+            return Err(reason
+                .lines()
+                .last()
+                .unwrap_or("ssh failed")
+                .trim()
+                .to_string());
         }
         let home = String::from_utf8_lossy(&output.stdout).trim().to_string();
-        if home.starts_with('/') { Ok(home) } else { Err("the server did not report a home folder".into()) }
+        if home.starts_with('/') {
+            Ok(home)
+        } else {
+            Err("the server did not report a home folder".into())
+        }
     })
     .await
     .map_err(|e| format!("join error: {e}"))?
@@ -668,7 +744,11 @@ fn start_grok(
         // Headless Grok cannot ask; without this a command needing approval is refused.
         cli_args.push("--always-approve".into());
     }
-    if let Some(model) = args.model.as_deref().filter(|m| !m.is_empty() && *m != "default") {
+    if let Some(model) = args
+        .model
+        .as_deref()
+        .filter(|m| !m.is_empty() && *m != "default")
+    {
         if !is_safe_model(model) {
             return Err("invalid model id".into());
         }
@@ -718,7 +798,12 @@ fn grok_session_exists(session_id: &str) -> bool {
 }
 
 /// Runs one Grok turn for `message` (a Claude-shaped user message) and streams its events.
-fn run_grok_turn(app: &AppHandle, sessions: &ClaudeChatSessions, id: &str, message: &Value) -> Result<(), String> {
+fn run_grok_turn(
+    app: &AppHandle,
+    sessions: &ClaudeChatSessions,
+    id: &str,
+    message: &Value,
+) -> Result<(), String> {
     let content = message
         .get("message")
         .and_then(|m| m.get("content"))
@@ -731,7 +816,11 @@ fn run_grok_turn(app: &AppHandle, sessions: &ClaudeChatSessions, id: &str, messa
     let (program, cwd, mut cli_args, generation) = {
         let mut turns = lock(&sessions.turns);
         let turn = turns.get_mut(id).ok_or("this chat is not running")?;
-        if turn.current.as_ref().is_some_and(|child| matches!(lock(child).try_wait(), Ok(None))) {
+        if turn
+            .current
+            .as_ref()
+            .is_some_and(|child| matches!(lock(child).try_wait(), Ok(None)))
+        {
             return Err("Grok is still answering the previous message".into());
         }
         let mut cli_args = turn.args.clone();
@@ -741,7 +830,12 @@ fn run_grok_turn(app: &AppHandle, sessions: &ClaudeChatSessions, id: &str, messa
             cli_args.extend(["--session-id".into(), turn.session_id.clone()]);
             turn.started = true;
         }
-        (turn.program.clone(), turn.cwd.clone(), cli_args, turn.generation)
+        (
+            turn.program.clone(),
+            turn.cwd.clone(),
+            cli_args,
+            turn.generation,
+        )
     };
     cli_args.extend(["--prompt-json".into(), content.to_string()]);
     let mut command = build_command(&program, &cli_args, &cwd);
@@ -864,7 +958,11 @@ fn spawn_chat(
                 continue;
             }
             // A login shell can print a banner before Claude starts; that is not an event.
-            let target = if trimmed.starts_with('{') { &out_event } else { &log_event };
+            let target = if trimmed.starts_with('{') {
+                &out_event
+            } else {
+                &log_event
+            };
             let _ = out_app.emit(target, trimmed.to_string());
         }
     });
@@ -951,7 +1049,9 @@ pub fn claude_chat_send(
         .ok_or("this chat is not running")?;
     let mut writer = lock(&stdin);
     writeln!(writer, "{message}").map_err(|e| format!("could not reach the agent: {e}"))?;
-    writer.flush().map_err(|e| format!("could not reach the agent: {e}"))
+    writer
+        .flush()
+        .map_err(|e| format!("could not reach the agent: {e}"))
 }
 
 #[tauri::command]
@@ -1030,7 +1130,10 @@ mod tests {
     #[test]
     fn lists_ssh_config_hosts_without_wildcards() {
         let config = "Host vps-neki abacate\n  HostName 169.58.51.112\nhost argos higrow-vps\nHost *\n  ServerAliveInterval 30\nHost !bad web-*\n";
-        assert_eq!(super::ssh_config_hosts(config), ["vps-neki", "abacate", "argos", "higrow-vps"]);
+        assert_eq!(
+            super::ssh_config_hosts(config),
+            ["vps-neki", "abacate", "argos", "higrow-vps"]
+        );
     }
 
     #[test]
@@ -1048,7 +1151,9 @@ mod tests {
             "id": "t", "cwd": "/tmp", "agent": "hermes", "remoteHost": "hermes"
         }))
         .unwrap();
-        let Ok((_, cli)) = super::acp_launch(&args) else { return };
+        let Ok((_, cli)) = super::acp_launch(&args) else {
+            return;
+        };
         assert_eq!(&cli[..3], ["-T", "-o", "BatchMode=yes"]);
         assert!(cli.contains(&"ServerAliveInterval=20".to_string()));
         assert_eq!(&cli[cli.len() - 2..], ["hermes", super::REMOTE_HERMES_ACP]);
@@ -1056,7 +1161,9 @@ mod tests {
 
     #[test]
     fn unknown_grok_sessions_start_fresh() {
-        assert!(!super::grok_session_exists("00000000-0000-4000-8000-000000000000"));
+        assert!(!super::grok_session_exists(
+            "00000000-0000-4000-8000-000000000000"
+        ));
     }
 
     fn agy_args(session: Option<&str>, mode: Option<&str>) -> super::ChatStartArgs {
@@ -1157,7 +1264,9 @@ mod tests {
         let history = read_history(&path).unwrap();
         assert_eq!(history.len(), 2);
         assert!(history[1].get("toolUseResult").is_none());
-        let content = history[1]["message"]["content"][0]["content"].as_str().unwrap();
+        let content = history[1]["message"]["content"][0]["content"]
+            .as_str()
+            .unwrap();
         assert!(content.chars().count() <= HISTORY_TEXT_LIMIT + 2);
         let _ = std::fs::remove_dir_all(&dir);
     }

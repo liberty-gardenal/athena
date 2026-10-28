@@ -48,9 +48,21 @@ export type ChatResultItem = {
 export type ChatItem = ChatUserItem | ChatAssistantItem | ChatNoticeItem | ChatResultItem
 
 export type ChatNoticeCode =
-  'interrupted' | 'compacted' | 'autoCompact' | 'exited' | 'apiRetry' | 'command' | 'reconnecting'
+  | 'interrupted'
+  | 'compacted'
+  | 'autoCompact'
+  | 'exited'
+  | 'apiRetry'
+  | 'command'
+  | 'reconnecting'
+  | 'cousinTask'
 
-export type ChatToolResult = { content: string; isError: boolean }
+export type ChatToolResult = {
+  content: string
+  isError: boolean
+  /** Images the tool returned (a Read of a PNG, a screenshot); absent when there are none. */
+  images?: ChatImage[]
+}
 
 export type ChatPermissionSuggestion = {
   type: string
@@ -321,10 +333,88 @@ function applyTaskEvent(state: ChatState, raw: Json): ChatState {
   }
 }
 
+const TASK_NOTIFICATION = /<task-notification>([\s\S]*?)<\/task-notification>/g
+
+function notificationTag(body: string, name: string): string {
+  return new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(body)?.[1]?.trim() ?? ''
+}
+
+function taskByCliId(state: ChatState, taskId: string): string | undefined {
+  return taskId ? state.taskOrder.find((key) => state.tasks[key]?.taskId === taskId) : undefined
+}
+
+/**
+ * The end of a background agent reaches the lead as a user turn carrying
+ * `<task-notification>…<tool-use-id>…<status>completed</status>…`, live and in the transcript.
+ * Each one closes its task; what is left of the text is what the person actually wrote.
+ */
+function applyTaskNotifications(
+  state: ChatState,
+  text: string,
+): { state: ChatState; rest: string } {
+  if (!text.includes('<task-notification>')) return { state, rest: text }
+  let next = state
+  for (const match of text.matchAll(TASK_NOTIFICATION)) {
+    const body = match[1]
+    const toolUseId = notificationTag(body, 'tool-use-id')
+    const id = next.tasks[toolUseId]
+      ? toolUseId
+      : taskByCliId(next, notificationTag(body, 'task-id'))
+    if (!id) continue
+    const status = taskStatus(notificationTag(body, 'status'), 'completed')
+    next = upsertTask(next, id, (task) => ({
+      ...task,
+      status,
+      summary: notificationTag(body, 'summary') || task.summary,
+      endedAt: status === 'running' ? null : task.endedAt || Date.now(),
+    }))
+  }
+  return { state: next, rest: text.replace(TASK_NOTIFICATION, '').trim() }
+}
+
+/** Every agent still marked running ends: its CLI process is gone, so nothing will report it. */
+export function stopRunningTasks<T extends ChatState>(state: T, at: number = Date.now()): T {
+  if (!state.taskOrder.some((id) => state.tasks[id]?.status === 'running')) return state
+  const tasks = { ...state.tasks }
+  for (const id of state.taskOrder) {
+    const task = tasks[id]
+    if (task?.status === 'running') tasks[id] = { ...task, status: 'stopped', endedAt: at }
+  }
+  return { ...state, tasks }
+}
+
 /** An Agent tool call in a message: the subagent exists from here, before the CLI says so. */
 function noteAgentCalls(state: ChatState, blocks: ChatBlock[], parentId: string | null): ChatState {
   let next = state
   for (const block of blocks) {
+    // The lead stopping a background agent ends it, and so does a "No task found" answer:
+    // either way it is not running any more.
+    if (block.type === 'tool_use' && block.name === 'TaskStop') {
+      const id = taskByCliId(next, str(block.input.task_id) || str(block.input.shell_id))
+      if (id && next.tasks[id].status === 'running') {
+        next = upsertTask(next, id, (task) => ({ ...task, status: 'stopped', endedAt: Date.now() }))
+      }
+      continue
+    }
+    // A task handed to a cousin agent (Codex, Kimi, Antigravity) through the athena-cousins
+    // server draws on the map like a subagent; its tool result ends it.
+    if (block.type === 'tool_use' && block.id && /__cousin_run$/.test(block.name)) {
+      const input = block.input
+      const cousin = str(input.agent) || 'cousin'
+      next = upsertTask(
+        next,
+        block.id,
+        (task) => ({
+          ...task,
+          description: task.description || str(input.task).split('\n')[0].slice(0, 80),
+          agentType: cousin,
+          prompt: task.prompt || str(input.task),
+          model: cousin,
+        }),
+        { parentId },
+      )
+      continue
+    }
     if (block.type !== 'tool_use' || !AGENT_TOOLS.has(block.name) || !block.id) continue
     const input = block.input
     next = upsertTask(
@@ -363,6 +453,8 @@ function applyAgentResult(
     return {
       ...task,
       status,
+      // A background launch names the CLI's id for the agent; its notification uses that id.
+      taskId: task.taskId || str(info.agentId) || null,
       model: str(info.resolvedModel) || task.model,
       tokens: num(info.totalTokens) || task.tokens,
       durationMs: num(info.totalDurationMs) || task.durationMs,
@@ -390,6 +482,32 @@ export function toolResultText(content: unknown): string {
     })
     .filter(Boolean)
     .join('\n')
+}
+
+/**
+ * Images inside a tool result: the Messages API shape (`source.data`) and the raw MCP shape
+ * (`data` + `mimeType`), which some agents pass through unchanged.
+ */
+export function toolResultImages(content: unknown): ChatImage[] {
+  if (!Array.isArray(content)) return []
+  const images: ChatImage[] = []
+  for (const block of content) {
+    if (!isObject(block) || block.type !== 'image') continue
+    const source = isObject(block.source) ? block.source : null
+    const data = source && source.type === 'base64' ? str(source.data) : str(block.data)
+    if (!data) continue
+    const mediaType = (source ? str(source.media_type) : str(block.mimeType)) || 'image/png'
+    images.push({ mediaType, data })
+  }
+  return images
+}
+
+/** A tool result as the chat keeps it. */
+export function chatToolResult(content: unknown, isError: boolean): ChatToolResult {
+  const images = toolResultImages(content)
+  return images.length
+    ? { content: toolResultText(content), isError, images }
+    : { content: toolResultText(content), isError }
 }
 
 /**
@@ -483,8 +601,10 @@ function applyUserMessage(state: ChatState, raw: Json, fromHistory: boolean): Ch
   let next = state
 
   if (typeof content === 'string') {
-    if (!fromHistory || parentToolUseId) return next
-    return appendUserText(next, content, [], str(raw.uuid))
+    const noted = applyTaskNotifications(next, content)
+    next = noted.state
+    if (!fromHistory || parentToolUseId || !noted.rest) return next
+    return appendUserText(next, noted.rest, [], str(raw.uuid))
   }
   if (!Array.isArray(content)) return next
 
@@ -499,7 +619,7 @@ function applyUserMessage(state: ChatState, raw: Json, fromHistory: boolean): Ch
         ...next,
         toolResults: {
           ...next.toolResults,
-          [id]: { content: toolResultText(block.content), isError: block.is_error === true },
+          [id]: chatToolResult(block.content, block.is_error === true),
         },
       }
       next = applyAgentResult(
@@ -508,8 +628,10 @@ function applyUserMessage(state: ChatState, raw: Json, fromHistory: boolean): Ch
         block.is_error === true,
         raw.tool_use_result ?? raw.toolUseResult,
       )
-    } else if (block.type === 'text' && fromHistory && !parentToolUseId) {
-      texts.push(str(block.text))
+    } else if (block.type === 'text') {
+      const noted = applyTaskNotifications(next, str(block.text))
+      next = noted.state
+      if (fromHistory && !parentToolUseId && noted.rest) texts.push(noted.rest)
     } else if (block.type === 'image' && fromHistory && !parentToolUseId) {
       const source = isObject(block.source) ? block.source : null
       if (source && source.type === 'base64') {
@@ -600,7 +722,9 @@ function applyStreamEvent(state: ChatState, raw: Json): ChatState {
         streaming: true,
       }))
       if (!parentToolUseId) {
-        next = { ...next, streamingId: id }
+        // A turn the CLI starts by itself (a background agent's notice, `/loop`, a scheduled
+        // wake-up) never went through `send`; the lead answering is what makes the chat busy.
+        next = { ...next, streamingId: id, busy: true }
         if (isObject(message.usage))
           next = { ...next, contextTokens: contextTokensOf(message.usage) }
       }
@@ -677,6 +801,13 @@ function applySystem(state: ChatState, raw: Json): ChatState {
         contextWindow: model && /\[1m\]/i.test(model) ? 1_000_000 : state.contextWindow,
       }
     }
+    case 'context_usage':
+      // Agents that report usage apart from their messages (Codex) set the context meter directly.
+      return {
+        ...state,
+        contextTokens: num(raw.tokens) || state.contextTokens,
+        contextWindow: num(raw.window) || state.contextWindow,
+      }
     case 'status': {
       const mode = str(raw.permissionMode)
       return mode ? { ...state, permissionMode: mode } : state
@@ -845,10 +976,11 @@ export function historyToState(state: ChatState, entries: readonly unknown[]): C
       }
     }
   }
-  // A subagent the transcript never answered stopped with the session that ran it.
+  // A subagent the transcript never answered stopped with the session that ran it; a background
+  // one too, since a resumed session is a new process that cannot reach it.
   for (const id of next.taskOrder) {
     const task = next.tasks[id]
-    if (task.status === 'running' && !task.background) {
+    if (task.status === 'running') {
       next = upsertTask(next, id, (t) => ({
         ...t,
         status: 'stopped',
@@ -938,7 +1070,11 @@ export function permissionResponse(
 /** The tab's terminal launch args decide the chat's starting mode. */
 export function permissionModeFromArgs(args: readonly string[] | undefined): PermissionMode | null {
   if (!args) return null
-  if (args.includes('--dangerously-skip-permissions')) return 'bypassPermissions'
+  if (
+    args.includes('--dangerously-skip-permissions') ||
+    args.includes('--dangerously-bypass-approvals-and-sandbox')
+  )
+    return 'bypassPermissions'
   const index = args.indexOf('--permission-mode')
   const value =
     index >= 0

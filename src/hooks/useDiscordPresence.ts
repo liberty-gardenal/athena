@@ -14,7 +14,6 @@ const VIEW_LABELS = {
   agentSandbox: 'Testing agent orchestration',
   assistant: 'Talking to Hermes',
   brain: 'Browsing the Second Brain',
-  studio: 'Reviewing videos in the Studio',
 } as const
 
 export function useDiscordPresence() {

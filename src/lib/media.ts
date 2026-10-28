@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { mediaAllow } from './tauri'
+import { mediaAllow, mediaAllowFile } from './tauri'
 
 /**
  * Local files in `<video>`, `<audio>` and `<img>` go through the `athena-media` scheme
@@ -37,13 +37,30 @@ export function allowMedia(path: string): Promise<void> {
   return pending
 }
 
+/**
+ * Lets the scheme serve one media file a chat shows. Its path comes from text an agent wrote, so
+ * the backend only accepts an existing file with a media extension. Asked once per path.
+ */
+export function allowMediaFile(path: string): Promise<void> {
+  const key = `file:${path}`
+  let pending = allowed.get(key)
+  if (!pending) {
+    pending = mediaAllowFile(path).catch((error: unknown) => {
+      allowed.delete(key)
+      throw error
+    })
+    allowed.set(key, pending)
+  }
+  return pending
+}
+
 export function resetMediaForTests(): void {
   allowed.clear()
 }
 
 /**
  * The URL for a local file once the scheme may serve it; null while that is being asked or
- * when the file is gone. `root` allows a whole folder instead (the Studio's run folder).
+ * when the file is gone. `root` allows a whole folder instead.
  */
 export function useMediaSrc(path: string | null | undefined, root?: string): string | null {
   const [src, setSrc] = useState<string | null>(null)

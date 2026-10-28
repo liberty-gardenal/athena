@@ -1,8 +1,9 @@
 //! `athena-media://localhost/<absolute path>`: local video, audio and images for the webview.
 //!
 //! Tauri's `asset` protocol stays off (its scope is configurable and therefore weaker, see
-//! docs/PLUGINS.md). This scheme only serves files under roots the app allowed on purpose: the
-//! Studio folders the person picked, or a single file they opened in a video pane. It answers
+//! docs/PLUGINS.md). This scheme only serves files under roots the app allowed on purpose: a file
+//! opened in a video pane, or a media file a chat shows (an attachment or one an agent delivered).
+//! It answers
 //! HTTP Range requests so a `<video>` can seek without reading a whole multi-gigabyte file, and
 //! runs off the main thread.
 
@@ -25,7 +26,11 @@ impl MediaRoots {
     fn allows(&self, path: &Path) -> bool {
         self.0
             .lock()
-            .map(|roots| roots.iter().any(|root| path == root || path.starts_with(root)))
+            .map(|roots| {
+                roots
+                    .iter()
+                    .any(|root| path == root || path.starts_with(root))
+            })
             .unwrap_or(false)
     }
 }
@@ -34,11 +39,72 @@ impl MediaRoots {
 #[tauri::command]
 pub fn media_allow(state: State<'_, MediaRoots>, path: String) -> Result<(), String> {
     let canonical = std::fs::canonicalize(path.trim()).map_err(|e| format!("not_found:{e}"))?;
-    let mut roots = state.0.lock().map_err(|_| "media lock poisoned".to_string())?;
-    if !roots.iter().any(|root| canonical == *root || canonical.starts_with(root)) {
+    let mut roots = state
+        .0
+        .lock()
+        .map_err(|_| "media lock poisoned".to_string())?;
+    if !roots
+        .iter()
+        .any(|root| canonical == *root || canonical.starts_with(root))
+    {
         roots.push(canonical);
     }
     Ok(())
+}
+
+/// Extensions a chat may play or show inline; anything else stays a plain path.
+const CHAT_MEDIA_EXTENSIONS: &[&str] = &[
+    "mp4", "mov", "m4v", "webm", "png", "jpg", "jpeg", "gif", "webp", "mp3", "wav", "m4a",
+];
+
+fn is_chat_media(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| CHAT_MEDIA_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
+}
+
+/// Lets the scheme serve one media file a chat shows. Unlike `media_allow`, the path comes from
+/// text an agent wrote, so it must be an existing file with a media extension, never a folder.
+#[tauri::command]
+pub fn media_allow_file(state: State<'_, MediaRoots>, path: String) -> Result<(), String> {
+    let canonical = std::fs::canonicalize(path.trim()).map_err(|e| format!("not_found:{e}"))?;
+    if !canonical.is_file() || !is_chat_media(&canonical) {
+        return Err("not_media".to_string());
+    }
+    let mut roots = state
+        .0
+        .lock()
+        .map_err(|_| "media lock poisoned".to_string())?;
+    if !roots
+        .iter()
+        .any(|root| canonical == *root || canonical.starts_with(root))
+    {
+        roots.push(canonical);
+    }
+    Ok(())
+}
+
+/// Shows an allowed media file selected in Finder / Explorer.
+#[tauri::command]
+pub fn media_reveal(state: State<'_, MediaRoots>, path: String) -> Result<(), String> {
+    let canonical = std::fs::canonicalize(path.trim()).map_err(|e| format!("not_found:{e}"))?;
+    if !state.allows(&canonical) {
+        return Err("not_allowed".to_string());
+    }
+    #[cfg(target_os = "macos")]
+    let result = std::process::Command::new("open")
+        .arg("-R")
+        .arg(&canonical)
+        .spawn();
+    #[cfg(target_os = "windows")]
+    let result = std::process::Command::new("explorer")
+        .arg(format!("/select,{}", canonical.display()))
+        .spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let result = std::process::Command::new("xdg-open")
+        .arg(canonical.parent().unwrap_or(&canonical))
+        .spawn();
+    result.map(|_| ()).map_err(|e| format!("open_failed:{e}"))
 }
 
 fn percent_decode(raw: &str) -> Option<String> {
@@ -191,6 +257,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_chat_only_serves_media_files() {
+        assert!(is_chat_media(Path::new("/clips/final.MP4")));
+        assert!(is_chat_media(Path::new("/shots/a.webp")));
+        assert!(!is_chat_media(Path::new("/home/me/.ssh/id_ed25519")));
+        assert!(!is_chat_media(Path::new("/etc/passwd")));
+        assert!(!is_chat_media(Path::new("/clips/notes.mp4.txt")));
+    }
+
+    #[test]
     fn ranges_follow_the_header_and_never_exceed_a_chunk() {
         assert_eq!(byte_range(Some("bytes=0-1"), 10), Some((0, 1)));
         assert_eq!(byte_range(Some("bytes=5-"), 10), Some((5, 9)));
@@ -217,7 +292,11 @@ mod tests {
         assert!(found.ends_with("runs/a b.mp4"));
 
         let roots = MediaRoots::default();
-        roots.0.lock().unwrap().push(std::fs::canonicalize(&inside).unwrap());
+        roots
+            .0
+            .lock()
+            .unwrap()
+            .push(std::fs::canonicalize(&inside).unwrap());
         assert!(roots.allows(&found));
         let escaped = request_file(&format!("{}/runs/../secret.txt", dir.display())).unwrap();
         assert!(!roots.allows(&escaped));

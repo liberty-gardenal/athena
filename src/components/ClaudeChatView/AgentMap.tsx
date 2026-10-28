@@ -65,17 +65,19 @@ export const AgentStrip = memo(function AgentStrip({
   )
 })
 
+function statusKey(status: ChatTask['status']) {
+  return status === 'running'
+    ? 'agentMap.statusRunning'
+    : status === 'failed'
+      ? 'agentMap.statusFailed'
+      : status === 'stopped'
+        ? 'agentMap.statusStopped'
+        : 'agentMap.statusDone'
+}
+
 function StatusLabel({ status }: { status: ChatTask['status'] }) {
   const t = useT()
-  const key =
-    status === 'running'
-      ? 'agentMap.statusRunning'
-      : status === 'failed'
-        ? 'agentMap.statusFailed'
-        : status === 'stopped'
-          ? 'agentMap.statusStopped'
-          : 'agentMap.statusDone'
-  return <span className={styles.status}>{t(key)}</span>
+  return <span className={styles.status}>{t(statusKey(status))}</span>
 }
 
 function AgentDetails({
@@ -257,9 +259,16 @@ export function AgentMapDialog({
                     <span className={styles.nodeMeta}>
                       {[
                         modelShortName(task.model) ?? task.agentType,
+                        task.status === 'running' ? null : t(statusKey(task.status)),
                         formatElapsed(elapsedOf(task, now)),
-                        t('agentMap.tokens', { count: formatTokens(task.tokens) }),
-                      ].join(' · ')}
+                        // A background agent reports no usage until it ends; "0 tokens" read
+                        // as an agent that never did anything.
+                        task.tokens > 0
+                          ? t('agentMap.tokens', { count: formatTokens(task.tokens) })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
                   </button>
                 </li>

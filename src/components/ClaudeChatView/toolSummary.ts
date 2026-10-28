@@ -120,8 +120,24 @@ export function diffReplacement(oldText: string, newText: string): DiffLine[] {
   ]
 }
 
+/** A unified diff as diff lines; hunk headers become a gap marker. */
+export function unifiedDiff(diff: string): DiffLine[] {
+  const lines: DiffLine[] = []
+  for (const line of splitLines(diff)) {
+    if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ')) continue
+    if (line.startsWith('@@')) {
+      if (lines.length) lines.push({ kind: 'context', text: '⋯' })
+    } else if (line.startsWith('+')) lines.push({ kind: 'add', text: line.slice(1) })
+    else if (line.startsWith('-')) lines.push({ kind: 'remove', text: line.slice(1) })
+    else lines.push({ kind: 'context', text: line.startsWith(' ') ? line.slice(1) : line })
+  }
+  return lines
+}
+
 /** Every replacement an Edit, MultiEdit or Write call makes, as diff lines. */
 export function toolDiff(name: string, input: Input): DiffLine[] | null {
+  // Codex reports its edits as a unified diff.
+  if (name === 'Edit' && typeof input.diff === 'string') return unifiedDiff(input.diff)
   if (name === 'Edit') return diffReplacement(text(input.old_string), text(input.new_string))
   if (name === 'MultiEdit' && Array.isArray(input.edits)) {
     return input.edits.flatMap((edit, index) => {

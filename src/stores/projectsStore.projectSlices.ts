@@ -1,9 +1,8 @@
-import { normalizeProjectGrids } from '../lib/projectGrids'
 /** Group and project actions extracted from the main store. */
-
 import { nanoid } from 'nanoid'
 
 import { getLocale, translate } from '../lib/i18n'
+import { normalizeProjectGrids } from '../lib/projectGrids'
 import {
   clearTerminalPtyIds,
   collectTerminalPtyIds,

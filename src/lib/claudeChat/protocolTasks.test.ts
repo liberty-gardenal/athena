@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createChatState, historyToState, reduceChatEvent } from './protocol'
+import { createChatState, historyToState, reduceChatEvent, stopRunningTasks } from './protocol'
 
 const agentCall = (id: string, input: Record<string, unknown>, parent: string | null = null) => ({
   type: 'assistant',
@@ -123,6 +123,127 @@ describe('subagent tasks', () => {
       tool_use_result: { status: 'async_launched' },
     })
     expect(state.tasks.bg).toMatchObject({ status: 'running', background: true })
+  })
+
+  const launchBackground = () => {
+    let state = reduceChatEvent(
+      createChatState(),
+      agentCall('toolu_bg', { description: 'Minijogo de pesca', run_in_background: true }),
+    )
+    state = reduceChatEvent(state, {
+      type: 'user',
+      message: {
+        content: [
+          { type: 'tool_result', tool_use_id: 'toolu_bg', content: 'Async agent launched' },
+        ],
+      },
+      tool_use_result: { isAsync: true, status: 'async_launched', agentId: 'acf851f5878af5653' },
+    })
+    return state
+  }
+
+  const notification = (status: string) =>
+    [
+      '<task-notification>',
+      '<task-id>acf851f5878af5653</task-id>',
+      '<tool-use-id>toolu_bg</tool-use-id>',
+      `<status>${status}</status>`,
+      '<summary>Agent "Minijogo de pesca" finished</summary>',
+      '</task-notification>',
+    ].join('\n')
+
+  it('ends a background agent when its notification reaches the lead', () => {
+    const state = reduceChatEvent(launchBackground(), {
+      type: 'user',
+      message: { role: 'user', content: notification('completed') },
+    })
+    expect(state.tasks.toolu_bg).toMatchObject({
+      status: 'completed',
+      taskId: 'acf851f5878af5653',
+      summary: 'Agent "Minijogo de pesca" finished',
+    })
+    expect(state.tasks.toolu_bg.endedAt).not.toBeNull()
+    expect(state.items.filter((item) => item.kind === 'user')).toHaveLength(0)
+  })
+
+  it('stops a background agent the lead stops, even when the CLI no longer knows it', () => {
+    const state = reduceChatEvent(launchBackground(), {
+      type: 'assistant',
+      message: {
+        id: 'm-stop',
+        content: [
+          {
+            type: 'tool_use',
+            id: 'toolu_stop',
+            name: 'TaskStop',
+            input: { task_id: 'acf851f5878af5653' },
+          },
+        ],
+      },
+    })
+    expect(state.tasks.toolu_bg.status).toBe('stopped')
+  })
+
+  it('stops every running agent when its process is gone', () => {
+    const state = stopRunningTasks(launchBackground(), 1000)
+    expect(state.tasks.toolu_bg).toMatchObject({ status: 'stopped', endedAt: 1000 })
+  })
+
+  it('reads a transcript: notified background agents end, the rest stopped with the session', () => {
+    const state = historyToState(createChatState(), [
+      {
+        ...agentCall('toolu_bg', { description: 'Minijogo de pesca', run_in_background: true }),
+        timestamp: '2026-10-26T20:48:02.721Z',
+      },
+      {
+        type: 'user',
+        message: {
+          content: [{ type: 'tool_result', tool_use_id: 'toolu_bg', content: 'launched' }],
+        },
+        toolUseResult: { status: 'async_launched', agentId: 'acf851f5878af5653' },
+      },
+      { ...agentCall('toolu_bg2', { description: 'Orphan', run_in_background: true }) },
+      { type: 'user', message: { role: 'user', content: `${notification('completed')}\n` } },
+      { type: 'user', message: { role: 'user', content: 'and now the menu' }, uuid: 'u9' },
+    ])
+    expect(state.tasks.toolu_bg.status).toBe('completed')
+    expect(state.tasks.toolu_bg2.status).toBe('stopped')
+    const users = state.items.filter((item) => item.kind === 'user')
+    expect(users.map((item) => item.kind === 'user' && item.text)).toEqual(['and now the menu'])
+  })
+
+  it('draws a task handed to a cousin agent and ends it with its result', () => {
+    let state = reduceChatEvent(createChatState(), {
+      type: 'assistant',
+      message: {
+        id: 'm-cousin',
+        content: [
+          {
+            type: 'tool_use',
+            id: 'toolu_c',
+            name: 'mcp__cousins__cousin_run',
+            input: {
+              agent: 'codex',
+              task: 'Write tests for parser.ts\nCover the edge cases',
+              mode: 'write',
+            },
+          },
+        ],
+      },
+    })
+    expect(state.tasks.toolu_c).toMatchObject({
+      status: 'running',
+      agentType: 'codex',
+      model: 'codex',
+      description: 'Write tests for parser.ts',
+    })
+    state = reduceChatEvent(state, {
+      type: 'user',
+      message: {
+        content: [{ type: 'tool_result', tool_use_id: 'toolu_c', content: 'codex finished' }],
+      },
+    })
+    expect(state.tasks.toolu_c.status).toBe('completed')
   })
 
   it('rebuilds agents from a transcript, dated, and stops the unanswered ones', () => {

@@ -5,8 +5,8 @@ import type { StoreApi } from 'zustand'
 
 import { customAgentIconComponent } from '../components/icons/customAgentIcons'
 import { syncCustomAgentProviders } from '../lib/agentProviders'
-import { sanitizeCustomAgents } from '../lib/customAgents'
 import { removeCustomAgentIconAsset } from '../lib/customAgentIconAssets'
+import { sanitizeCustomAgents } from '../lib/customAgents'
 import { resolveTerminalCwd, touchTerminalUsage } from '../lib/terminalFactory'
 import { cleanupPtys } from '../lib/terminalLifecycle'
 import type {
@@ -51,6 +51,8 @@ type SubTabsSlice = Pick<
   | 'setSubTabCwd'
   | 'setSubTabCompletionUnread'
   | 'setSubTabSessionId'
+  | 'setSubTabCousins'
+  | 'setSubTabCousinOf'
   | 'setSubTabName'
   | 'setSubTabInitialInput'
   | 'setSubTabHandoff'
@@ -138,6 +140,18 @@ export function createSubTabsSlice({ updateTerminal, updateSubTab }: SliceCtx): 
       updateSubTab(projectId, terminalId, tabId, (s) =>
         s.sessionId === sessionId ? s : { ...s, sessionId },
       ),
+
+    setSubTabCousins: (projectId, terminalId, tabId, cousins) =>
+      updateSubTab(projectId, terminalId, tabId, (s) => ({
+        ...s,
+        cousins: cousins.length ? cousins : undefined,
+      })),
+
+    setSubTabCousinOf: (projectId, terminalId, tabId, claudeTabId) =>
+      updateSubTab(projectId, terminalId, tabId, (s) => ({
+        ...s,
+        cousinOf: claudeTabId ?? undefined,
+      })),
 
     setSubTabName: (projectId, terminalId, tabId, name) =>
       updateSubTab(projectId, terminalId, tabId, (s) => ({

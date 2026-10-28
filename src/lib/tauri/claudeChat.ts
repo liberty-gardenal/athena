@@ -10,7 +10,7 @@ export type ClaudeChatStartArgs = {
   effort?: string
   extraArgs?: string[]
   /** `claude` by default; `antigravity` runs `agy` in stream-json mode, `grok` one turn per message. */
-  agent?: 'claude' | 'antigravity' | 'grok' | 'kimi' | 'hermes'
+  agent?: 'claude' | 'antigravity' | 'grok' | 'kimi' | 'hermes' | 'codex'
   /** Hermes only: an SSH host from `~/.ssh/config` to run it on. */
   remoteHost?: string
   /** Hermes over SSH: the Second Brain port this Mac forwards to the server for the chat. */
@@ -34,6 +34,7 @@ export const AGY_NOT_FOUND = 'AGY_NOT_FOUND'
 export const GROK_NOT_FOUND = 'GROK_NOT_FOUND'
 export const KIMI_NOT_FOUND = 'KIMI_NOT_FOUND'
 export const HERMES_NOT_FOUND = 'HERMES_NOT_FOUND'
+export const CODEX_NOT_FOUND = 'CODEX_NOT_FOUND'
 
 export type HermesSetupInfo = {
   localInstalled: boolean

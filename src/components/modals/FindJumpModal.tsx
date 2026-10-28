@@ -3,16 +3,16 @@ import {
   Boxes,
   ChevronRight,
   Cloud,
-  Feather,
   Code2,
+  Feather,
   Gift,
+  type LucideIcon,
   Moon,
   MousePointer2,
   Sparkles,
   Terminal,
   Waves,
   Zap,
-  type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -23,6 +23,7 @@ import {
   matchScore,
   suggestedCommands,
 } from '../../lib/appCommands'
+import { useT } from '../../lib/i18n'
 import {
   type JumpAttention,
   jumpSessions,
@@ -31,14 +32,13 @@ import {
 } from '../../lib/jumpRanking'
 import { formatShortcut } from '../../lib/platform'
 import { commandContributions, commandLabel, useContributions } from '../../lib/plugins'
+import type { AgentType, BuiltinAgentType } from '../../lib/types'
 import { useClaudeChatStore } from '../../stores/claudeChatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
-import type { AgentType, BuiltinAgentType } from '../../lib/types'
-import { useT } from '../../lib/i18n'
-import { Modal } from './Modal'
 import controls from './controls.module.css'
 import styles from './FindJumpModal.module.css'
+import { Modal } from './Modal'
 
 const ICONS: Record<BuiltinAgentType, LucideIcon> = {
   shell: Terminal,
@@ -100,7 +100,7 @@ export function FindJumpModal() {
   const projects = useProjectsStore((s) => s.projects)
   const chats = useClaudeChatStore((s) => s.chats)
   const currentTerminalId = useUiStore((s) => s.activeTerminal?.terminalId)
-  const openTerminalWorkspace = useProjectsStore((s) => s.openTerminalWorkspace)
+  const revealTerminal = useProjectsStore((s) => s.revealTerminal)
 
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
@@ -202,7 +202,8 @@ export function FindJumpModal() {
       void hit.command.run()
       return
     }
-    openTerminalWorkspace(hit.projectId, hit.terminalId)
+    revealTerminal(hit.projectId, hit.terminalId)
+    useUiStore.getState().setActiveTerminal(hit.projectId, hit.terminalId)
     useUiStore.getState().setActiveView('workspace')
     useUiStore.getState().requestPaneFocus(hit.terminalId)
     closeModal()

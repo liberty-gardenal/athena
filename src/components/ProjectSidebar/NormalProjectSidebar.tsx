@@ -12,7 +12,6 @@ import {
 } from '@dnd-kit/core'
 import {
   Brain,
-  Clapperboard,
   Folder,
   FolderPlus,
   Grid3x3,
@@ -127,6 +126,7 @@ export function NormalProjectSidebar() {
       openTerminalWorkspace: s.openTerminalWorkspace,
       addTerminalToWorkspace: s.addTerminalToWorkspace,
       focusWorkspaceTerminal: s.focusWorkspaceTerminal,
+      revealTerminal: s.revealTerminal,
       toggleProjectCollapsed: s.toggleProjectCollapsed,
       toggleGroupCollapsed: s.toggleGroupCollapsed,
       archiveGroup: s.archiveGroup,
@@ -164,7 +164,6 @@ export function NormalProjectSidebar() {
   const activeView = useUiStore((s) => s.activeView)
   const setActiveView = useUiStore((s) => s.setActiveView)
   const secondBrainEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.secondBrain)
-  const studioEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.studio)
   const activeTerminalRef = useUiStore((s) => s.activeTerminal)
   const setActiveTerminal = useUiStore((s) => s.setActiveTerminal)
   const setFocusedTerminal = useUiStore((s) => s.setFocusedTerminal)
@@ -377,13 +376,16 @@ export function NormalProjectSidebar() {
         activateProject(p)
       }}
       onToggleCollapsed={() => actions.toggleProjectCollapsed(p.id)}
-      onTerminalClick={(t) => {
+      onTerminalClick={(t, event) => {
         if (t.gsdSyncViewer) {
           actions.setFullscreenPane(t.id)
           setActiveView('workspace')
           return
         }
-        actions.focusWorkspaceTerminal(p.id, t.id)
+        // Cmd/Ctrl+click splits the pane into the current tab; a plain click goes to the tab that
+        // already shows it, keeping that tab alone or split as it was.
+        if (event.metaKey || event.ctrlKey) actions.addTerminalToWorkspace(p.id, t.id)
+        else actions.revealTerminal(p.id, t.id)
         setActiveTerminal(p.id, t.id)
         const activeTab = t.tabs.find((tab) => tab.id === t.activeTabId) ?? t.tabs[0]
         if (activeTab?.completionUnread) {
@@ -518,20 +520,6 @@ export function NormalProjectSidebar() {
           >
             <Brain size={14} />
             <span>{t('brain.short')}</span>
-          </button>
-        ) : null}
-        {studioEnabled ? (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeView === 'studio'}
-            className={`${styles.sidebarTab} ${activeView === 'studio' ? styles.sidebarTabActive : ''}`}
-            onClick={() => setActiveView('studio')}
-            title={t('studio.open')}
-            aria-label={t('studio.title')}
-          >
-            <Clapperboard size={14} />
-            <span>{t('studio.short')}</span>
           </button>
         ) : null}
         <button

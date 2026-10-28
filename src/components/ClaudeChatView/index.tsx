@@ -2,6 +2,10 @@ import { ArrowDown, ChevronRight, RefreshCw, TriangleAlert } from 'lucide-react'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import {
+  CHAT_CONVERSATION_EVENT,
+  type ChatConversationDetail,
+} from '../../lib/claudeChat/conversationEvents'
+import {
   type ChatAssistantItem,
   type ChatImage,
   type ChatItem,
@@ -14,10 +18,12 @@ import {
   type PermissionDecision,
   permissionModeFromArgs,
 } from '../../lib/claudeChat/protocol'
+import { installCousinBridge } from '../../lib/cousinBridge'
 import { type MessageKey, useT } from '../../lib/i18n'
 import {
   AGY_NOT_FOUND,
   CLAUDE_NOT_FOUND,
+  CODEX_NOT_FOUND,
   GROK_NOT_FOUND,
   HERMES_NOT_FOUND,
   KIMI_NOT_FOUND,
@@ -39,10 +45,16 @@ import { useUiStore } from '../../stores/uiStore'
 import { HermesHero } from '../HermesAssistant/HermesHero'
 import { AgentIcon } from '../icons/AgentIcons'
 import { AgentStrip } from './AgentMap'
+import { collectChatImages, OpenImageContext } from './chatImages'
 import { ChatMarkdown, CopyButton } from './ChatMarkdown'
+import { ChatMediaContext } from './chatMediaContext'
 import { McpList, type PaletteSection } from './ChatMenus'
+import { ChatVideos } from './ChatVideos'
 import styles from './ClaudeChatView.module.css'
 import { Composer, type ComposerMode } from './Composer'
+import { ConversationBar } from './ConversationBar'
+import { CousinLinkChip, CousinTasks, SendToClaudeChip } from './CousinLink'
+import { ImageStrip, ImageViewer } from './ImageViewer'
 import { PermissionPrompt } from './PermissionPrompt'
 import { ToolCard, type ToolState } from './ToolCard'
 import { UsageBanner } from './UsageBanner'
@@ -50,6 +62,7 @@ import { UsageBanner } from './UsageBanner'
 const STICK_THRESHOLD_PX = 80
 
 installClaudeChatPruning()
+installCousinBridge()
 
 export type ClaudeChatViewProps = {
   projectId: string
@@ -146,6 +159,10 @@ function Notice({ item, agentName }: { item: ChatNoticeItem; agentName: string }
   if (item.code === 'interrupted') text = t('claudeChat.interrupted')
   else if (item.code === 'reconnecting') text = t('claudeChat.reconnecting', { agent: agentName })
   else if (item.code === 'compacted') text = t('claudeChat.compacted')
+  else if (item.code === 'cousinTask')
+    text = t('claudeChat.cousinTaskNotice', {
+      mode: t(item.text === 'write' ? 'claudeChat.cousinModeWrite' : 'claudeChat.cousinModeRead'),
+    })
   else if (item.code === 'apiRetry') text = t('claudeChat.apiRetry', { error: item.text })
   else if (item.code === 'autoCompact')
     text = t('claudeChat.autoCompacting', { percent: item.text })
@@ -168,14 +185,9 @@ function Notice({ item, agentName }: { item: ChatNoticeItem; agentName: string }
 function UserMessage({ text, images }: { text: string; images: ChatImage[] }) {
   return (
     <div className={styles.user}>
-      {images.length ? (
-        <div className={styles.userImages}>
-          {images.map((image, index) => (
-            <img key={index} src={`data:${image.mediaType};base64,${image.data}`} alt="" />
-          ))}
-        </div>
-      ) : null}
+      <ImageStrip images={images} className={styles.userImages} />
       {text ? <div className={styles.userText}>{text}</div> : null}
+      {text ? <ChatVideos text={text} /> : null}
       {text ? <CopyButton text={text} className={styles.userCopy} /> : null}
     </div>
   )
@@ -206,6 +218,7 @@ const AssistantMessage = memo(function AssistantMessage({
           return block.text.trim() ? (
             <div key={index} className={styles.step} data-kind="text">
               <ChatMarkdown content={block.text} />
+              {live ? null : <ChatVideos text={block.text} />}
             </div>
           ) : null
         }
@@ -298,6 +311,11 @@ const START_FAILURES: { code: string; title: MessageKey; body: MessageKey }[] = 
     title: 'claudeChat.hermesNotFoundTitle',
     body: 'claudeChat.hermesNotFoundBody',
   },
+  {
+    code: CODEX_NOT_FOUND,
+    title: 'claudeChat.codexNotFoundTitle',
+    body: 'claudeChat.codexNotFoundBody',
+  },
   // ACP agents answer an expired or missing login with this.
   {
     code: 'Authentication required',
@@ -387,12 +405,30 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     permissionMode: tab.chat?.permissionMode ?? permissionModeFromArgs(tab.extraArgs) ?? undefined,
     effort: tab.chat?.effort,
     extraArgs,
+    cousins: tab.cousins,
     onSessionId: (id) => setSubTabSessionId(projectId, terminalId, tab.id, id),
     onTurnComplete: () => completeRef.current(),
     onSettingsChange: (settings) => setSubTabChatSettings(projectId, terminalId, tab.id, settings),
   })
   const optionsRef = useRef(optionsFor)
   optionsRef.current = optionsFor
+
+  const cousinsFeature = useProjectsStore((s) => s.preferences.enabledFeatures.cousins)
+  // A Codex chat linked to a Claude chat that still exists shows the tasks Claude hands it.
+  const linkedClaude = useProjectsStore((s) =>
+    tab.cousinOf &&
+    s.projects.some((p) => p.terminals.some((term) => term.tabs.some((x) => x.id === tab.cousinOf)))
+      ? tab.cousinOf
+      : null,
+  )
+  const setSubTabCousins = useProjectsStore((s) => s.setSubTabCousins)
+  const changeCousins = useCallback(
+    (cousins: string[]) => {
+      setSubTabCousins(projectId, terminalId, tab.id, cousins)
+      useClaudeChatStore.getState().setCousins(tab.id, cousins)
+    },
+    [projectId, terminalId, tab.id, setSubTabCousins],
+  )
 
   // Started once per tab; the process then outlives this view (switching tabs or panes keeps it).
   useEffect(() => {
@@ -408,6 +444,79 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     const sessionId = tab.sessionId
     void dispose(tab.id).then(() => ensure(tab.id, optionsRef.current(sessionId)))
   }, [tab.sessionId, tab.id, dispose, ensure])
+
+  // A new conversation or a past one replaces this tab's process; the old session stays on disk
+  // and can be reopened from the history.
+  const switchConversation = useCallback(
+    async (sessionId: string | undefined) => {
+      setSubTabSessionId(projectId, terminalId, tab.id, sessionId)
+      await dispose(tab.id)
+      await ensure(tab.id, optionsRef.current(sessionId))
+    },
+    [setSubTabSessionId, projectId, terminalId, tab.id, dispose, ensure],
+  )
+
+  const [historyOpen, setHistoryOpen] = useState(false)
+
+  const newConversation = useCallback(() => {
+    if (useClaudeChatStore.getState().chats[tab.id]?.busy) return
+    setHistoryOpen(false)
+    void switchConversation(undefined)
+  }, [switchConversation, tab.id])
+
+  // A session already open in another chat tab is shown there instead of being opened twice.
+  const openConversation = useCallback(
+    (sessionId: string) => {
+      const projects = useProjectsStore.getState()
+      for (const project of projects.projects) {
+        for (const terminal of project.terminals) {
+          const holder = terminal.tabs.find(
+            (item) => item.id !== tab.id && item.sessionId === sessionId,
+          )
+          if (!holder) continue
+          if (terminal.activeTabId !== holder.id)
+            projects.setActiveTab(project.id, terminal.id, holder.id)
+          projects.revealTerminal(project.id, terminal.id)
+          const ui = useUiStore.getState()
+          ui.setActiveTerminal(project.id, terminal.id)
+          ui.setActiveView('workspace')
+          ui.requestPaneFocus(terminal.id)
+          return
+        }
+      }
+      void switchConversation(sessionId)
+    },
+    [switchConversation, tab.id],
+  )
+
+  useEffect(() => {
+    const onRequest = (event: Event) => {
+      const detail = (event as CustomEvent<ChatConversationDetail>).detail
+      if (detail?.tabId !== tab.id) return
+      if (detail.action === 'new') newConversation()
+      else if (agent === 'claude') setHistoryOpen(true)
+    }
+    window.addEventListener(CHAT_CONVERSATION_EVENT, onRequest)
+    return () => window.removeEventListener(CHAT_CONVERSATION_EVENT, onRequest)
+  }, [tab.id, newConversation, agent])
+
+  const openElsewhereKey = useProjectsStore((s) =>
+    historyOpen
+      ? s.projects
+          .flatMap((project) =>
+            project.terminals.flatMap((terminal) =>
+              terminal.tabs
+                .filter((item) => item.id !== tab.id && item.sessionId)
+                .map((item) => item.sessionId as string),
+            ),
+          )
+          .join(' ')
+      : '',
+  )
+  const openElsewhere = useMemo(
+    () => new Set(openElsewhereKey.split(' ').filter(Boolean)),
+    [openElsewhereKey],
+  )
 
   // A handoff or scheduled prompt waits in `initialInput` until the session can take it.
   useEffect(() => {
@@ -434,17 +543,43 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     }
   }, [historyWindows])
 
+  // A pointer held on the thread (dragging the scrollbar, selecting text) must not be pulled.
+  const holdRef = useRef(false)
+
   useLayoutEffect(() => {
     const node = scrollRef.current
-    if (node && stuckRef.current) node.scrollTop = node.scrollHeight
+    if (node && stuckRef.current && !holdRef.current) node.scrollTop = node.scrollHeight
   }, [items, pending, chat?.busy])
 
   const onScroll = useCallback(() => {
     const node = scrollRef.current
     if (!node) return
     const atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < STICK_THRESHOLD_PX
+    // Only reaching the bottom sticks again; leaving it is decided by the wheel below as well.
+    if (atBottom === stuckRef.current) return
     stuckRef.current = atBottom
     setStuck(atBottom)
+  }, [])
+
+  // Scrolling up is the person reading back: stop following at once, even a few pixels from the
+  // end, or the next update throws them back down.
+  const onWheel = useCallback((event: React.WheelEvent) => {
+    const node = scrollRef.current
+    if (event.deltaY < 0 && stuckRef.current && node && node.scrollHeight > node.clientHeight) {
+      stuckRef.current = false
+      setStuck(false)
+    }
+  }, [])
+
+  const onPointerDown = useCallback(() => {
+    holdRef.current = true
+    const release = () => {
+      holdRef.current = false
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+    }
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
   }, [])
 
   const scrollToBottom = () => {
@@ -471,6 +606,8 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     if (agent === 'grok') return ['bypassPermissions', 'acceptEdits', 'plan']
     // ACP agents ask through real permission prompts; their modes are their own.
     if (agent === 'kimi' || agent === 'hermes') return ['default']
+    // Codex: asks before leaving its workspace sandbox, reads only, or runs unsandboxed.
+    if (agent === 'codex') return ['default', 'plan', 'bypassPermissions']
     const autoAvailable = chat?.models.some((model) => model.supportsAutoMode) ?? false
     return [
       'default',
@@ -594,6 +731,32 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     [respond, setPermissionMode, tab.id],
   )
 
+  const chatItems = chat?.items
+  const chatToolResults = chat?.toolResults
+  const gallery = useMemo(
+    () => (chatItems && chatToolResults ? collectChatImages(chatItems, chatToolResults) : []),
+    [chatItems, chatToolResults],
+  )
+  const [viewer, setViewer] = useState<{ images: ChatImage[]; index: number } | null>(null)
+  const openImage = useCallback(
+    (image: ChatImage) => {
+      const index = gallery.indexOf(image)
+      setViewer(index >= 0 ? { images: gallery, index } : { images: [image], index: 0 })
+    },
+    [gallery],
+  )
+  const closeViewer = useCallback(() => setViewer(null), [])
+  const [insertRequest, setInsertRequest] = useState<{ token: number; text: string } | null>(null)
+  const comment = useCallback(
+    (text: string) => setInsertRequest((current) => ({ token: (current?.token ?? 0) + 1, text })),
+    [],
+  )
+  const media = useMemo(() => ({ cwd, comment }), [cwd, comment])
+  const pageViewer = useCallback(
+    (index: number) => setViewer((current) => (current ? { ...current, index } : current)),
+    [],
+  )
+
   if (!chat) {
     return <div className={styles.root} />
   }
@@ -616,164 +779,220 @@ export const ClaudeChatView = memo(function ClaudeChatView({
       .pop() || cwd
 
   return (
-    <div className={styles.root}>
-      <div className={styles.scroll} ref={scrollRef} onScroll={onScroll}>
-        <div className={styles.thread}>
-          {chat.status === 'error' ? (
-            <StartFailure chat={chat} onRetry={() => void restart(tab.id)} />
-          ) : allVisible.length === 0 ? (
-            <div className={styles.empty}>
-              {agent === 'hermes' ? (
-                <HermesHero
-                  title={t('claudeChat.emptyTitleAgent', { agent: 'Hermes' })}
-                  hint={
-                    chat.status === 'starting'
-                      ? t('claudeChat.starting')
-                      : t('hermesAssistant.emptyHint')
-                  }
-                />
-              ) : (
-                <>
-                  <AgentIcon type={agent} size={40} theme={terminalTheme} />
-                  <div className={styles.emptyTitle}>
-                    {agentName
-                      ? t('claudeChat.emptyTitleAgent', { agent: agentName })
-                      : t('claudeChat.emptyTitle')}
-                  </div>
-                  <div className={styles.emptyHint}>
-                    {chat.status === 'starting'
-                      ? t('claudeChat.starting')
-                      : t('claudeChat.emptyHint', { folder })}
-                  </div>
-                </>
-              )}
-              {chat.account?.subscriptionType ? (
-                <div className={styles.emptyAccount}>
-                  {chat.account.subscriptionType}
-                  {chat.account.email ? ` · ${chat.account.email}` : ''}
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <>
-              {hiddenCount ? (
-                <button
-                  type="button"
-                  className={styles.showEarlier}
-                  onClick={() => {
-                    revealScrollRef.current = scrollRef.current?.scrollHeight ?? null
-                    setHistoryWindows((n) => n + 1)
-                  }}
-                >
-                  {t('claudeChat.showEarlier', {
-                    count: String(Math.min(hiddenCount, HISTORY_WINDOW)),
-                  })}
-                </button>
-              ) : null}
-              {visible.map((item) => {
-                switch (item.kind) {
-                  case 'user':
-                    return <UserMessage key={item.id} text={item.text} images={item.images} />
-                  case 'assistant':
-                    return (
-                      <AssistantMessage
-                        key={item.id}
-                        item={item}
-                        toolResults={chat.toolResults}
-                        busy={chat.busy}
-                        awaiting={awaiting}
-                        cwd={cwd}
-                        subagentSteps={subagentSteps}
-                      />
-                    )
-                  case 'notice':
-                    return <Notice key={item.id} item={item} agentName={agentName ?? 'Claude'} />
-                  case 'result':
-                    return item.isError ? (
-                      <div key={item.id} className={styles.notice} data-tone="error">
-                        {item.text || t('claudeChat.turnFailed')}
-                      </div>
-                    ) : null
-                  default:
-                    return null
-                }
-              })}
-            </>
-          )}
-          {showWorking ? <WorkingIndicator /> : null}
-        </div>
-      </div>
-
-      {!stuck ? (
-        <button
-          type="button"
-          className={styles.jumpButton}
-          onClick={scrollToBottom}
-          aria-label={t('claudeChat.jumpToLatest')}
-          title={t('claudeChat.jumpToLatest')}
-        >
-          <ArrowDown size={14} />
-        </button>
-      ) : null}
-
-      <div className={styles.dock}>
-        <div className={styles.dockInner}>
-          <TodoStrip items={chat.items} />
-          {chat.pending.map((request) => (
-            <PermissionPrompt
-              key={request.requestId}
-              request={request}
-              cwd={cwd}
-              onDecide={(decision, mode) => onDecide(request, decision, mode)}
-            />
-          ))}
-          {native ? (
-            <AgentStrip
-              tasks={chat.tasks}
-              order={chat.taskOrder}
-              toolResults={chat.toolResults}
-              lead={{
-                name: 'Claude',
-                model: chat.activeModel,
-                contextTokens: chat.contextTokens,
-              }}
+    <OpenImageContext.Provider value={openImage}>
+      <ChatMediaContext.Provider value={media}>
+        <div className={styles.root}>
+          {viewer ? (
+            <ImageViewer
+              images={viewer.images}
+              index={viewer.index}
+              onIndexChange={pageViewer}
+              onClose={closeViewer}
             />
           ) : null}
-          {native ? <UsageBanner accountId={tab.chat?.accountId} busy={chat.busy} /> : null}
-          <Composer
-            busy={chat.busy}
-            disabled={chat.status === 'error'}
-            models={chat.models}
-            model={chat.modelChoice}
-            mode={chat.permissionMode}
-            modes={modes}
-            commands={chat.commands}
-            effort={chat.effort}
-            contextUsage={contextUsage(chat)}
-            autoCompactAt={autoCompactShare(chat)}
-            focusToken={0}
-            paletteSections={paletteSections}
-            onSend={onSend}
-            onStop={() => interrupt(tab.id)}
-            onModelChange={(model) => setModel(tab.id, model)}
-            onModeChange={(mode) => setPermissionMode(tab.id, mode)}
-            onEffortChange={(level) => setEffort(tab.id, level)}
-            onCompact={native ? () => compact(tab.id) : undefined}
-            master={
-              native
-                ? {
-                    on: masterOn,
-                    onToggle: () => useClaudeChatStore.getState().setMaster(!masterOn),
-                  }
-                : undefined
-            }
-            agentName={agentName}
-          />
-          <div className={styles.composerHints} aria-hidden>
-            {t('claudeChat.composerHints')}
+          <div
+            className={styles.scroll}
+            ref={scrollRef}
+            onScroll={onScroll}
+            onWheel={onWheel}
+            onPointerDown={onPointerDown}
+          >
+            <div className={styles.thread}>
+              {chat.status === 'error' ? (
+                <StartFailure chat={chat} onRetry={() => void restart(tab.id)} />
+              ) : allVisible.length === 0 ? (
+                <div className={styles.empty}>
+                  {agent === 'hermes' ? (
+                    <HermesHero
+                      title={t('claudeChat.emptyTitleAgent', { agent: 'Hermes' })}
+                      hint={
+                        chat.status === 'starting'
+                          ? t('claudeChat.starting')
+                          : t('hermesAssistant.emptyHint')
+                      }
+                    />
+                  ) : (
+                    <>
+                      <AgentIcon type={agent} size={40} theme={terminalTheme} />
+                      <div className={styles.emptyTitle}>
+                        {agentName
+                          ? t('claudeChat.emptyTitleAgent', { agent: agentName })
+                          : t('claudeChat.emptyTitle')}
+                      </div>
+                      <div className={styles.emptyHint}>
+                        {chat.status === 'starting'
+                          ? t('claudeChat.starting')
+                          : t('claudeChat.emptyHint', { folder })}
+                      </div>
+                    </>
+                  )}
+                  {chat.account?.subscriptionType ? (
+                    <div className={styles.emptyAccount}>
+                      {chat.account.subscriptionType}
+                      {chat.account.email ? ` · ${chat.account.email}` : ''}
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  {hiddenCount ? (
+                    <button
+                      type="button"
+                      className={styles.showEarlier}
+                      onClick={() => {
+                        revealScrollRef.current = scrollRef.current?.scrollHeight ?? null
+                        setHistoryWindows((n) => n + 1)
+                      }}
+                    >
+                      {t('claudeChat.showEarlier', {
+                        count: String(Math.min(hiddenCount, HISTORY_WINDOW)),
+                      })}
+                    </button>
+                  ) : null}
+                  {visible.map((item) => {
+                    switch (item.kind) {
+                      case 'user':
+                        return <UserMessage key={item.id} text={item.text} images={item.images} />
+                      case 'assistant':
+                        return (
+                          <AssistantMessage
+                            key={item.id}
+                            item={item}
+                            toolResults={chat.toolResults}
+                            busy={chat.busy}
+                            awaiting={awaiting}
+                            cwd={cwd}
+                            subagentSteps={subagentSteps}
+                          />
+                        )
+                      case 'notice':
+                        return (
+                          <Notice key={item.id} item={item} agentName={agentName ?? 'Claude'} />
+                        )
+                      case 'result':
+                        return item.isError ? (
+                          <div key={item.id} className={styles.notice} data-tone="error">
+                            {item.text || t('claudeChat.turnFailed')}
+                          </div>
+                        ) : null
+                      default:
+                        return null
+                    }
+                  })}
+                </>
+              )}
+              {showWorking ? <WorkingIndicator /> : null}
+            </div>
+          </div>
+
+          {!stuck ? (
+            <button
+              type="button"
+              className={styles.jumpButton}
+              onClick={scrollToBottom}
+              aria-label={t('claudeChat.jumpToLatest')}
+              title={t('claudeChat.jumpToLatest')}
+            >
+              <ArrowDown size={14} />
+            </button>
+          ) : null}
+
+          <div className={styles.dock}>
+            <div className={styles.dockInner}>
+              <TodoStrip items={chat.items} />
+              {chat.pending.map((request) => (
+                <PermissionPrompt
+                  key={request.requestId}
+                  request={request}
+                  cwd={cwd}
+                  onDecide={(decision, mode) => onDecide(request, decision, mode)}
+                />
+              ))}
+              {native ? (
+                <AgentStrip
+                  tasks={chat.tasks}
+                  order={chat.taskOrder}
+                  toolResults={chat.toolResults}
+                  lead={{
+                    name: 'Claude',
+                    model: chat.activeModel,
+                    contextTokens: chat.contextTokens,
+                  }}
+                />
+              ) : null}
+              {native ? <UsageBanner accountId={tab.chat?.accountId} busy={chat.busy} /> : null}
+              {agent === 'codex' && cousinsFeature && linkedClaude ? (
+                <CousinTasks claudeTabId={linkedClaude} />
+              ) : null}
+              <Composer
+                busy={chat.busy}
+                disabled={chat.status === 'error'}
+                models={chat.models}
+                model={chat.modelChoice}
+                mode={chat.permissionMode}
+                modes={modes}
+                commands={chat.commands}
+                effort={chat.effort}
+                contextUsage={contextUsage(chat)}
+                autoCompactAt={autoCompactShare(chat)}
+                focusToken={0}
+                cwd={cwd}
+                insertRequest={insertRequest}
+                paletteSections={paletteSections}
+                onSend={onSend}
+                onStop={() => interrupt(tab.id)}
+                onModelChange={(model) => setModel(tab.id, model)}
+                onModeChange={(mode) => setPermissionMode(tab.id, mode)}
+                onEffortChange={(level) => setEffort(tab.id, level)}
+                onCompact={native || agent === 'codex' ? () => compact(tab.id) : undefined}
+                master={
+                  native
+                    ? {
+                        on: masterOn,
+                        onToggle: () => useClaudeChatStore.getState().setMaster(!masterOn),
+                      }
+                    : undefined
+                }
+                cousins={
+                  native && cousinsFeature
+                    ? { on: tab.cousins ?? [], onChange: changeCousins }
+                    : undefined
+                }
+                extraChips={
+                  agent === 'codex' && cousinsFeature ? (
+                    <>
+                      <CousinLinkChip
+                        codex={{ projectId, terminalId, tabId: tab.id }}
+                        cousinOf={tab.cousinOf}
+                      />
+                      {linkedClaude ? (
+                        <SendToClaudeChip codexTabId={tab.id} claudeTabId={linkedClaude} />
+                      ) : null}
+                    </>
+                  ) : undefined
+                }
+                agentName={agentName}
+              />
+              <div className={styles.conversationRow}>
+                <ConversationBar
+                  cwd={cwd}
+                  sessionId={tab.sessionId ?? chat.sessionId ?? undefined}
+                  canBrowse={native && Boolean(cwd)}
+                  busy={chat.busy}
+                  historyOpen={historyOpen}
+                  openElsewhere={openElsewhere}
+                  onHistoryOpenChange={setHistoryOpen}
+                  onNew={newConversation}
+                  onOpen={openConversation}
+                />
+                <div className={styles.composerHints} aria-hidden>
+                  {t('claudeChat.composerHints')}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </ChatMediaContext.Provider>
+    </OpenImageContext.Provider>
   )
 })

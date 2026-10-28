@@ -6,8 +6,8 @@
 
 import {
   Brain,
-  Clapperboard,
   Cloud,
+  Columns2,
   Cpu,
   Feather,
   FolderPlus,
@@ -27,6 +27,7 @@ import {
   RefreshCw,
   Settings,
   Square,
+  SquareArrowOutUpRight,
   Terminal,
   UserRound,
 } from 'lucide-react'
@@ -37,20 +38,14 @@ import { ASSISTANT_CHAT_ID, CHAT_AGENT_NAMES, useClaudeChatStore } from '../stor
 import { useDevServerStore } from '../stores/devServerStore'
 import { selectActiveProject, useProjectsStore } from '../stores/projectsStore'
 import { useUiStore } from '../stores/uiStore'
+import { requestChatConversation } from './claudeChat/conversationEvents'
 import type { MessageKey, TFunction } from './i18n'
 import { DEFAULT_CLAUDE_ACCOUNT } from './tauri'
 import { getProjectDefaultCwd } from './terminalFactory'
 import { AGENT_TYPE_LABELS, type BuiltinAgentType } from './types'
 
 export type CommandSection =
-  | 'chat'
-  | 'account'
-  | 'project'
-  | 'hermes'
-  | 'brain'
-  | 'studio'
-  | 'remote'
-  | 'app'
+  'chat' | 'account' | 'project' | 'hermes' | 'brain' | 'remote' | 'app'
 
 export type AppCommand = {
   id: string
@@ -74,7 +69,6 @@ const SECTION_LABEL: Record<CommandSection, MessageKey> = {
   project: 'commands.sectionProject',
   hermes: 'commands.sectionHermes',
   brain: 'commands.sectionBrain',
-  studio: 'commands.sectionStudio',
   remote: 'commands.sectionRemote',
   app: 'commands.sectionApp',
 }
@@ -116,7 +110,7 @@ export function matchScore(query: string, text: string): number {
 }
 
 /** The current tab's chat id, when the focused pane is a chat the store knows. */
-function activeChatId(): string | null {
+export function activeChatId(): string | null {
   const ui = useUiStore.getState()
   if (ui.activeView === 'assistant') return ASSISTANT_CHAT_ID
   const active = ui.activeTerminal
@@ -127,9 +121,9 @@ function activeChatId(): string | null {
   return tabId && useClaudeChatStore.getState().chats[tabId] ? tabId : null
 }
 
-/** Opens the pane in the workspace and gives it the keyboard. */
+/** Shows the pane (in the tab that already has it, when one does) and gives it the keyboard. */
 function showTerminal(projectId: string, terminalId: string): void {
-  useProjectsStore.getState().openTerminalWorkspace(projectId, terminalId)
+  useProjectsStore.getState().revealTerminal(projectId, terminalId)
   const ui = useUiStore.getState()
   ui.setActiveTerminal(projectId, terminalId)
   ui.setActiveView('workspace')
@@ -198,7 +192,33 @@ export function appCommands(t: TFunction): AppCommand[] {
         suggested: 0,
         run: () => useClaudeChatStore.getState().interrupt(chatId),
       })
-    } else if (chat.agent === 'claude') {
+    }
+    if (chatId !== ASSISTANT_CHAT_ID) {
+      if (!chat.busy) {
+        out.push({
+          id: 'chat:newConversation',
+          section: 'chat',
+          label: t('claudeChat.newConversation'),
+          detail: t('commands.newConversationDetail'),
+          keywords: 'nova conversa new conversation clear limpar contexto context',
+          shortcut: 'Ctrl+N',
+          icon: MessageSquarePlus,
+          run: () => requestChatConversation(chatId, 'new'),
+        })
+      }
+      if (chat.agent === 'claude') {
+        out.push({
+          id: 'chat:pastConversations',
+          section: 'chat',
+          label: t('claudeChat.pastConversations'),
+          keywords: 'historico history conversas anteriores resume retomar',
+          shortcut: 'Ctrl+Shift+O',
+          icon: History,
+          run: () => requestChatConversation(chatId, 'history'),
+        })
+      }
+    }
+    if (!chat.busy && chat.agent === 'claude') {
       out.push({
         id: 'chat:compact',
         section: 'chat',
@@ -208,6 +228,39 @@ export function appCommands(t: TFunction): AppCommand[] {
         run: () => useClaudeChatStore.getState().compact(chatId),
       })
     }
+  }
+
+  // ---- tabs and splits ----
+  if (projectsState.workspace.tabs.length > 1 && projectsState.workspace.activeTabId) {
+    out.push({
+      id: 'tabs:splitPrevious',
+      section: 'project',
+      label: t('commands.splitWithPrevious'),
+      detail: t('commands.splitWithPreviousDetail'),
+      keywords: 'split dividir tela lado a lado side by side juntar abas',
+      shortcut: 'Ctrl+\\',
+      icon: Columns2,
+      run: () => {
+        if (useProjectsStore.getState().splitWithPreviousTab()) ui.setActiveView('workspace')
+      },
+    })
+  }
+  const focused = ui.activeTerminal
+  if (focused) {
+    out.push({
+      id: 'tabs:openAlone',
+      section: 'project',
+      label: t('commands.openPaneAlone'),
+      detail: t('commands.openPaneAloneDetail'),
+      keywords: 'unsplit separar sozinha alone own tab aba propria',
+      shortcut: 'Ctrl+Shift+\\',
+      icon: SquareArrowOutUpRight,
+      run: () => {
+        useProjectsStore.getState().openTerminalWorkspace(focused.projectId, focused.terminalId)
+        ui.setActiveView('workspace')
+        ui.requestPaneFocus(focused.terminalId)
+      },
+    })
   }
 
   // ---- Claude accounts ----
@@ -330,18 +383,6 @@ export function appCommands(t: TFunction): AppCommand[] {
         },
       },
     )
-  }
-
-  // ---- studio ----
-  if (preferences.enabledFeatures.studio) {
-    out.push({
-      id: 'studio:open',
-      section: 'studio',
-      label: t('studio.open'),
-      keywords: t('studio.keywords'),
-      icon: Clapperboard,
-      run: () => ui.setActiveView('studio'),
-    })
   }
 
   // ---- phone remote ----

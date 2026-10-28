@@ -48,7 +48,9 @@ import {
   captureWorkspaceSnapshot,
   cloneWorkspaceSnapshot,
   compositionLabel,
+  findTabShowingTerminal,
   MAX_WORKSPACE_TABS,
+  previousWorkspaceTab,
   replaceCurrentHistorySnapshot,
   sanitizeWorkspaceSnapshot,
 } from '../lib/workspaceNavigation'
@@ -99,6 +101,8 @@ type WorkspaceSlice = Pick<
   | 'addTerminalToWorkspace'
   | 'addWorkspaceTabToCurrent'
   | 'focusWorkspaceTerminal'
+  | 'revealTerminal'
+  | 'splitWithPreviousTab'
   | 'activateWorkspaceTab'
   | 'toggleWorkspaceTabPinned'
   | 'closeSavedWorkspaceTab'
@@ -656,6 +660,39 @@ export function createWorkspaceSlice({
           },
         }
       })
+    },
+
+    revealTerminal: (projectId, terminalId) => {
+      const state = get()
+      const shownHere = state.workspace.containers.some(
+        (container) => container.projectId === projectId && container.paneIds.includes(terminalId),
+      )
+      if (!shownHere) {
+        const holder = findTabShowingTerminal(
+          state.workspace.tabs,
+          state.workspace.history,
+          projectId,
+          terminalId,
+          state.workspace.activeTabId,
+        )
+        if (holder) get().activateWorkspaceTab(holder.id)
+        else get().openTerminalWorkspace(projectId, terminalId)
+      }
+      get().focusWorkspaceTerminal(projectId, terminalId)
+    },
+
+    splitWithPreviousTab: () => {
+      const { workspace } = get()
+      if (!workspace.activeTabId) return false
+      const previous = previousWorkspaceTab(
+        workspace.tabs,
+        workspace.history,
+        workspace.historyIndex,
+        workspace.activeTabId,
+      )
+      if (!previous) return false
+      get().addWorkspaceTabToCurrent(previous.id)
+      return true
     },
 
     activateWorkspaceTab: (tabId) =>

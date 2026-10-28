@@ -87,9 +87,6 @@ const HermesAssistant = lazy(() =>
 const SecondBrain = lazy(() =>
   import('./components/SecondBrain').then((module) => ({ default: module.SecondBrain })),
 )
-const Studio = lazy(() =>
-  import('./components/Studio').then((module) => ({ default: module.Studio })),
-)
 // Opened on demand, so their code (and the preference pages, marketplace, MCP manager…) is not
 // part of what the app parses before its first frame.
 const PreferencesModal = lazy(() =>
@@ -642,8 +639,6 @@ export default function App() {
                     <HermesAssistant />
                   ) : activeView === 'brain' ? (
                     <SecondBrain />
-                  ) : activeView === 'studio' ? (
-                    <Studio />
                   ) : activeView === 'agentCanvas' ? (
                     <AgentCanvasPOC />
                   ) : (

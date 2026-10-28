@@ -5,13 +5,11 @@ mod agent_events;
 mod agent_library;
 mod ai_memory;
 mod ai_memory_hooks;
-mod brain;
-mod brain_core;
-mod media_scheme;
-mod studio;
 mod antigravity_sessions;
 mod antigravity_usage;
 mod backup;
+mod brain;
+mod brain_core;
 mod browser_pane;
 mod browser_session;
 mod cdp;
@@ -22,12 +20,14 @@ mod claude_usage;
 mod cli_launch;
 mod cli_resolver;
 mod cli_shim;
+mod cloud_relay;
 mod cloud_sync;
 mod codex_app_server;
 mod codex_sessions;
 mod codex_usage;
 mod conflict_resolution;
 mod contract_check;
+mod cousins;
 mod crash_watch;
 mod cursor_sessions;
 mod custom_agent_icons;
@@ -46,9 +46,8 @@ mod github_sync;
 mod graphify;
 mod handoff;
 mod health_probe;
-mod jev;
-mod cloud_relay;
 mod hermes_motor;
+mod jev;
 mod keychain;
 mod kimi_usage;
 mod leftover_processes;
@@ -58,6 +57,7 @@ mod mcp_catalog;
 mod mcp_health;
 mod mcp_model;
 mod mcp_store;
+mod media_scheme;
 mod merge_analyzer;
 mod opencode_bridge;
 mod opencode_gsd_plugin;
@@ -84,6 +84,7 @@ mod resource_manager;
 mod resources;
 mod router9;
 mod scheduler;
+mod screen;
 mod secure_store;
 mod session_watcher;
 // The handoff it reports goes over D-Bus, which only the Linux build links (zbus).
@@ -345,6 +346,7 @@ pub fn run() {
             agent_events::codex_hooks_config_write,
             agent_events::codex_mcp_config_write,
             agent_events::agent_hooks_endpoint,
+            agent_events::cousin_bridge_reply,
             agent_events::agent_hooks_token,
             agent_events::set_agent_canvas_mirror,
             agent_events::agent_canvas_mirror,
@@ -434,6 +436,7 @@ pub fn run() {
             custom_agent_icons::remove_custom_agent_icon,
             filesystem::list_directory,
             filesystem::browse_directory,
+            filesystem::list_project_files,
             filesystem::home_directory,
             filesystem::read_text_file,
             filesystem::write_text_file,
@@ -673,11 +676,8 @@ pub fn run() {
             graphify::graphify_rollback,
             graphify::graphify_prune_snapshots,
             media_scheme::media_allow,
-            studio::studio_list_runs,
-            studio::studio_read_run,
-            studio::studio_write_review,
-            studio::studio_waveform,
-            studio::studio_probe,
+            media_scheme::media_allow_file,
+            media_scheme::media_reveal,
             brain::brain_default_vault,
             brain::brain_binary,
             brain::brain_open,
@@ -693,6 +693,10 @@ pub fn run() {
             brain::brain_write_note,
             brain::brain_http_start,
             brain::brain_mcp_config_path,
+            cousins::cousins_available,
+            cousins::cousins_mcp_config_path,
+            screen::screen_launch,
+            screen::screen_mcp_config_path,
             brain::brain_codex_config_write,
             brain::brain_opencode_config_write,
             ai_memory::ai_memory_detect,

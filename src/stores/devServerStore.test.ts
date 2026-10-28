@@ -37,9 +37,7 @@ function spawn(projectId: string, ptyId: string) {
     .getState()
     .projects.find((p) => p.id === projectId)
     ?.terminals.find((term) => term.id === server.terminalId)
-  useProjectsStore
-    .getState()
-    .setSubTabPtyId(projectId, terminal!.id, terminal!.tabs[0].id, ptyId)
+  useProjectsStore.getState().setSubTabPtyId(projectId, terminal!.id, terminal!.tabs[0].id, ptyId)
 }
 
 beforeEach(() => {

@@ -126,3 +126,8 @@ export type ClipboardPayload =
 export async function readClipboardPayload(): Promise<ClipboardPayload> {
   return invoke<ClipboardPayload>('read_clipboard_payload')
 }
+
+/** A project's files relative to `cwd` (git's view when it is a repository), for `@` mentions. */
+export async function listProjectFiles(cwd: string): Promise<string[]> {
+  return invoke<string[]>('list_project_files', { cwd })
+}

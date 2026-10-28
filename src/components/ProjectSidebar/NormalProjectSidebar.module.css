@@ -774,3 +774,45 @@
 .rosterLoading {
   color: var(--status-working);
 }
+
+/* ------------ Cousin wing: agents linked to a Claude chat fold under it ------------ */
+
+.wing {
+  position: relative;
+}
+.wing::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 33px;
+  width: 1px;
+  background: var(--border);
+}
+.terminalNested {
+  padding-left: 44px;
+}
+.wingToggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  padding: 0 4px 0 6px;
+  color: var(--text-tertiary);
+  background: color-mix(in srgb, var(--panel-hover) 60%, transparent);
+  border: 0;
+  border-radius: 5px;
+  font: 11px var(--font-sans);
+  cursor: pointer;
+}
+.wingToggle:hover,
+.wingToggle[data-open='true'] {
+  color: var(--fg);
+}
+.wingChevron {
+  transition: transform 160ms var(--ease-out-fluid);
+}
+.wingToggle[data-open='true'] .wingChevron {
+  transform: rotate(90deg);
+}

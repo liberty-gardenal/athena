@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
-import { FileText, MoreHorizontal } from 'lucide-react'
+import { ChevronRight, FileText, MoreHorizontal } from 'lucide-react'
 
 import { useTerminalStatus } from '../../hooks/useSessionStatus'
 import { useSidebarChatTitle } from '../../hooks/useSidebarChatTitle'
@@ -17,9 +17,13 @@ export type NormalTerminalNodeProps = {
   terminal: Terminal
   selected: boolean
   focused?: boolean
-  onClick: () => void
+  onClick: (event: React.MouseEvent) => void
   onDoubleClick: () => void
   onMenu: (e: React.MouseEvent) => void
+  /** A Claude chat with cousins in its wing: the toggle that folds them. */
+  wing?: { open: boolean; count: number; onToggle: () => void }
+  /** A cousin drawn inside a Claude chat's wing. */
+  nested?: boolean
 }
 
 export function NormalTerminalNode({
@@ -30,6 +34,8 @@ export function NormalTerminalNode({
   onClick,
   onDoubleClick,
   onMenu,
+  wing,
+  nested,
 }: NormalTerminalNodeProps) {
   const t = useT()
   const terminalTheme = useProjectsStore(
@@ -57,8 +63,8 @@ export function NormalTerminalNode({
       {...listeners}
       className={`${styles.terminalRow} ${focused ? styles.terminalFocused : ''} ${
         !selected ? styles.terminalHidden : ''
-      } ${terminal.disabled ? styles.terminalDisabled : ''} ${isWorking ? styles.terminalWorking : ''} ${isDragging ? styles.dragging : ''}`}
-      onClick={() => onClick()}
+      } ${nested ? styles.terminalNested : ''} ${terminal.disabled ? styles.terminalDisabled : ''} ${isWorking ? styles.terminalWorking : ''} ${isDragging ? styles.dragging : ''}`}
+      onClick={(event) => onClick(event)}
       onDoubleClick={(event) => {
         event.stopPropagation()
         onDoubleClick()
@@ -92,12 +98,30 @@ export function NormalTerminalNode({
         )}
       </span>
       <span className={styles.terminalName}>{displayName}</span>
+      {wing ? (
+        <button
+          type="button"
+          className={styles.wingToggle}
+          data-open={wing.open}
+          aria-expanded={wing.open}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            wing.onToggle()
+          }}
+          onDoubleClick={(event) => event.stopPropagation()}
+          title={t('ui.sidebar.cousinWing', { count: wing.count })}
+          aria-label={t('ui.sidebar.cousinWing', { count: wing.count })}
+        >
+          {wing.count}
+          <ChevronRight size={12} className={styles.wingChevron} />
+        </button>
+      ) : null}
       {terminal.tabs.length > 1 ? (
         <span className={styles.tabCount}>{terminal.tabs.length}</span>
       ) : null}
-      <span
-        className={`${styles.rowEndSlot} ${status ? styles.rowEndSlotActive : ''}`}
-      >
+      <span className={`${styles.rowEndSlot} ${status ? styles.rowEndSlotActive : ''}`}>
         {status ? <StatusDot status={status} className={styles.rowStatusIndicator} /> : null}
         <button
           type="button"

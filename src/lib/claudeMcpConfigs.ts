@@ -1,5 +1,6 @@
 import { useProjectsStore } from '../stores/projectsStore'
 import { agentLabel } from './agentProviders'
+import { screenClaudeConfig } from './screenCapture'
 import { secondBrainClaudeConfig } from './secondBrain'
 import {
   agentHooksSettingsPath,
@@ -86,6 +87,11 @@ export async function claudeLaunchExtras({
 
   if (enabledFeatures.secondBrain && !wslTarget) {
     const path = await secondBrainClaudeConfig(cwd)
+    if (path) mcpConfigPaths.push(path)
+  }
+
+  if (enabledFeatures.screenCapture && !wslTarget) {
+    const path = await screenClaudeConfig()
     if (path) mcpConfigPaths.push(path)
   }
 

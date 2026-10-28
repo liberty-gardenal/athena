@@ -140,12 +140,9 @@
   padding-left: 22px;
 }
 
-/* Off-screen turns skip layout and paint; the remembered size keeps the scrollbar steady. */
-.assistant,
-.user {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 96px;
-}
+/* No `content-visibility: auto` on turns: WebKit has no scroll anchoring, so a turn swapping its
+   placeholder height for its real one while scrolling made the thread jump. The history window
+   already keeps long conversations short. */
 
 .showEarlier {
   align-self: center;
@@ -1143,6 +1140,12 @@
   gap: 4px;
 }
 
+/* Narrow panes wrap the chips instead of drawing them over each other. */
+.composerLeft {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
 .iconButton {
   display: grid;
   place-items: center;
@@ -1996,4 +1999,617 @@
   font: 11px var(--font-chat);
   text-align: center;
   user-select: none;
+}
+
+/* ---- conversation row: new conversation, past conversations, hints ---- */
+
+.dockInner {
+  container-type: inline-size;
+}
+
+.conversationRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.conversationRow .composerHints {
+  overflow: hidden;
+  padding: 0 2px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversationBar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.conversationButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  color: var(--fg-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font: 11.5px var(--font-chat);
+}
+
+.conversationButton:hover:not(:disabled),
+.conversationButton[data-active='true'] {
+  color: var(--fg);
+  background: var(--panel-hover);
+}
+
+.conversationButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.conversationButton:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@container (max-width: 520px) {
+  .conversationLabel {
+    display: none;
+  }
+}
+
+@container (max-width: 360px) {
+  .conversationRow .composerHints {
+    display: none;
+  }
+}
+
+.historyPanel {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100cqi - 8px));
+  max-height: min(420px, 60vh);
+  padding: 6px;
+  background: var(--surface-modal);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.historySearch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 9px;
+  margin-bottom: 4px;
+  color: var(--fg-faint);
+  background: var(--chat-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.historySearch:focus-within {
+  border-color: var(--accent);
+}
+
+.historySearch input {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: 12.5px var(--font-chat);
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.historyItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  color: var(--fg);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font: 12.5px var(--font-chat);
+}
+
+.historyItem[data-cursor='true'] {
+  background: var(--panel-hover);
+}
+
+.historyItem[data-current='true'] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.historyTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.historyMeta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-faint);
+  font-size: 11px;
+}
+
+.historyBadge {
+  padding: 0 5px;
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  font-size: 10.5px;
+}
+
+.historyEmpty {
+  padding: 10px;
+  color: var(--fg-faint);
+  font-size: 12px;
+}
+
+/* Images a tool returned (a Read of a PNG, a screenshot) and the conversation's image viewer. */
+.imageStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px 8px;
+}
+
+.imageThumb {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: border-color var(--anim-fast) var(--ease-out-fluid);
+}
+
+.imageThumb:hover,
+.imageThumb:focus-visible {
+  border-color: var(--accent-border);
+}
+
+.imageStrip .imageThumb img {
+  display: block;
+  max-width: 220px;
+  max-height: 140px;
+  object-fit: cover;
+}
+
+.userImages .imageThumb img {
+  border: 0;
+  border-radius: 0;
+}
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.viewerBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.viewerCount {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.viewerHint {
+  flex: 1;
+  color: var(--fg-faint);
+}
+
+.viewerButton,
+.viewerNav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.viewerButton {
+  width: 28px;
+  height: 28px;
+}
+
+.viewerButton:hover,
+.viewerNav:hover {
+  background: var(--panel-hover);
+}
+
+.viewerStage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 56px 24px;
+}
+
+.viewerStage[data-actual='true'] {
+  overflow: auto;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.viewerImage {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  cursor: zoom-in;
+}
+
+.viewerImage[data-actual='true'] {
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  cursor: zoom-out;
+}
+
+.viewerNav {
+  position: absolute;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translateY(-50%);
+}
+
+.viewerNav[data-side='prev'] {
+  left: 12px;
+}
+
+.viewerNav[data-side='next'] {
+  right: 12px;
+}
+
+/* Local videos in a message: what an agent delivered or a person attached. */
+.videos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.video {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: min(100%, 560px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  overflow: hidden;
+}
+
+.videoPlayer {
+  display: block;
+  max-width: 100%;
+  max-height: min(420px, 60vh);
+  background: var(--bg-sunken);
+}
+
+.videoBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--fg-muted);
+  min-width: 0;
+}
+
+.videoName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-chat-mono);
+}
+
+.videoAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.videoAction:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+/* Attachments handed to the agent by path, and the drop target. */
+.fileChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+
+.fileChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 260px;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.fileChipName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.fileChipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+.fileChipRemove:hover {
+  background: var(--panel-hover);
+  color: var(--fg);
+}
+
+.composer[data-drop='true'] {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+@container (max-width: 520px) {
+  .videoAction span {
+    display: none;
+  }
+}
+
+.mentionIcon {
+  flex: none;
+  align-self: center;
+  color: var(--fg-faint);
+}
+
+/* Cousin agents connected to a Claude chat. */
+.cousins {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.cousinsMenu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 260px;
+  padding: 6px;
+  background: var(--surface-modal);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.cousinsNote {
+  margin: 2px 6px 4px;
+  color: var(--fg-faint);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.cousinsItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 6px;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: 12.5px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cousinsItem:hover:not(:disabled) {
+  background: var(--panel-hover);
+}
+
+.cousinsItem:disabled {
+  color: var(--fg-faint);
+  cursor: default;
+}
+
+.cousinsCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--accent-on);
+}
+
+.cousinsCheck[data-on='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.cousinsMissing {
+  margin-left: auto;
+  color: var(--fg-faint);
+  font-size: 11px;
+}
+
+.cousinTasks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+  padding: 6px;
+  background: var(--chat-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.cousinTasksTitle {
+  margin: 0 6px 2px;
+  color: var(--fg-muted);
+  font: 600 11px var(--font-sans);
+}
+
+.cousinTask {
+  display: flex;
+  flex-direction: column;
+}
+
+.cousinTaskRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 6px;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: 12px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cousinTaskRow:hover {
+  background: var(--panel-hover);
+}
+
+.cousinTask[data-status='failed'] .cousinTaskRow,
+.cousinTask[data-status='stopped'] .cousinTaskRow {
+  color: var(--fg-muted);
+}
+
+.cousinTaskText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cousinTaskChevron {
+  color: var(--fg-faint);
+  transition: transform 120ms ease;
+}
+
+.cousinTaskRow[aria-expanded='true'] .cousinTaskChevron {
+  transform: rotate(90deg);
+}
+
+.cousinTaskSpin {
+  color: var(--accent);
+  animation: cousinSpin 1s linear infinite;
+}
+
+@keyframes cousinSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cousinTaskSpin {
+    animation: none;
+  }
+}
+
+.cousinTaskBody {
+  margin: 2px 6px 6px;
+  max-height: 240px;
+  padding: 8px 10px;
+  overflow: auto;
+  color: var(--fg-muted);
+  background: var(--surface-modal);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font: 11.5px/1.5 var(--font-chat-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
 }

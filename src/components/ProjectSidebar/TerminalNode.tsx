@@ -17,7 +17,7 @@ export type TerminalNodeProps = {
   terminal: Terminal
   selected: boolean
   focused?: boolean
-  onClick: () => void
+  onClick: (event: React.MouseEvent) => void
   onDoubleClick: () => void
   onMenu: (e: React.MouseEvent) => void
 }
@@ -58,7 +58,7 @@ export function TerminalNode({
       className={`${styles.terminalRow} ${focused ? styles.terminalFocused : ''} ${
         !selected ? styles.terminalHidden : ''
       } ${terminal.disabled ? styles.terminalDisabled : ''} ${isWorking ? styles.terminalWorking : ''} ${isDragging ? styles.dragging : ''}`}
-      onClick={() => onClick()}
+      onClick={(event) => onClick(event)}
       onDoubleClick={(event) => {
         event.stopPropagation()
         onDoubleClick()
@@ -95,9 +95,7 @@ export function TerminalNode({
       {terminal.tabs.length > 1 ? (
         <span className={styles.tabCount}>{terminal.tabs.length}</span>
       ) : null}
-      <span
-        className={`${styles.rowEndSlot} ${status ? styles.rowEndSlotActive : ''}`}
-      >
+      <span className={`${styles.rowEndSlot} ${status ? styles.rowEndSlotActive : ''}`}>
         {status ? <StatusDot status={status} className={styles.rowStatusIndicator} /> : null}
         <button
           type="button"

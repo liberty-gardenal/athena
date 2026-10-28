@@ -147,3 +147,59 @@ export function replaceCurrentHistorySnapshot(
       : entry,
   )
 }
+
+/** When each tab was last shown, from the navigation history. */
+function lastVisits(history: WorkspaceHistoryEntry[]): Map<string, number> {
+  const visits = new Map<string, number>()
+  for (const entry of history) {
+    visits.set(entry.tabId, Math.max(visits.get(entry.tabId) ?? 0, entry.visitedAt))
+  }
+  return visits
+}
+
+function tabShows(tab: WorkspaceTab, projectId: string, terminalId: string): boolean {
+  return tab.snapshot.containers.some(
+    (container) => container.projectId === projectId && container.paneIds.includes(terminalId),
+  )
+}
+
+/**
+ * The tab that already shows this pane, alone or in a split, so opening the pane goes back to it
+ * with its layout instead of building another tab. The most recently visited one wins.
+ */
+export function findTabShowingTerminal(
+  tabs: WorkspaceTab[],
+  history: WorkspaceHistoryEntry[],
+  projectId: string,
+  terminalId: string,
+  excludeTabId: string | null = null,
+): WorkspaceTab | null {
+  const visits = lastVisits(history)
+  const recency = (tab: WorkspaceTab) => visits.get(tab.id) ?? tab.updatedAt
+  let best: WorkspaceTab | null = null
+  for (const tab of tabs) {
+    if (tab.id === excludeTabId || !tabShows(tab, projectId, terminalId)) continue
+    if (!best || recency(tab) > recency(best)) best = tab
+  }
+  return best
+}
+
+/** The tab shown before the current one, for splitting the two together. */
+export function previousWorkspaceTab(
+  tabs: WorkspaceTab[],
+  history: WorkspaceHistoryEntry[],
+  historyIndex: number,
+  activeTabId: string | null,
+): WorkspaceTab | null {
+  for (let index = Math.min(historyIndex, history.length - 1); index >= 0; index--) {
+    const tabId = history[index].tabId
+    if (tabId === activeTabId) continue
+    const tab = tabs.find((item) => item.id === tabId)
+    if (tab) return tab
+  }
+  // History can be short after a restart; fall back to the most recently updated other tab.
+  return (
+    tabs.filter((tab) => tab.id !== activeTabId).sort((a, b) => b.updatedAt - a.updatedAt)[0] ??
+    null
+  )
+}

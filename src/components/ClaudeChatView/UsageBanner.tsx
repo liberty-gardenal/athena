@@ -134,7 +134,12 @@ function UsagePanel({
   ]
 
   return (
-    <div ref={ref} className={styles.usagePanel} role="dialog" aria-label={t('claudeChat.usageTitle')}>
+    <div
+      ref={ref}
+      className={styles.usagePanel}
+      role="dialog"
+      aria-label={t('claudeChat.usageTitle')}
+    >
       <div className={styles.usagePanelHead}>
         <span>{t('claudeChat.usageTitle')}</span>
         <button
@@ -170,7 +175,11 @@ function UsagePanel({
       ) : (
         <p className={styles.usageEmpty}>{t('claudeChat.usageUnavailable')}</p>
       )}
-      <button type="button" className={styles.usageLink} onClick={() => void openInBrowser(USAGE_URL)}>
+      <button
+        type="button"
+        className={styles.usageLink}
+        onClick={() => void openInBrowser(USAGE_URL)}
+      >
         {t('claudeChat.usageManage')}
       </button>
     </div>
@@ -201,12 +210,9 @@ export function UsageBanner({ accountId, busy }: { accountId: string | undefined
       {show ? (
         <div className={styles.usageBanner} data-level={level} role="status">
           <span className={styles.usageBannerText}>
-            {t(
-              warning.window === 'weekly'
-                ? 'claudeChat.limitWeekly'
-                : 'claudeChat.limitSession',
-              { percent: String(Math.round(warning.data.utilization)) },
-            )}
+            {t(warning.window === 'weekly' ? 'claudeChat.limitWeekly' : 'claudeChat.limitSession', {
+              percent: String(Math.round(warning.data.utilization)),
+            })}
             {warning.data.resets_at ? (
               <>
                 {' · '}

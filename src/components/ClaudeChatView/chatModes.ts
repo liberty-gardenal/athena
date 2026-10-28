@@ -34,6 +34,7 @@ const EFFORT_LABELS: Record<string, MessageKey> = {
   high: 'claudeChat.effortLevel.high',
   xhigh: 'claudeChat.effortLevel.xhigh',
   max: 'claudeChat.effortLevel.max',
+  ultra: 'claudeChat.effortLevel.ultra',
 }
 
 export function asMode(value: string): ComposerMode {

@@ -1,7 +1,9 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { ChevronDown, Folder, MoreHorizontal, Network, Pause, Plus } from 'lucide-react'
+import { type ReactNode, useMemo, useState } from 'react'
 
 import { useProjectStatus } from '../../hooks/useSessionStatus'
+import { cousinWings } from '../../lib/cousinLink'
 import { useT } from '../../lib/i18n'
 import { type SidebarDropEdge } from '../../lib/sidebarDrag'
 import { type Project, type Terminal } from '../../lib/types'
@@ -13,13 +15,44 @@ import { NormalTerminalNode } from './NormalTerminalNode'
 import { ProjectGrids } from './ProjectGrids'
 import { RunControl } from './RunControl'
 
+/** Wings left open, kept across remounts of the sidebar. */
+const openWings = new Set<string>()
+
+export type WingToggle = { open: boolean; count: number; onToggle: () => void }
+
+/** A Claude chat's pane with the cousins in its wing, folded under it like a folder. */
+function TerminalWing({
+  id,
+  host,
+  children,
+}: {
+  id: string
+  host: (wing: WingToggle) => ReactNode
+  children: ReactNode[]
+}) {
+  const [open, setOpen] = useState(() => openWings.has(id))
+  const onToggle = () => {
+    if (open) openWings.delete(id)
+    else openWings.add(id)
+    setOpen(!open)
+  }
+  return (
+    <>
+      {host({ open, count: children.length, onToggle })}
+      <Collapse open={open}>
+        <div className={styles.wing}>{children}</div>
+      </Collapse>
+    </>
+  )
+}
+
 export type NormalProjectNodeProps = {
   project: Project
   isActive: boolean
   openPanes: Set<string> | undefined
   onActivate: () => void
   onToggleCollapsed: () => void
-  onTerminalClick: (t: Terminal) => void
+  onTerminalClick: (t: Terminal, event: React.MouseEvent) => void
   onTerminalDoubleClick: (t: Terminal) => void
   onProjectMenu: (e: React.MouseEvent) => void
   onTerminalMenu: (t: Terminal, e: React.MouseEvent) => void
@@ -64,6 +97,7 @@ export function NormalProjectNode({
 
   const allDisabled = visibleTerminals.length > 0 && visibleTerminals.every((term) => term.disabled)
   const status = useProjectStatus(visibleTerminals)
+  const { wings, nested } = useMemo(() => cousinWings(project), [project])
   const focusedTerminalId = useUiStore((s) =>
     s.activeTerminal?.projectId === project.id ? s.activeTerminal?.terminalId : undefined,
   )
@@ -153,18 +187,29 @@ export function NormalProjectNode({
 
       <Collapse open={!project.collapsed}>
         <ProjectGrids project={project} isActive={isActive}>
-          {(term) => (
-            <NormalTerminalNode
-              key={term.id}
-              project={project}
-              terminal={term}
-              selected={openPanes?.has(term.id) ?? false}
-              focused={focusedTerminalId === term.id}
-              onClick={() => onTerminalClick(term)}
-              onDoubleClick={() => onTerminalDoubleClick(term)}
-              onMenu={(e) => onTerminalMenu(term, e)}
-            />
-          )}
+          {(term) => {
+            if (nested.has(term.id)) return null
+            const node = (terminal: Terminal, extra: { wing?: WingToggle; nested?: boolean }) => (
+              <NormalTerminalNode
+                key={terminal.id}
+                project={project}
+                terminal={terminal}
+                selected={openPanes?.has(terminal.id) ?? false}
+                focused={focusedTerminalId === terminal.id}
+                onClick={(event) => onTerminalClick(terminal, event)}
+                onDoubleClick={() => onTerminalDoubleClick(terminal)}
+                onMenu={(e) => onTerminalMenu(terminal, e)}
+                {...extra}
+              />
+            )
+            const cousins = wings.get(term.id)
+            if (!cousins) return node(term, {})
+            return (
+              <TerminalWing key={term.id} id={term.id} host={(wing) => node(term, { wing })}>
+                {cousins.map((cousin) => node(cousin, { nested: true }))}
+              </TerminalWing>
+            )
+          }}
         </ProjectGrids>
       </Collapse>
     </div>

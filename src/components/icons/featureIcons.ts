@@ -4,6 +4,8 @@ import {
   Bot,
   Brain,
   BrainCircuit,
+  Camera,
+  Users,
   GitPullRequest,
   Network,
   Plug,
@@ -11,7 +13,6 @@ import {
   Sparkles,
   SquareMousePointer,
   SquareTerminal,
-  Clapperboard,
 } from 'lucide-react'
 
 import type { FeatureId } from '../../lib/types'
@@ -25,7 +26,8 @@ export const FEATURE_ICONS: Record<FeatureId, LucideIcon> = {
   graphify: Share2,
   aiMemory: BrainCircuit,
   secondBrain: Brain,
-  studio: Clapperboard,
+  screenCapture: Camera,
+  cousins: Users,
   gsdSync: Sparkles,
   prs: GitPullRequest,
   wsl: SquareTerminal,

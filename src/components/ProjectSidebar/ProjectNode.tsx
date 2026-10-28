@@ -19,7 +19,7 @@ export type ProjectNodeProps = {
   isActive: boolean
   openPanes: Set<string> | undefined
   onActivate: () => void
-  onTerminalClick: (terminal: Terminal) => void
+  onTerminalClick: (terminal: Terminal, event: React.MouseEvent) => void
   onTerminalDoubleClick: (terminal: Terminal) => void
   onAddTerminal: () => void
   onProjectMenu: (event: React.MouseEvent) => void
@@ -161,7 +161,7 @@ export function ProjectNode({
                 terminal={terminal}
                 selected={openPanes?.has(terminal.id) ?? false}
                 focused={focusedTerminalId === terminal.id}
-                onClick={() => onTerminalClick(terminal)}
+                onClick={(event) => onTerminalClick(terminal, event)}
                 onDoubleClick={() => onTerminalDoubleClick(terminal)}
                 onMenu={(event) => onTerminalMenu(terminal, event)}
               />

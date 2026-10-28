@@ -181,6 +181,13 @@ export type ProjectsState = ProjectsFile & {
   addTerminalToWorkspace: (projectId: string, terminalId: string) => void
   addWorkspaceTabToCurrent: (tabId: string) => void
   focusWorkspaceTerminal: (projectId: string, terminalId: string) => void
+  /**
+   * Shows a pane and focuses it: stays in the current tab when it is there, goes back to the tab
+   * that already shows it (alone or split, layout kept), or opens it alone in a new tab.
+   */
+  revealTerminal: (projectId: string, terminalId: string) => void
+  /** Splits the current tab with the tab shown before it. Returns false when there is none. */
+  splitWithPreviousTab: () => boolean
   activateWorkspaceTab: (tabId: string) => void
   toggleWorkspaceTabPinned: (tabId: string) => void
   closeSavedWorkspaceTab: (tabId: string) => void
@@ -329,6 +336,20 @@ export type ProjectsState = ProjectsFile & {
     terminalId: string,
     tabId: string,
     sessionId: string | undefined,
+  ) => void
+  /** Cousin agents a Claude chat may hand tasks to; an empty list disconnects them all. */
+  setSubTabCousins: (
+    projectId: string,
+    terminalId: string,
+    tabId: string,
+    cousins: string[],
+  ) => void
+  /** Codex chats: the Claude chat this one is linked to as a cousin; undefined unlinks it. */
+  setSubTabCousinOf: (
+    projectId: string,
+    terminalId: string,
+    tabId: string,
+    claudeTabId: string | undefined,
   ) => void
   setSubTabName: (projectId: string, terminalId: string, tabId: string, name: string) => void
   setSubTabInitialInput: (

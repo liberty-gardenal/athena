@@ -12,7 +12,6 @@ import {
 } from '@dnd-kit/core'
 import {
   Brain,
-  Clapperboard,
   Files,
   Folder,
   FolderPlus,
@@ -140,6 +139,7 @@ function CleanProjectSidebar() {
       openTerminalWorkspace: s.openTerminalWorkspace,
       addTerminalToWorkspace: s.addTerminalToWorkspace,
       focusWorkspaceTerminal: s.focusWorkspaceTerminal,
+      revealTerminal: s.revealTerminal,
       toggleProjectCollapsed: s.toggleProjectCollapsed,
       toggleGroupCollapsed: s.toggleGroupCollapsed,
       archiveGroup: s.archiveGroup,
@@ -195,7 +195,6 @@ function CleanProjectSidebar() {
   )
   const setPreferences = useProjectsStore((s) => s.setPreferences)
   const secondBrainEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.secondBrain)
-  const studioEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.studio)
   const setProjectHidden = useProjectsStore((s) => s.setProjectHidden)
   const revealHiddenProjects = useUiStore((s) => s.revealHiddenProjects)
   const [menu, setMenu] = useState<ContextMenuState>(null)
@@ -401,13 +400,16 @@ function CleanProjectSidebar() {
       onActivate={() => {
         activateProject(p)
       }}
-      onTerminalClick={(t) => {
+      onTerminalClick={(t, event) => {
         if (t.gsdSyncViewer) {
           actions.setFullscreenPane(t.id)
           setActiveView('workspace')
           return
         }
-        actions.focusWorkspaceTerminal(p.id, t.id)
+        // Cmd/Ctrl+click splits the pane into the current tab; a plain click goes to the tab that
+        // already shows it, keeping that tab alone or split as it was.
+        if (event.metaKey || event.ctrlKey) actions.addTerminalToWorkspace(p.id, t.id)
+        else actions.revealTerminal(p.id, t.id)
         setActiveTerminal(p.id, t.id)
         const activeTab = t.tabs.find((tab) => tab.id === t.activeTabId) ?? t.tabs[0]
         if (activeTab?.completionUnread) {
@@ -520,17 +522,6 @@ function CleanProjectSidebar() {
             aria-label={t('brain.title')}
           >
             <Brain size={14} />
-          </button>
-        ) : null}
-        {studioEnabled ? (
-          <button
-            type="button"
-            className={`${styles.toolbarButton} ${activeView === 'studio' ? styles.toolbarButtonActive : ''}`}
-            onClick={() => setActiveView('studio')}
-            title={t('studio.open')}
-            aria-label={t('studio.title')}
-          >
-            <Clapperboard size={14} />
           </button>
         ) : null}
         <span className={styles.toolbarDivider} />

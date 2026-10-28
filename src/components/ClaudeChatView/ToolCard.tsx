@@ -4,6 +4,7 @@ import { memo, useMemo, useState } from 'react'
 import type { ChatToolBlock, ChatToolResult } from '../../lib/claudeChat/protocol'
 import { useT } from '../../lib/i18n'
 import styles from './ClaudeChatView.module.css'
+import { ImageStrip } from './ImageViewer'
 import { type DiffLine, diffStats, summarizeTool, toolDiff } from './toolSummary'
 
 const PREVIEW_LINES = 14
@@ -83,10 +84,7 @@ function IoBox({
   onToggle: () => void
 }) {
   const t = useT()
-  const lines = useMemo(
-    () => (output ? output.replace(/\n+$/, '').split('\n') : []),
-    [output],
-  )
+  const lines = useMemo(() => (output ? output.replace(/\n+$/, '').split('\n') : []), [output])
   const peek = open ? lines : lines.slice(0, PEEK_LINES)
   const hidden = lines.length - peek.length
   return (
@@ -225,6 +223,7 @@ export const ToolCard = memo(function ToolCard({
         )}
       </button>
       {isTodo ? <TodoList input={block.input} /> : null}
+      {result?.images?.length ? <ImageStrip images={result.images} /> : null}
       {command !== null ? (
         <IoBox
           input={command}
