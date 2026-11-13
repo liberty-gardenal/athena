@@ -36,18 +36,18 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
-- `pending` · `contract` · feat(chat): image tokens in the message (`ChatImage.label`, content interleaved after each `[label]` token)
+- `pending` · `contract` · `abf2d2ef` feat(chat): image tokens in the message (`ChatImage.label`, content interleaved after each `[label]` token)
   - Files: `src/lib/claudeChat/imageTokens.ts`, `src/lib/claudeChat/protocol.ts` (`userMessage`), `src/components/ClaudeChatView/Composer.tsx`, `src/components/ClaudeChatView/index.tsx` (`UserText`)
   - Contract: user message content = images without a token first, then text chunks each ending in `[label]` followed by that image's block; the phone sends `images: [{mediaType, data, label}]` (≤3, JPEG ≤190 kB base64)
-- `pending` · `contract` · feat(accounts): Claude sign-in by code
+- `pending` · `contract` · `abf2d2ef` feat(accounts): Claude sign-in by code
   - Files: `src-tauri/src/claude_accounts.rs` (`claude_account_code_login_start|finish|cancel`, `CodeLogin`), `src/components/TitleBar/ClaudeAccountsMenu.tsx` (`CodeSignIn`)
   - Contract: a headless `claude -p --input-format stream-json --output-format stream-json --verbose` with the account's `CLAUDE_CONFIG_DIR`; control requests `initialize`, `claude_authenticate {loginWithClaudeAi: true}` → `{manualUrl, automaticUrl}` (manualUrl redirects to platform.claude.com/oauth/code/callback, which shows `code#state`), then `claude_oauth_callback {authorizationCode, state?}` → `{account: {email, …}}`; a refused code ends the flow
-- `pending` · `contract` · feat(remote): phone projects, new chats, chat settings, tool details, plan/agents and photos over the cloud relay
+- `pending` · `contract` · `abf2d2ef` feat(remote): phone projects, new chats, chat settings, tool details, plan/agents and photos over the cloud relay
   - Files: `src/hooks/useCloudRelay.ts`, `src/lib/remoteRelay.ts` (`projectChats`, `chatMeta`, tool `detail`/`output`), `src/lib/claudeChat/tabOptions.ts`, `server/sync/web/app.js`, `server/sync/web/app.css`
   - Contract: desktop → phone `projects {projects: [{id, name, chats: [{id, title, agent, running, busy}]}], agents}`, `chat.meta {model, models, mode, modes, context, tasks, todos}`, `created {ref, chat}`; phone → desktop `start {chat}` (starts the tab off screen), `new {project, agent, ref}`, `set {chat, model?, mode?}`, `newConversation {chat}`, `compact {chat}`, `send {chat, text, images?}`
-- `pending` · `ui` · fix(chat): a redrawn history never leaves a chat busy (`athena_replay` on `message_start`), Codex `isIdle`/`close`, Stop ends the turn after 5 s; panel groups use `disableCursor` (WebKit kept the page-wide resize cursor)
+- `pending` · `ui` · `abf2d2ef` fix(chat): a redrawn history never leaves a chat busy (`athena_replay` on `message_start`), Codex `isIdle`/`close`, Stop ends the turn after 5 s; panel groups use `disableCursor` (WebKit kept the page-wide resize cursor)
   - Files: `src/lib/claudeChat/protocol.ts`, `src/lib/claudeChat/codex.ts`, `src/lib/claudeChat/acp.ts`, `src/stores/claudeChatStore.ts`, `src/App.tsx`, `src/App.module.css`, `src/components/WorkspaceView/PersistentPanelGroup.tsx`
-- `pending` · `contract` · feat(chat): MCP servers panel (status, sign-in, reconnect, enable/disable, sign-out)
+- `pending` · `contract` · `abf2d2ef` feat(chat): MCP servers panel (status, sign-in, reconnect, enable/disable, sign-out)
   - Files: `src/components/ClaudeChatView/McpServersPanel.tsx`, `src/lib/claudeChat/mcpServers.ts`, `src/lib/claudeChat/codex.ts` (`mcp`), `src/stores/claudeChatStore.ts` (`mcpControl`), `src/components/ClaudeChatView/ConversationBar.tsx`, `src/lib/appCommands.ts`
   - Contract: Claude control requests (Claude Code 2.1.310) `mcp_status` → `{mcpServers: [{name, status: connected|failed|needs-auth|pending|disabled, scope, transport, urlHost?, serverInfo?, error?, tools?: [{name, annotations}], config}]}`, `mcp_reconnect {serverName}`, `mcp_toggle {serverName, enabled}`, `mcp_authenticate {serverName}` → `{authUrl?, callbackExpected}` (true: the CLI's local callback finishes by itself; false: a claude.ai connector page, reconnect after returning), `mcp_clear_auth {serverName}` (http/sse only). Codex: `mcpServerStatus/list {detail: "toolsAndAuthOnly", threadId}`, `config/mcpServer/reload`, `mcpServer/oauth/login {name, threadId}` → `{authorizationUrl}`, notification `mcpServer/oauthLogin/completed`. `config` holds headers, env and args: never store or show it (keep the host or the program's name only). Open only http(s) sign-in addresses
 - `pending` · `contract` · `64d8cc09` feat(chat): delegated Codex tasks run in the linked Codex chat (cousin bridge) and "Send to Claude"
