@@ -1221,6 +1221,22 @@ export const zhCN: Record<MessageKey, string> = {
   'whatsNew.close': '明白了',
   'whatsNew.update': '查看更新',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v180.note1':
+    '所有智能体都能用聊天：Claude、Codex、Kimi、Grok、Antigravity 和 Hermes 在同一聊天中打开，带步骤时间线、真实的审批提示、差异、模型与推理强度选择和上下文用量。',
+  'whatsNew.v180.note2':
+    '主控模式：Claude 带领团队，评估每个任务并交给 Haiku、Sonnet 或 Opus，并把明确的任务交给表亲智能体（Codex、Kimi、Antigravity）用它们自己的套餐完成。关联的 Codex 聊天会实时显示每个任务。',
+  'whatsNew.v180.note3':
+    '每个 Claude 和 Codex 聊天都有 MCP 面板：每个服务器的实时状态、在浏览器中登录、重新连接，以及无需重启即可开关。',
+  'whatsNew.v180.note4':
+    '聊天中的图片和视频：粘贴的图片在消息中有名字（[图片 1]），让智能体分清哪张是哪张；图片可在查看器中打开，交付的视频直接播放，智能体还能截取屏幕。',
+  'whatsNew.v180.note5':
+    '输入 @ 附加项目文件，输入 / 查看所有技能和命令；Ctrl+N 开始新对话，Ctrl+Shift+O 打开以往对话。',
+  'whatsNew.v180.note6':
+    '手机远程通过云端工作：打开任意项目的任意聊天、新建聊天、切换模型和模式、展开工具详情并发送照片。',
+  'whatsNew.v180.note7':
+    '第二大脑：你的笔记库通过独立的 MCP 服务器为每个智能体建立索引，并带有动态图谱和笔记编辑器。',
+  'whatsNew.v180.note8':
+    '支持多个 Claude 账户，可通过代码登录主人不在身边的账户；你分享应用的人可通过 Athena 账户获得更新。',
   'whatsNew.v170.note1':
     '功能现在以插件形式加载：Git Control、Todo List 和 Theme Pack 作为官方插件提供，也可以从文件夹导入插件。',
   'whatsNew.v170.note2':

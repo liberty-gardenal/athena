@@ -10,6 +10,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-11-13
+
 - **Updates for the people you share Athena with, from a private repository.** Athena asks the Athena
   sync server for new versions, signed in with the Athena account; the server answers only GitHub
   accounts on its list and sends the installer straight from the release. An open app checks every

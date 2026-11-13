@@ -1478,6 +1478,22 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v180.note1':
+    'Todo agente em chat: Claude, Codex, Kimi, Grok, Antigravity e Hermes abrem no mesmo chat, com linha do tempo dos passos, pedidos de aprovação de verdade, diffs, seletor de modelo e esforço e o medidor de contexto.',
+  'whatsNew.v180.note2':
+    'Modo Mestre: o Claude lidera uma equipe, mede cada tarefa e a envia ao Haiku, Sonnet ou Opus, e passa tarefas bem definidas aos agentes primos (Codex, Kimi, Antigravity) nos planos deles. Um chat do Codex vinculado mostra cada tarefa ao vivo.',
+  'whatsNew.v180.note3':
+    'Um painel de MCP em cada chat do Claude e do Codex: cada servidor com o status ao vivo, login pelo navegador, reconexão e ligar ou desligar sem reiniciar.',
+  'whatsNew.v180.note4':
+    'Imagens e vídeo no chat: imagens coladas ganham nome na mensagem ([Imagem 1]) para o agente saber qual é qual, abrem num visualizador, vídeos entregues tocam no chat e os agentes conseguem capturar a tela.',
+  'whatsNew.v180.note5':
+    'Digite @ para anexar um arquivo do projeto e / para todos os skills e comandos; Ctrl+N começa uma nova conversa e Ctrl+Shift+O abre as anteriores.',
+  'whatsNew.v180.note6':
+    'O controle pelo celular funciona pela nuvem: abra qualquer chat de qualquer projeto, crie novos, troque modelo e modo, abra os detalhes das ferramentas e mande fotos.',
+  'whatsNew.v180.note7':
+    'Second Brain: seu cofre de notas indexado para todo agente por um servidor MCP próprio, com um grafo vivo e um editor de notas.',
+  'whatsNew.v180.note8':
+    'Várias contas do Claude, com login por código para uma conta cujo dono está em outro lugar, e atualizações pela sua conta Athena para quem você compartilha o app.',
   'whatsNew.v170.note1':
     'Recursos agora carregam como plugins: Git Control, Todo List e o Theme Pack viram plugins oficiais, e um plugin pode ser importado a partir da sua pasta.',
   'whatsNew.v170.note2':

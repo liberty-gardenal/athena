@@ -1451,6 +1451,22 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v180.note1':
+    'Every agent in a chat: Claude, Codex, Kimi, Grok, Antigravity and Hermes open in the same chat, with a timeline of steps, real approval prompts, diffs, the model and effort picker and the context meter.',
+  'whatsNew.v180.note2':
+    'Master mode: Claude leads a team, sizing each task and sending it to Haiku, Sonnet or Opus, and hands well-defined tasks to cousin agents (Codex, Kimi, Antigravity) on their own plans. A linked Codex chat shows each task live.',
+  'whatsNew.v180.note3':
+    'An MCP panel in every Claude and Codex chat: each server with its live status, sign-in in the browser, reconnect, and on or off without a restart.',
+  'whatsNew.v180.note4':
+    'Images and video in the chat: pasted images are named in the message ([Image 1]) so the agent knows which is which, images open in a viewer, delivered videos play inline, and agents can capture the screen.',
+  'whatsNew.v180.note5':
+    'Type @ to attach a project file and / for every skill and command; Ctrl+N starts a new conversation and Ctrl+Shift+O opens past ones.',
+  'whatsNew.v180.note6':
+    'The phone remote works through the cloud: open any chat of any project, start new ones, switch model and mode, unfold tool details and send photos.',
+  'whatsNew.v180.note7':
+    'Second Brain: your notes vault indexed for every agent through its own MCP server, with a living graph and a note editor.',
+  'whatsNew.v180.note8':
+    'Several Claude accounts, with sign-in by code for an account whose owner is elsewhere, and updates from your Athena account for the people you share it with.',
   'whatsNew.v170.note1':
     'Features now load as plugins: Git Control, Todo List and the Theme Pack ship as official plugins, and a plugin can be imported from its folder.',
   'whatsNew.v170.note2':
