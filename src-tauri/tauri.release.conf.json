@@ -1,0 +1,8 @@
+{
+  "build": {
+    "beforeBuildCommand": "npm run build && node scripts/build-helpers.mjs"
+  },
+  "bundle": {
+    "externalBin": ["binaries/athena-brain", "binaries/athena-screen", "binaries/athena-cousins"]
+  }
+}

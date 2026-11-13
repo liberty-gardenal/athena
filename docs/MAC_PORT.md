@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat(updates): updates from the Athena sync server for listed accounts; release bundles ship the helper servers
+  - Files: `src-tauri/src/release_install.rs` (`app_update_check`, `app_update_download`), `src/lib/updater.ts`, `src/App.tsx`, `server/sync/src/updates.js`, `server/sync/src/app.js`, `scripts/build-helpers.mjs`, `src-tauri/tauri.release.conf.json`
+  - Contract: updater endpoint `https://athena.kondogardenal.shop/updates/latest.json` with `Authorization: Bearer <Athena session>` (added in Rust; the token never reaches the webview); 401/403/503 → `update_sign_in` / `update_not_allowed` / `update_unavailable`; 204 = no update; installers at `/updates/download/<assetId>` → 302 to GitHub's signed URL; server env `RELEASES_REPO`, `RELEASES_TOKEN` (read-only Contents), `UPDATE_GITHUB_LOGINS`; new updater public key; open apps check every 6 h; release builds use `--config src-tauri/tauri.release.conf.json` (sidecars `athena-brain`, `athena-screen`, `athena-cousins`)
 - `pending` · `contract` · `abf2d2ef` feat(chat): image tokens in the message (`ChatImage.label`, content interleaved after each `[label]` token)
   - Files: `src/lib/claudeChat/imageTokens.ts`, `src/lib/claudeChat/protocol.ts` (`userMessage`), `src/components/ClaudeChatView/Composer.tsx`, `src/components/ClaudeChatView/index.tsx` (`UserText`)
   - Contract: user message content = images without a token first, then text chunks each ending in `[label]` followed by that image's block; the phone sends `images: [{mediaType, data, label}]` (≤3, JPEG ≤190 kB base64)

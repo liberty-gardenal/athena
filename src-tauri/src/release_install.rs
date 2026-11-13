@@ -10,6 +10,20 @@ const RELEASES_DOWNLOAD_URL: &str = "https://github.com/liberty-gardenal/athena/
 #[derive(Default)]
 pub struct PendingRelease(Mutex<Option<(Update, Vec<u8>)>>);
 
+/// The update the last check found, until it is downloaded.
+#[derive(Default)]
+pub struct FoundUpdate(Mutex<Option<Update>>);
+
+/// What the app tells about an update; the session it was asked with stays here.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppUpdateInfo {
+    pub version: String,
+    pub current_version: String,
+    pub notes: Option<String>,
+    pub date: Option<String>,
+}
+
 #[derive(Clone, Serialize)]
 #[serde(tag = "event", content = "data", rename_all_fields = "camelCase")]
 pub enum ReleaseDownloadEvent {
@@ -37,6 +51,110 @@ fn release_manifest_url(version: &str) -> Result<Url, String> {
     }
     Url::parse(&format!("{RELEASES_DOWNLOAD_URL}/v{version}/latest.json"))
         .map_err(|error| error.to_string())
+}
+
+/// The update endpoint (the Athena sync server) answers only signed-in accounts on its list, so
+/// the check carries the Athena session. It is added here: the token never reaches the webview.
+fn session_updater(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
+    let mut builder = app.updater_builder();
+    if let Some(token) = crate::cloud_sync::session_token(app) {
+        builder = builder
+            .header("Authorization", format!("Bearer {token}"))
+            .map_err(|error| error.to_string())?;
+    }
+    builder.build().map_err(|error| error.to_string())
+}
+
+/// Why the server gave no update: not signed in, not on the list, or updates off there.
+async fn refusal(app: &AppHandle) -> Option<&'static str> {
+    let token = crate::cloud_sync::session_token(app)?;
+    let url = format!(
+        "{}/updates/latest.json",
+        crate::cloud_sync::sync_server_url()
+    );
+    let status = reqwest::Client::new()
+        .get(url)
+        .header("Authorization", format!("Bearer {token}"))
+        .send()
+        .await
+        .ok()?
+        .status()
+        .as_u16();
+    match status {
+        401 => Some("update_sign_in"),
+        403 => Some("update_not_allowed"),
+        503 => Some("update_unavailable"),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+pub async fn app_update_check(
+    app: AppHandle,
+    found: State<'_, FoundUpdate>,
+) -> Result<Option<AppUpdateInfo>, String> {
+    if crate::cloud_sync::session_token(&app).is_none() {
+        return Err("update_sign_in".to_string());
+    }
+    let checked = session_updater(&app)?.check().await;
+    let update = match checked {
+        Ok(update) => update,
+        Err(tauri_plugin_updater::Error::ReleaseNotFound) => {
+            return match refusal(&app).await {
+                Some(code) => Err(code.to_string()),
+                None => Ok(None),
+            }
+        }
+        Err(error) => return Err(error.to_string()),
+    };
+    let info = update.as_ref().map(|update| AppUpdateInfo {
+        version: update.version.clone(),
+        current_version: update.current_version.clone(),
+        notes: update.body.clone(),
+        date: update.date.map(|date| date.to_string()),
+    });
+    *found
+        .0
+        .lock()
+        .map_err(|_| "update_state_poisoned".to_string())? = update;
+    Ok(info)
+}
+
+/// Downloads the update the last check found; `install_downloaded_release` then installs it.
+#[tauri::command]
+pub async fn app_update_download(
+    found: State<'_, FoundUpdate>,
+    pending: State<'_, PendingRelease>,
+    on_event: Channel<ReleaseDownloadEvent>,
+) -> Result<(), String> {
+    let update = found
+        .0
+        .lock()
+        .map_err(|_| "update_state_poisoned".to_string())?
+        .take()
+        .ok_or_else(|| "no_update_found".to_string())?;
+    let progress = on_event.clone();
+    let mut started = false;
+    let bytes = update
+        .download(
+            move |chunk_length, content_length| {
+                if !started {
+                    started = true;
+                    let _ = progress.send(ReleaseDownloadEvent::Started { content_length });
+                }
+                let _ = progress.send(ReleaseDownloadEvent::Progress { chunk_length });
+            },
+            move || {
+                let _ = on_event.send(ReleaseDownloadEvent::Finished);
+            },
+        )
+        .await
+        .map_err(|error| error.to_string())?;
+    *pending
+        .0
+        .lock()
+        .map_err(|_| "release_state_poisoned".to_string())? = Some((update, bytes));
+    Ok(())
 }
 
 #[tauri::command]

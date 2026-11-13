@@ -2881,6 +2881,12 @@ export const ptBR: Record<MessageKey, string> = {
   'prefs.categoryAboutDesc': 'Versão, atualizações, versões anteriores e quem faz o Athena.',
   'prefs.aboutVersionTitle': 'Versão',
   'prefs.aboutVersionDesc': 'A build do Athena instalada no momento.',
+  'prefs.updateSignIn':
+    'Entre na sua conta Athena (Preferências → Sincronização) para receber atualizações.',
+  'prefs.updateNotAllowed':
+    'Esta conta Athena ainda não está na lista de atualizações. Peça a quem compartilhou a Athena para adicionar o seu usuário do GitHub.',
+  'prefs.updateUnavailable':
+    'O servidor de atualizações ainda não está configurado. Tente mais tarde.',
   'prefs.aboutUpdatesTitle': 'Atualizações',
   'prefs.aboutUpdatesDesc': 'Verifique e instale novas versões do Athena.',
   'prefs.aboutCheckUpdates': 'Verificar atualizações',

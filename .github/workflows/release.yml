@@ -48,7 +48,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: lts/*
+          # Node 25+ ships its own localStorage global, which hides jsdom's in the unit tests.
+          node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -113,7 +114,8 @@ jobs:
           # Promoted to a real release at the end of fix-updater-target, once every check ran.
           releaseDraft: true
           prerelease: false
-          args: ${{ matrix.args }}
+          # The release config packs the helper programs (scripts/build-helpers.mjs).
+          args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
 
       # The step above lives in a tool cache, invisible from the repository: if the cache path
       # or the pinned tool ever changes, the build stays green and ships a broken AppImage —

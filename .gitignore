@@ -24,6 +24,8 @@ src-tauri/target-e2e/
 # Tests run here while `tauri dev` holds a lock on target/'s athena.exe.
 src-tauri/target-test/
 src-tauri/gen/
+# Helper programs staged for a release bundle by scripts/build-helpers.mjs.
+src-tauri/binaries/
 
 # libghostty pré-buildado — não versionado (binário ~39MB). Reconstruído por
 # src-tauri/vendor/fetch-ghostty.sh (URL + checksum pinados).

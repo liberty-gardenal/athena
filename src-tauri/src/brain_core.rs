@@ -3743,6 +3743,9 @@ mod tests {
         assert_eq!(recent_folder.len(), 1);
     }
 
+    // macOS file systems hand back the decomposed name the vault was written with and open it by
+    // either form; elsewhere the two are different files, so there is nothing to reconcile.
+    #[cfg(target_os = "macos")]
     #[test]
     fn decomposed_file_names_answer_to_composed_paths() {
         let v = sample_vault("nfc");

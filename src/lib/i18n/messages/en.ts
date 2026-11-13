@@ -2849,6 +2849,10 @@ export const en = {
   'prefs.categoryAboutDesc': 'Version, updates, older releases, and who makes Athena.',
   'prefs.aboutVersionTitle': 'Version',
   'prefs.aboutVersionDesc': 'The Athena build currently installed.',
+  'prefs.updateSignIn': 'Sign in to your Athena account (Preferences → Sync) to get updates.',
+  'prefs.updateNotAllowed':
+    'This Athena account is not on the list for updates yet. Ask whoever shares Athena with you to add your GitHub user.',
+  'prefs.updateUnavailable': 'The update server is not set up yet. Try again later.',
   'prefs.aboutUpdatesTitle': 'Updates',
   'prefs.aboutUpdatesDesc': 'Check for and install new versions of Athena.',
   'prefs.aboutCheckUpdates': 'Check for updates',

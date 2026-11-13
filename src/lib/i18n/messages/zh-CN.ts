@@ -2503,6 +2503,10 @@ export const zhCN: Record<MessageKey, string> = {
   'prefs.categoryAboutDesc': '版本、更新、旧版本，以及 Athena 的作者。',
   'prefs.aboutVersionTitle': '版本',
   'prefs.aboutVersionDesc': '当前安装的Athena版本。',
+  'prefs.updateSignIn': '登录你的 Athena 账户（偏好设置 → 同步）以获取更新。',
+  'prefs.updateNotAllowed':
+    '此 Athena 账户尚未加入更新名单。请让与你分享 Athena 的人添加你的 GitHub 用户名。',
+  'prefs.updateUnavailable': '更新服务器尚未配置。请稍后再试。',
   'prefs.aboutUpdatesTitle': '更新',
   'prefs.aboutUpdatesDesc': '检查并安装 Athena 的新版本。',
   'prefs.aboutCheckUpdates': '检查更新',

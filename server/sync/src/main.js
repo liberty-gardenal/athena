@@ -19,6 +19,12 @@ const app = createApp({
       .split(',')
       .map((login) => login.trim().toLowerCase())
       .filter(Boolean),
+    releasesRepo: process.env.RELEASES_REPO || 'liberty-gardenal/athena',
+    releasesToken: process.env.RELEASES_TOKEN || null,
+    updateLogins: (process.env.UPDATE_GITHUB_LOGINS ?? '')
+      .split(',')
+      .map((login) => login.trim().toLowerCase())
+      .filter(Boolean),
   },
 })
 

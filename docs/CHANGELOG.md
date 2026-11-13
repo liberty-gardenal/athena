@@ -10,6 +10,13 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Updates for the people you share Athena with, from a private repository.** Athena asks the Athena
+  sync server for new versions, signed in with the Athena account; the server answers only GitHub
+  accounts on its list and sends the installer straight from the release. An open app checks every
+  six hours, and About says when the account must sign in or is not on the list yet.
+- **Installers carry the Second Brain, screen capture and cousin agent servers** on every platform
+  (they were missing from release builds).
+
 - **Images named in the message.** A pasted, dropped or attached image drops a highlighted token such
   as *[Image 1]* where the caret is, and the image goes to the agent right after that token, so a
   prompt about several things says which picture is about which. The thumbnail carries the same

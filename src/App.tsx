@@ -75,11 +75,14 @@ import {
 } from './lib/tauri'
 import { loadThemeIconBytes } from './lib/themeIcons'
 import { useAppliedTheme } from './lib/themes'
-import { checkForUpdate } from './lib/updater'
+import { checkForUpdate, updateErrorKey } from './lib/updater'
 import { useSidebarViews } from './lib/viewPlacement'
 import { installWindowActivity } from './lib/windowActivity'
 import { useProjectsStore } from './stores/projectsStore'
 import { useUiStore } from './stores/uiStore'
+
+/** How often an open app asks for a new version. */
+const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000
 
 const HermesAssistant = lazy(() =>
   import('./components/HermesAssistant').then((module) => ({ default: module.HermesAssistant })),
@@ -485,15 +488,21 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return
     let cancelled = false
-    void checkForUpdate()
-      .then((info) => {
-        if (!cancelled) useUiStore.getState().setUpdateInfo(info)
-      })
-      .catch((error) => {
-        console.error('[update] checagem de fundo falhou:', error)
-      })
+    // On start and every few hours: an app left open for days still hears of a new version.
+    const checkNow = () =>
+      void checkForUpdate()
+        .then((info) => {
+          if (!cancelled) useUiStore.getState().setUpdateInfo(info)
+        })
+        .catch((error) => {
+          // Not signed in, or not on the update list: About says so when asked.
+          if (!updateErrorKey(error)) console.error('[update] background check failed:', error)
+        })
+    checkNow()
+    const timer = window.setInterval(checkNow, UPDATE_CHECK_MS)
     return () => {
       cancelled = true
+      window.clearInterval(timer)
     }
   }, [hydrated])
 

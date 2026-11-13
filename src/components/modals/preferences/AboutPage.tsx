@@ -33,7 +33,12 @@ import {
   releasePageUrl,
 } from '../../../lib/releases'
 import { openDataFolder, openInBrowser, openLogsFolder } from '../../../lib/tauri/filesystem'
-import { checkForUpdate, installPendingUpdate, installRelease } from '../../../lib/updater'
+import {
+  checkForUpdate,
+  installPendingUpdate,
+  installRelease,
+  updateErrorKey,
+} from '../../../lib/updater'
 import { useUiStore } from '../../../stores/uiStore'
 import controls from '../controls.module.css'
 import styles from '../PreferencesModal.module.css'
@@ -182,7 +187,8 @@ function UpdatesSection({ version }: { version: string }) {
       setUpdateInfo(info)
       if (!info) setCheckedUpToDate(true)
     } catch (err) {
-      setError(String(err))
+      const key = updateErrorKey(err)
+      setError(key ? t(key) : String(err))
     } finally {
       setChecking(false)
     }

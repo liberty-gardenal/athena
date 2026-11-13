@@ -10,6 +10,7 @@ import {
   verifyPassword,
 } from './auth.js'
 import { PHONE_COOKIE, phoneCookie } from './relay.js'
+import { createUpdates } from './updates.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -24,6 +25,11 @@ export const DEFAULT_CONFIG = {
   registration: 'open',
   maxUsers: 100,
   githubApi: 'https://api.github.com',
+  /** Private repository whose releases carry the app; null turns updates off. */
+  releasesRepo: null,
+  releasesToken: null,
+  /** GitHub logins that get app updates. Empty: nobody. */
+  updateLogins: [],
 }
 
 class HttpError extends Error {
@@ -135,6 +141,30 @@ export function createApp({
   const pairLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 })
   const authLimiter = createRateLimiter({ limit: 10, windowMs: 15 * 60 * 1000 })
   const registerLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 })
+  const updates =
+    cfg.releasesRepo && cfg.releasesToken
+      ? createUpdates({
+          fetchImpl,
+          now,
+          token: cfg.releasesToken,
+          repo: cfg.releasesRepo,
+          api: cfg.githubApi,
+        })
+      : null
+
+  /** Updates go to GitHub accounts on the list only. */
+  function allowUpdates(user) {
+    if (!updates) throw new HttpError(503, 'updates_unavailable')
+    if (!user.github_id || !cfg.updateLogins.includes(String(user.login).toLowerCase())) {
+      throw new HttpError(403, 'updates_not_allowed')
+    }
+  }
+
+  function origin(req) {
+    const host = typeof req.headers.host === 'string' ? req.headers.host : 'localhost'
+    const scheme = req.headers['x-forwarded-proto'] === 'http' ? 'http' : 'https'
+    return `${scheme}://${host}`
+  }
 
   function issueSession(user) {
     const token = newSessionToken()
@@ -287,6 +317,21 @@ export function createApp({
       return send(res, 204)
     }
     if (method === 'GET' && path === '/me') return send(res, 200, { user: publicUser(user) })
+    if (method === 'GET' && path === '/updates/latest.json') {
+      allowUpdates(user)
+      const manifest = await updates.manifest(origin(req))
+      // 204 is how the Tauri updater hears "nothing new".
+      if (!manifest) return send(res, 204)
+      return send(res, 200, manifest)
+    }
+    const download = /^\/updates\/download\/(\d+)$/.exec(path)
+    if (method === 'GET' && download) {
+      allowUpdates(user)
+      const location = await updates.downloadUrl(download[1])
+      if (!location) throw new HttpError(404, 'not_found')
+      res.writeHead(302, { location, 'cache-control': 'no-store' })
+      return res.end()
+    }
     if (method === 'POST' && path === '/relay/pairing' && relay) {
       const { code, expiresAt } = relay.createPairing(user.id)
       const host = typeof req.headers.host === 'string' ? req.headers.host : 'localhost'

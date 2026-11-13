@@ -22,7 +22,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: lts/*
+          # Node 25+ ships its own localStorage global, which hides jsdom's in the unit tests.
+          node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
 

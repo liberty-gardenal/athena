@@ -246,6 +246,7 @@ pub fn run() {
         .manage(media_scheme::MediaRoots::default())
         .manage(speech::SpeechState::default())
         .manage(release_install::PendingRelease::default())
+        .manage(release_install::FoundUpdate::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_process::init())
@@ -518,6 +519,8 @@ pub fn run() {
             backup::export_profile_backup,
             backup::import_backup,
             release_install::download_release,
+            release_install::app_update_check,
+            release_install::app_update_download,
             release_install::install_downloaded_release,
             github_sync::github_sync_status,
             github_sync::github_sync_set_token,
