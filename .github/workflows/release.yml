@@ -21,7 +21,9 @@ jobs:
         include:
           - platform: windows-latest
             label: Windows x64
-            args: ''
+            # NSIS only: it is what people install and what updates point at, and WiX's light.exe
+            # failed on the 1.8.0 build without saying why.
+            args: '--bundles nsis'
           - platform: ubuntu-22.04
             label: Linux x64
             args: ''
