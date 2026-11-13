@@ -41,13 +41,19 @@ fn relay_url() -> String {
     let base = base
         .strip_prefix("https://")
         .map(|rest| format!("wss://{rest}"))
-        .or_else(|| base.strip_prefix("http://").map(|rest| format!("ws://{rest}")))
+        .or_else(|| {
+            base.strip_prefix("http://")
+                .map(|rest| format!("ws://{rest}"))
+        })
         .unwrap_or(base);
     format!("{base}/relay")
 }
 
 fn status(app: &AppHandle, connected: bool, error: Option<&str>) {
-    let _ = app.emit(EVENT_STATUS, json!({ "connected": connected, "error": error }));
+    let _ = app.emit(
+        EVENT_STATUS,
+        json!({ "connected": connected, "error": error }),
+    );
 }
 
 /// Connects and keeps reconnecting while the relay is on.
@@ -68,8 +74,13 @@ async fn run(app: AppHandle, mut outbox: mpsc::UnboundedReceiver<String>) {
             Ok((socket, _)) => {
                 let (mut write, mut read) = socket.split();
                 let name = hostname();
-                let hello = json!({ "type": "hello", "role": "desktop", "token": token, "name": name });
-                if write.send(Message::Text(hello.to_string().into())).await.is_err() {
+                let hello =
+                    json!({ "type": "hello", "role": "desktop", "token": token, "name": name });
+                if write
+                    .send(Message::Text(hello.to_string().into()))
+                    .await
+                    .is_err()
+                {
                     continue;
                 }
                 delay = Duration::from_secs(1);
@@ -186,7 +197,11 @@ pub fn cloud_relay_connected(relay: State<'_, CloudRelay>) -> bool {
 #[tauri::command]
 pub async fn cloud_relay_pairing(app: AppHandle) -> Result<Value, String> {
     let mut pairing = cloud_sync::authorized_post(&app, "/relay/pairing").await?;
-    let url = pairing.get("url").and_then(Value::as_str).unwrap_or_default().to_string();
+    let url = pairing
+        .get("url")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return Err("the server sent no pairing link".into());
     }
@@ -208,7 +223,10 @@ mod tests {
     #[test]
     fn relay_url_uses_websocket_scheme() {
         let url = super::relay_url();
-        assert!(url.starts_with("wss://") || url.starts_with("ws://"), "{url}");
+        assert!(
+            url.starts_with("wss://") || url.starts_with("ws://"),
+            "{url}"
+        );
         assert!(url.ends_with("/relay"));
     }
 }

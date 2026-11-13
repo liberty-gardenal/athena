@@ -103,7 +103,9 @@ mod pty_jobs {
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, TerminateJobObject,
     };
-    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE,
+    };
 
     static JOBS: OnceLock<Mutex<HashMap<String, isize>>> = OnceLock::new();
 
@@ -112,11 +114,7 @@ mod pty_jobs {
     }
 
     fn take(pty_id: &str) -> Option<HANDLE> {
-        jobs()
-            .lock()
-            .ok()?
-            .remove(pty_id)
-            .map(|job| job as HANDLE)
+        jobs().lock().ok()?.remove(pty_id).map(|job| job as HANDLE)
     }
 
     pub fn attach(pty_id: &str, pid: u32) {

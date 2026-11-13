@@ -937,9 +937,7 @@ pub async fn spawn_pty(
 /// keystroke while output, which never touches the lock, keeps arriving.
 fn kill_tree_without_holding_child(child: &Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>) {
     // Scoped so the guard is visibly dropped before the kill, not merely at the end of a line.
-    let pid = {
-        child.lock().ok().and_then(|mut child| child.process_id())
-    };
+    let pid = { child.lock().ok().and_then(|mut child| child.process_id()) };
     if let Some(pid) = pid {
         kill_process_tree(pid);
     }

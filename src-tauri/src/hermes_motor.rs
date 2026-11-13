@@ -75,9 +75,9 @@ fn find(name: &str) -> Result<PathBuf, String> {
 /// Keys are opaque tokens; anything else (spaces, quotes, newlines) is refused before it is written.
 fn is_safe_key(key: &str) -> bool {
     (8..=512).contains(&key.len())
-        && key
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '+' | '/' | '='))
+        && key.chars().all(|c| {
+            c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '+' | '/' | '=')
+        })
 }
 
 #[tauri::command]
@@ -114,14 +114,22 @@ pub async fn hermes_motor_login(
 
     let pair = native_pty_system()
         // Wide enough that a long OAuth link is printed on one line instead of being wrapped.
-        .openpty(PtySize { rows: 40, cols: 400, pixel_width: 0, pixel_height: 0 })
+        .openpty(PtySize {
+            rows: 40,
+            cols: 400,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
         .map_err(|e| format!("pty: {e}"))?;
     let child = pair
         .slave
         .spawn_command(builder)
         .map_err(|e| format!("could not start the sign-in: {e}"))?;
     drop(pair.slave);
-    let mut reader = pair.master.try_clone_reader().map_err(|e| format!("pty: {e}"))?;
+    let mut reader = pair
+        .master
+        .try_clone_reader()
+        .map_err(|e| format!("pty: {e}"))?;
     let writer = pair.master.take_writer().map_err(|e| format!("pty: {e}"))?;
     let child: Child = Arc::new(Mutex::new(child));
     {
@@ -249,7 +257,15 @@ pub async fn hermes_motor_set_key(
                  printf '%s\\n' \"$line\" >> \"$f.athena\"; mv \"$f.athena\" \"$f\""
             );
             let mut child = Command::new(find("ssh")?)
-                .args(["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", &host, &script])
+                .args([
+                    "-T",
+                    "-o",
+                    "BatchMode=yes",
+                    "-o",
+                    "ConnectTimeout=15",
+                    &host,
+                    &script,
+                ])
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
                 .stderr(Stdio::piped())
@@ -260,16 +276,25 @@ pub async fn hermes_motor_set_key(
                     .write_all(format!("{variable}={key}\n").as_bytes())
                     .map_err(|e| format!("could not reach the server: {e}"))?;
             }
-            let output = child.wait_with_output().map_err(|e| format!("ssh failed: {e}"))?;
+            let output = child
+                .wait_with_output()
+                .map_err(|e| format!("ssh failed: {e}"))?;
             if output.status.success() {
                 Ok(())
             } else {
                 let reason = String::from_utf8_lossy(&output.stderr);
-                Err(reason.lines().last().unwrap_or("ssh failed").trim().to_string())
+                Err(reason
+                    .lines()
+                    .last()
+                    .unwrap_or("ssh failed")
+                    .trim()
+                    .to_string())
             }
         }
         None => {
-            let dir = dirs_next::home_dir().ok_or("no home folder")?.join(".hermes");
+            let dir = dirs_next::home_dir()
+                .ok_or("no home folder")?
+                .join(".hermes");
             std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
             let path = dir.join(".env");
             let current = std::fs::read_to_string(&path).unwrap_or_default();
@@ -373,7 +398,12 @@ async fn wait_until_serving(port: u16) -> Result<(), String> {
     // The first launch builds the web UI, so give it time.
     let deadline = Instant::now() + Duration::from_secs(180);
     while Instant::now() < deadline {
-        if client.get(&url).send().await.is_ok_and(|r| r.status().is_success()) {
+        if client
+            .get(&url)
+            .send()
+            .await
+            .is_ok_and(|r| r.status().is_success())
+        {
             return Ok(());
         }
         tokio::time::sleep(Duration::from_millis(700)).await;
@@ -418,7 +448,15 @@ pub async fn hermes_dashboard_open(
             let ssh_for_start = ssh.clone();
             let started = tokio::task::spawn_blocking(move || {
                 Command::new(ssh_for_start)
-                    .args(["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", &host_for_start, &start])
+                    .args([
+                        "-T",
+                        "-o",
+                        "BatchMode=yes",
+                        "-o",
+                        "ConnectTimeout=15",
+                        &host_for_start,
+                        &start,
+                    ])
                     .stdin(Stdio::null())
                     .output()
             })
@@ -427,7 +465,12 @@ pub async fn hermes_dashboard_open(
             .map_err(|e| format!("could not run ssh: {e}"))?;
             if !started.status.success() {
                 let reason = String::from_utf8_lossy(&started.stderr);
-                return Err(reason.lines().last().unwrap_or("ssh failed").trim().to_string());
+                return Err(reason
+                    .lines()
+                    .last()
+                    .unwrap_or("ssh failed")
+                    .trim()
+                    .to_string());
             }
             let port = free_local_port()?;
             let child = Command::new(ssh)
@@ -448,24 +491,39 @@ pub async fn hermes_dashboard_open(
                 .stderr(Stdio::null())
                 .spawn()
                 .map_err(|e| format!("could not open the SSH tunnel: {e}"))?;
-            *dashboard.running.lock().map_err(|_| "lock")? =
-                Some(DashboardProcess { host: Some(host.clone()), port, child });
+            *dashboard.running.lock().map_err(|_| "lock")? = Some(DashboardProcess {
+                host: Some(host.clone()),
+                port,
+                child,
+            });
             port
         }
         None => {
             let port = free_local_port()?;
             let mut command = Command::new(find("hermes")?);
             command
-                .args(["dashboard", "--no-open", "--host", "127.0.0.1", "--port", &port.to_string()])
+                .args([
+                    "dashboard",
+                    "--no-open",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    &port.to_string(),
+                ])
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null());
             if let Some(home) = dirs_next::home_dir() {
                 command.current_dir(home);
             }
-            let child = command.spawn().map_err(|e| format!("could not start the dashboard: {e}"))?;
-            *dashboard.running.lock().map_err(|_| "lock")? =
-                Some(DashboardProcess { host: None, port, child });
+            let child = command
+                .spawn()
+                .map_err(|e| format!("could not start the dashboard: {e}"))?;
+            *dashboard.running.lock().map_err(|_| "lock")? = Some(DashboardProcess {
+                host: None,
+                port,
+                child,
+            });
             port
         }
     };

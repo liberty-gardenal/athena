@@ -106,7 +106,10 @@ pub fn list_run_scripts(repo: String) -> Result<RunScripts, String> {
     }
     let manager = package_manager(root).to_string();
     let Ok(content) = std::fs::read_to_string(root.join("package.json")) else {
-        return Ok(RunScripts { manager, scripts: Vec::new() });
+        return Ok(RunScripts {
+            manager,
+            scripts: Vec::new(),
+        });
     };
     let value: serde_json::Value =
         serde_json::from_str(&content).map_err(|_| "invalid_package_json".to_string())?;

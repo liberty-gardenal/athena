@@ -68,7 +68,10 @@ fn gh_program() -> Option<PathBuf> {
 fn gh(args: &[&str]) -> Result<String, String> {
     let program = gh_program().ok_or_else(|| "gh_not_found".to_string())?;
     let mut command = Command::new(program);
-    command.args(args).env("GH_PROMPT_DISABLED", "1").env("NO_COLOR", "1");
+    command
+        .args(args)
+        .env("GH_PROMPT_DISABLED", "1")
+        .env("NO_COLOR", "1");
     git_control::hide_console(&mut command);
     let output = command
         .output()
@@ -136,7 +139,11 @@ pub fn is_github_url(url: &str) -> bool {
 }
 
 pub fn is_secret_path(path: &str) -> bool {
-    let name = path.rsplit(['/', '\\']).next().unwrap_or(path).to_ascii_lowercase();
+    let name = path
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(path)
+        .to_ascii_lowercase();
     if SECRET_NAMES.contains(&name.as_str()) {
         return true;
     }
@@ -151,7 +158,10 @@ pub fn is_secret_path(path: &str) -> bool {
 pub fn blocked_paths(dry_run: &str) -> Vec<String> {
     dry_run
         .lines()
-        .filter_map(|line| line.strip_prefix("add '").and_then(|l| l.strip_suffix('\'')))
+        .filter_map(|line| {
+            line.strip_prefix("add '")
+                .and_then(|l| l.strip_suffix('\''))
+        })
         .filter(|path| is_secret_path(path))
         .map(str::to_string)
         .collect()
@@ -208,10 +218,20 @@ pub async fn github_account() -> GithubAccount {
 pub async fn github_repo_list() -> Result<Vec<GithubRepo>, String> {
     tokio::task::spawn_blocking(|| {
         let mut repos = parse_repos(&gh(&[
-            "repo", "list", "--limit", REPO_LIST_LIMIT, "--json", REPO_FIELDS,
+            "repo",
+            "list",
+            "--limit",
+            REPO_LIST_LIMIT,
+            "--json",
+            REPO_FIELDS,
         ])?);
         if let Ok(orgs) = gh(&["api", "user/orgs", "--jq", ".[].login"]) {
-            for org in orgs.lines().map(str::trim).filter(|o| is_valid_owner(o)).take(MAX_ORGS) {
+            for org in orgs
+                .lines()
+                .map(str::trim)
+                .filter(|o| is_valid_owner(o))
+                .take(MAX_ORGS)
+            {
                 if let Ok(raw) = gh(&[
                     "repo",
                     "list",
@@ -250,12 +270,21 @@ pub async fn github_repo_create(args: CreateRepoArgs) -> Result<GithubRepo, Stri
         if !is_valid_repo_name(&name) {
             return Err("invalid_repo_name".to_string());
         }
-        let full = match args.owner.as_deref().map(str::trim).filter(|o| !o.is_empty()) {
+        let full = match args
+            .owner
+            .as_deref()
+            .map(str::trim)
+            .filter(|o| !o.is_empty())
+        {
             Some(owner) if is_valid_owner(owner) => format!("{owner}/{name}"),
             Some(_) => return Err("invalid_owner".to_string()),
             None => name.clone(),
         };
-        let visibility = if args.private { "--private" } else { "--public" };
+        let visibility = if args.private {
+            "--private"
+        } else {
+            "--public"
+        };
         let description = args
             .description
             .map(|d| d.trim().chars().take(350).collect::<String>())
@@ -365,7 +394,9 @@ mod tests {
     #[test]
     fn only_github_https_urls_are_linked() {
         assert!(is_github_url("https://github.com/liberty-gardenal/athena"));
-        assert!(is_github_url("https://github.com/liberty-gardenal/athena.git"));
+        assert!(is_github_url(
+            "https://github.com/liberty-gardenal/athena.git"
+        ));
         assert!(!is_github_url("https://github.com/liberty-gardenal"));
         assert!(!is_github_url("https://evil.com/a/b"));
         assert!(!is_github_url("https://github.com/a/b/c"));
@@ -374,7 +405,13 @@ mod tests {
 
     #[test]
     fn secret_looking_files_are_recognised() {
-        for path in [".env", "app/.env.local", "certs/server.pem", "id_rsa", "credentials.json"] {
+        for path in [
+            ".env",
+            "app/.env.local",
+            "certs/server.pem",
+            "id_rsa",
+            "credentials.json",
+        ] {
             assert!(is_secret_path(path), "{path}");
         }
         for path in [".env.example", "src/env.ts", "README.md", "keys.md"] {
@@ -404,13 +441,21 @@ mod tests {
                 message: None,
             })
         };
-        assert!(link("https://github.com/liberty-gardenal/example").unwrap().initialized);
+        assert!(
+            link("https://github.com/liberty-gardenal/example")
+                .unwrap()
+                .initialized
+        );
         assert_eq!(
             git(&dir, &["remote", "get-url", "origin"]).unwrap(),
             "https://github.com/liberty-gardenal/example.git"
         );
         // Linking again moves origin instead of failing on an existing remote.
-        assert!(!link("https://github.com/liberty-gardenal/other").unwrap().initialized);
+        assert!(
+            !link("https://github.com/liberty-gardenal/other")
+                .unwrap()
+                .initialized
+        );
         assert_eq!(
             git(&dir, &["remote", "get-url", "origin"]).unwrap(),
             "https://github.com/liberty-gardenal/other.git"

@@ -154,7 +154,10 @@ fn status_of(plan: &Plan) -> AgentAuthStatus {
     };
     status.installed = true;
     // Some builds are refused by the system on launch (signal 9); say so instead of failing.
-    status.runnable = match run_with_timeout(plain_command(&program, &["--version"]), Duration::from_secs(15)) {
+    status.runnable = match run_with_timeout(
+        plain_command(&program, &["--version"]),
+        Duration::from_secs(15),
+    ) {
         Some((_, true)) => false,
         Some(_) | None => true,
     };
@@ -265,14 +268,22 @@ pub async fn agent_auth_login(
     }
 
     let pair = native_pty_system()
-        .openpty(PtySize { rows: 30, cols: 110, pixel_width: 0, pixel_height: 0 })
+        .openpty(PtySize {
+            rows: 30,
+            cols: 110,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
         .map_err(|e| format!("pty: {e}"))?;
     let child = pair
         .slave
         .spawn_command(pty_command(&program, &args))
         .map_err(|e| format!("could not start {}: {e}", plan.binary))?;
     drop(pair.slave);
-    let mut reader = pair.master.try_clone_reader().map_err(|e| format!("pty: {e}"))?;
+    let mut reader = pair
+        .master
+        .try_clone_reader()
+        .map_err(|e| format!("pty: {e}"))?;
     let child = Arc::new(Mutex::new(child));
     logins
         .running
@@ -333,7 +344,12 @@ pub async fn agent_auth_login(
 
 #[tauri::command]
 pub fn agent_auth_cancel(logins: State<'_, AgentLogins>, agent: String) {
-    if let Some(child) = logins.running.lock().ok().and_then(|mut r| r.remove(&agent)) {
+    if let Some(child) = logins
+        .running
+        .lock()
+        .ok()
+        .and_then(|mut r| r.remove(&agent))
+    {
         if let Ok(mut child) = child.lock() {
             let _ = child.kill();
         }
@@ -346,9 +362,11 @@ pub async fn agent_auth_logout(agent: String) -> Result<bool, String> {
         let plan = plan_for(&agent)?;
         let args = plan.logout.ok_or("logout_unsupported")?;
         let program = program_for(plan).ok_or("not_installed")?;
-        Ok(run_with_timeout(plain_command(&program, args), Duration::from_secs(30))
-            .map(|(code, _)| code == Some(0))
-            .unwrap_or(false))
+        Ok(
+            run_with_timeout(plain_command(&program, args), Duration::from_secs(30))
+                .map(|(code, _)| code == Some(0))
+                .unwrap_or(false),
+        )
     })
     .await
     .map_err(|e| format!("agent_auth_logout: {e}"))?
@@ -374,4 +392,3 @@ mod tests {
         }
     }
 }
-

@@ -4,9 +4,29 @@ use std::time::Duration;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
 const DEV_RUNTIMES: &[&str] = &[
-    "node", "bun", "deno", "python", "python3", "pythonw", "uv", "bash", "sh", "cmd", "pwsh",
-    "powershell", "java", "ruby", "php", "dotnet", "cargo", "go", "adb", "codex", "claude",
-    "opencode", "esbuild",
+    "node",
+    "bun",
+    "deno",
+    "python",
+    "python3",
+    "pythonw",
+    "uv",
+    "bash",
+    "sh",
+    "cmd",
+    "pwsh",
+    "powershell",
+    "java",
+    "ruby",
+    "php",
+    "dotnet",
+    "cargo",
+    "go",
+    "adb",
+    "codex",
+    "claude",
+    "opencode",
+    "esbuild",
 ];
 
 const MIN_UPTIME_SECS: u64 = 60;
@@ -263,8 +283,14 @@ mod tests {
 
     #[test]
     fn agent_daemons_are_not_leftovers() {
-        assert!(is_managed_daemon("claude.exe", "claude.exe daemon run --origin transcript"));
-        assert!(is_managed_daemon("codex.exe", "codex.exe app-server --listen"));
+        assert!(is_managed_daemon(
+            "claude.exe",
+            "claude.exe daemon run --origin transcript"
+        ));
+        assert!(is_managed_daemon(
+            "codex.exe",
+            "codex.exe app-server --listen"
+        ));
         assert!(!is_managed_daemon("claude.exe", "claude.exe --resume"));
         assert!(!is_managed_daemon("node.exe", "node server.js daemon"));
     }

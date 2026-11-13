@@ -155,11 +155,11 @@ async fn server_error(resp: reqwest::Response) -> String {
     if status.as_u16() == 401 {
         return "session_expired".to_string();
     }
-    let code = resp
-        .json::<Value>()
-        .await
-        .ok()
-        .and_then(|body| body.get("error").and_then(Value::as_str).map(str::to_string));
+    let code = resp.json::<Value>().await.ok().and_then(|body| {
+        body.get("error")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    });
     code.unwrap_or_else(|| format!("server returned {status}"))
 }
 
@@ -220,7 +220,9 @@ pub(crate) async fn authorized_post(app: &AppHandle, path: &str) -> Result<Value
     if !resp.status().is_success() {
         return Err(server_error(resp).await);
     }
-    resp.json::<Value>().await.map_err(|e| format!("invalid response: {e}"))
+    resp.json::<Value>()
+        .await
+        .map_err(|e| format!("invalid response: {e}"))
 }
 
 #[tauri::command]
@@ -337,7 +339,11 @@ pub async fn cloud_sync_password(
     name: Option<String>,
     register: bool,
 ) -> Result<CloudSyncStatus, String> {
-    let path = if register { "/auth/register" } else { "/auth/login" };
+    let path = if register {
+        "/auth/register"
+    } else {
+        "/auth/login"
+    };
     let mut body = json!({ "email": email.trim(), "password": password });
     if let Some(name) = name.filter(|n| !n.trim().is_empty()) {
         body["name"] = Value::String(name.trim().to_string());
@@ -352,7 +358,11 @@ pub async fn cloud_sync_password(
         // A wrong password is a 401 too; it is not an expired session.
         let status = resp.status().as_u16();
         let code = server_error(resp).await;
-        return Err(if status == 401 { "invalid_credentials".to_string() } else { code });
+        return Err(if status == 401 {
+            "invalid_credentials".to_string()
+        } else {
+            code
+        });
     }
     let body: Value = resp.json().await.map_err(|e| format!("json parse: {e}"))?;
     adopt_session(&app, &body)
@@ -364,9 +374,12 @@ pub async fn cloud_sync_logout(app: AppHandle) -> Result<CloudSyncStatus, String
     if !cfg.token.trim().is_empty() {
         // Best effort: the local session ends even when the server cannot be reached.
         if let Ok(client) = http() {
-            let _ = bearer(client.post(format!("{}/auth/logout", server_url())), &cfg.token)
-                .send()
-                .await;
+            let _ = bearer(
+                client.post(format!("{}/auth/logout", server_url())),
+                &cfg.token,
+            )
+            .send()
+            .await;
         }
     }
     clear_session(&mut cfg);
@@ -469,7 +482,9 @@ pub async fn cloud_sync_pull_doc(app: AppHandle, doc: String) -> Result<CloudDoc
 
 /// Server revision of each document, to tell whether another device saved since this one read.
 #[tauri::command]
-pub async fn cloud_sync_remote_revisions(app: AppHandle) -> Result<HashMap<String, (u64, u64)>, String> {
+pub async fn cloud_sync_remote_revisions(
+    app: AppHandle,
+) -> Result<HashMap<String, (u64, u64)>, String> {
     let cfg = load_config(&app);
     if cfg.token.trim().is_empty() {
         return Err("not_connected".to_string());
@@ -483,7 +498,12 @@ pub async fn cloud_sync_remote_revisions(app: AppHandle) -> Result<HashMap<Strin
     }
     let body: Value = resp.json().await.map_err(|e| format!("json parse: {e}"))?;
     let mut out = HashMap::new();
-    for entry in body.get("documents").and_then(Value::as_array).into_iter().flatten() {
+    for entry in body
+        .get("documents")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
         let (Some(doc), Some(revision)) = (
             entry.get("doc").and_then(Value::as_str),
             entry.get("revision").and_then(Value::as_u64),
@@ -504,7 +524,9 @@ pub async fn cloud_sync_push(app: AppHandle, payload: Value) -> Result<CloudSync
 
 #[tauri::command]
 pub async fn cloud_sync_pull(app: AppHandle) -> Result<Value, String> {
-    Ok(cloud_sync_pull_doc(app, "preferences".to_string()).await?.payload)
+    Ok(cloud_sync_pull_doc(app, "preferences".to_string())
+        .await?
+        .payload)
 }
 
 /// Drops credentials from a remote URL (`https://token@github.com/...`) so it is safe to sync.
@@ -573,8 +595,14 @@ mod tests {
             sanitize_remote("https://user:pass@gitlab.com/a/b"),
             "https://gitlab.com/a/b"
         );
-        assert_eq!(sanitize_remote("git@github.com:a/b.git"), "git@github.com:a/b.git");
-        assert_eq!(sanitize_remote("https://github.com/a/b"), "https://github.com/a/b");
+        assert_eq!(
+            sanitize_remote("git@github.com:a/b.git"),
+            "git@github.com:a/b.git"
+        );
+        assert_eq!(
+            sanitize_remote("https://github.com/a/b"),
+            "https://github.com/a/b"
+        );
     }
 
     #[test]

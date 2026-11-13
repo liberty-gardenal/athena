@@ -114,7 +114,8 @@ pub fn command_builder_for_terminal(
                         if sudo_mode != Some(3) || policy_mode.is_some_and(|mode| mode != 3) {
                             return Err("An integrated administrator shell requires gsudo or Windows Sudo enabled in inline mode".to_string());
                         }
-                        which::which("sudo.exe").map_err(|_| "Windows Sudo is unavailable".to_string())?
+                        which::which("sudo.exe")
+                            .map_err(|_| "Windows Sudo is unavailable".to_string())?
                     };
                     let mut elevated = CommandBuilder::new(elevation_command);
                     elevated.arg(&shell);
@@ -1154,8 +1155,14 @@ mod tests {
 
     #[test]
     fn a_shell_given_a_command_line_runs_it_and_exits_with_it() {
-        let argv = argv_of(&command_builder_for_terminal(None, None, &[], Some("npm run dev"), false).unwrap());
-        assert_eq!(argv.last().map(String::as_str), Some("npm run dev"), "{argv:?}");
+        let argv = argv_of(
+            &command_builder_for_terminal(None, None, &[], Some("npm run dev"), false).unwrap(),
+        );
+        assert_eq!(
+            argv.last().map(String::as_str),
+            Some("npm run dev"),
+            "{argv:?}"
+        );
         let flag = if cfg!(windows) { "-Command" } else { "-lc" };
         assert_eq!(argv[argv.len() - 2], flag, "{argv:?}");
     }
@@ -1163,7 +1170,10 @@ mod tests {
     #[test]
     fn a_plain_shell_stays_interactive() {
         let argv = argv_of(&command_builder_for_terminal(None, None, &[], None, false).unwrap());
-        assert!(!argv.iter().any(|arg| arg == "-Command" || arg == "-lc"), "{argv:?}");
+        assert!(
+            !argv.iter().any(|arg| arg == "-Command" || arg == "-lc"),
+            "{argv:?}"
+        );
     }
 
     #[test]
@@ -1179,7 +1189,10 @@ mod tests {
         }
 
         for shell in ["bash", "/bin/zsh", "nu.exe", "cmd.exe", "fish", ""] {
-            assert!(!is_powershell(shell), "expected a non-PowerShell shell: {shell}");
+            assert!(
+                !is_powershell(shell),
+                "expected a non-PowerShell shell: {shell}"
+            );
         }
     }
 
@@ -1195,7 +1208,8 @@ mod tests {
     #[test]
     fn plain_shell_tab_falls_back_to_the_default_shell() {
         for override_value in [None, Some("")] {
-            let builder = command_builder_for_terminal(None, override_value, &[], None, false).unwrap();
+            let builder =
+                command_builder_for_terminal(None, override_value, &[], None, false).unwrap();
             assert_eq!(builder.get_argv()[0], default_shell().as_str());
         }
     }
