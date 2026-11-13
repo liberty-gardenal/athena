@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { version as CURRENT } from '../../../../package.json'
 import { fetchAthenaReleases } from '../../../lib/releases'
 import { openInBrowser } from '../../../lib/tauri/filesystem'
 import { EMPTY_PROJECTS_FILE } from '../../../lib/types'
@@ -8,8 +9,10 @@ import { installRelease } from '../../../lib/updater'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { AboutPage } from './AboutPage'
 
-vi.mock('@tauri-apps/api/app', () => ({
-  getVersion: vi.fn(async () => '1.7.0'),
+// The running version and the package version are the same here, so the page agrees with itself
+// whichever one it reads first.
+vi.mock('@tauri-apps/api/app', async () => ({
+  getVersion: vi.fn(async () => (await import('../../../../package.json')).version),
   getTauriVersion: vi.fn(async () => '2.8.0'),
 }))
 
@@ -37,7 +40,11 @@ vi.mock('../../../lib/updater', () => ({
 vi.mock('../../../lib/releases', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../lib/releases')>()),
   fetchAthenaReleases: vi.fn(async () => [
-    { version: '1.7.0', publishedAt: '2026-09-20T12:00:00Z', installable: true },
+    {
+      version: (await import('../../../../package.json')).version,
+      publishedAt: '2026-11-13T12:00:00Z',
+      installable: true,
+    },
     { version: '1.6.0', publishedAt: '2026-08-17T12:00:00Z', installable: true },
     { version: '1.2.3', publishedAt: '2026-07-01T12:00:00Z', installable: false },
   ]),
@@ -75,7 +82,7 @@ describe('AboutPage', () => {
     const older = await screen.findByText('v1.6.0')
     expect(fetchAthenaReleases).toHaveBeenCalledTimes(1)
     const list = older.closest('ul') as HTMLElement
-    expect(within(list).queryByText('v1.7.0')).not.toBeInTheDocument()
+    expect(within(list).queryByText(`v${CURRENT}`)).not.toBeInTheDocument()
     const row = older.closest('li') as HTMLElement
 
     fireEvent.click(within(row).getByRole('button', { name: 'Install' }))
