@@ -8,9 +8,9 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Stdio};
+use std::process::{Child, ChildStdin, Stdio};
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
@@ -76,6 +76,66 @@ pub struct AccountView {
 #[derive(Default)]
 pub struct ClaudeLogins {
     running: Mutex<HashMap<String, Arc<Mutex<Child>>>>,
+    /// Sign-ins by code: the Claude process holding each one's OAuth flow until the code comes.
+    by_code: Mutex<HashMap<String, CodeLogin>>,
+}
+
+/// A headless Claude Code driven over its control protocol: `claude_authenticate` gives the
+/// sign-in link, `claude_oauth_callback` takes the code the person brings back from it.
+struct CodeLogin {
+    child: Child,
+    stdin: ChildStdin,
+    replies: std::sync::mpsc::Receiver<Value>,
+}
+
+impl CodeLogin {
+    fn send(&mut self, request_id: &str, request: Value) -> Result<(), String> {
+        let message = serde_json::json!({
+            "type": "control_request",
+            "request_id": request_id,
+            "request": request,
+        });
+        writeln!(self.stdin, "{message}")
+            .and_then(|_| self.stdin.flush())
+            .map_err(|e| format!("could not reach Claude: {e}"))
+    }
+
+    /// The reply to one request; other output is skipped.
+    fn reply(&self, request_id: &str, wait: std::time::Duration) -> Result<Value, String> {
+        let deadline = std::time::Instant::now() + wait;
+        loop {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            let response = self
+                .replies
+                .recv_timeout(left)
+                .map_err(|_| "Claude did not answer.".to_string())?;
+            if response.get("request_id").and_then(Value::as_str) != Some(request_id) {
+                continue;
+            }
+            if response.get("subtype").and_then(Value::as_str) == Some("error") {
+                let error = response
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("error");
+                return Err(error.to_string());
+            }
+            return Ok(response.get("response").cloned().unwrap_or(Value::Null));
+        }
+    }
+
+    fn stop(mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// The code the sign-in page shows reads `code#state`; a bare code goes as it is.
+fn split_code(code: &str) -> (String, Option<String>) {
+    let code = code.trim();
+    match code.split_once('#') {
+        Some((code, state)) if !state.is_empty() => (code.to_string(), Some(state.to_string())),
+        _ => (code.trim_end_matches('#').to_string(), None),
+    }
 }
 
 fn now_ms() -> u64 {
@@ -111,8 +171,11 @@ fn save(app: &AppHandle, registry: &Registry) -> Result<(), String> {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, serde_json::to_string_pretty(registry).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
+    fs::write(
+        &tmp,
+        serde_json::to_string_pretty(registry).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
     fs::rename(&tmp, &path).map_err(|e| e.to_string())
 }
 
@@ -257,7 +320,10 @@ fn provision(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn claude_command(config_dir: Option<&str>, args: &[&str]) -> Result<std::process::Command, String> {
+fn claude_command(
+    config_dir: Option<&str>,
+    args: &[&str],
+) -> Result<std::process::Command, String> {
     let program = crate::claude_chat::resolve_claude()
         .ok_or_else(|| crate::claude_chat::NOT_FOUND_ERROR.to_string())?;
     let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
@@ -278,13 +344,17 @@ fn status_of(config_dir: Option<&str>) -> (bool, Option<String>, Option<String>)
         return (false, None, None);
     };
     let text = String::from_utf8_lossy(&output.stdout);
-    let json = text.find('{').and_then(|start| serde_json::from_str::<Value>(&text[start..]).ok());
+    let json = text
+        .find('{')
+        .and_then(|start| serde_json::from_str::<Value>(&text[start..]).ok());
     let Some(json) = json else {
         return (false, None, None);
     };
     let field = |name: &str| json.get(name).and_then(Value::as_str).map(str::to_string);
     (
-        json.get("loggedIn").and_then(Value::as_bool).unwrap_or(false),
+        json.get("loggedIn")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
         field("email"),
         field("subscriptionType"),
     )
@@ -292,7 +362,10 @@ fn status_of(config_dir: Option<&str>) -> (bool, Option<String>, Option<String>)
 
 fn views(app: &AppHandle) -> Vec<AccountView> {
     let registry = load(app);
-    let active = registry.active_id.clone().unwrap_or_else(|| DEFAULT_ACCOUNT.to_string());
+    let active = registry
+        .active_id
+        .clone()
+        .unwrap_or_else(|| DEFAULT_ACCOUNT.to_string());
     let mut entries: Vec<(String, String, Option<String>)> =
         vec![(DEFAULT_ACCOUNT.to_string(), String::new(), None)];
     entries.extend(
@@ -314,15 +387,17 @@ fn views(app: &AppHandle) -> Vec<AccountView> {
     handles
         .into_iter()
         .filter_map(|handle| handle.join().ok())
-        .map(|(id, label, config_dir, logged_in, email, subscription)| AccountView {
-            active: id == active,
-            id,
-            label,
-            config_dir,
-            logged_in,
-            email,
-            subscription,
-        })
+        .map(
+            |(id, label, config_dir, logged_in, email, subscription)| AccountView {
+                active: id == active,
+                id,
+                label,
+                config_dir,
+                logged_in,
+                email,
+                subscription,
+            },
+        )
         .collect()
 }
 
@@ -373,7 +448,9 @@ pub async fn claude_account_login(
     let config_dir = config_dir_for(&app, Some(&id))?;
     let mut command = claude_command(config_dir.as_deref(), &["auth", "login", "--claudeai"])?;
     command.stdin(Stdio::null());
-    let mut child = command.spawn().map_err(|e| format!("could not start Claude: {e}"))?;
+    let mut child = command
+        .spawn()
+        .map_err(|e| format!("could not start Claude: {e}"))?;
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
     let child = Arc::new(Mutex::new(child));
@@ -384,9 +461,12 @@ pub async fn claude_account_login(
         .insert(id.clone(), Arc::clone(&child));
 
     let event = format!("claude-account://login/{id}");
-    for stream in [stdout.map(|s| Box::new(s) as Box<dyn std::io::Read + Send>), stderr.map(|s| Box::new(s) as Box<dyn std::io::Read + Send>)]
-        .into_iter()
-        .flatten()
+    for stream in [
+        stdout.map(|s| Box::new(s) as Box<dyn std::io::Read + Send>),
+        stderr.map(|s| Box::new(s) as Box<dyn std::io::Read + Send>),
+    ]
+    .into_iter()
+    .flatten()
     {
         let app = app.clone();
         let event = event.clone();
@@ -418,6 +498,136 @@ pub async fn claude_account_login(
     Ok(success)
 }
 
+/// Starts a sign-in by code: returns the link to open on any browser (another person's, too);
+/// the page it ends on shows the code `claude_account_code_login_finish` takes.
+#[tauri::command]
+pub async fn claude_account_code_login_start(
+    app: AppHandle,
+    logins: State<'_, ClaudeLogins>,
+    id: String,
+) -> Result<String, String> {
+    let config_dir = config_dir_for(&app, Some(&id))?;
+    let previous = logins.by_code.lock().map_err(|_| "lock")?.remove(&id);
+    if let Some(previous) = previous {
+        previous.stop();
+    }
+    let (login, url) = tokio::task::spawn_blocking(move || -> Result<(CodeLogin, String), String> {
+        let mut command = claude_command(
+            config_dir.as_deref(),
+            &[
+                "-p",
+                "--input-format",
+                "stream-json",
+                "--output-format",
+                "stream-json",
+                "--verbose",
+            ],
+        )?;
+        command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let mut child = command
+            .spawn()
+            .map_err(|e| format!("could not start Claude: {e}"))?;
+        let stdin = child.stdin.take().ok_or("no stdin")?;
+        let stdout = child.stdout.take().ok_or("no stdout")?;
+        let (sender, replies) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                let Ok(message) = serde_json::from_str::<Value>(&line) else {
+                    continue;
+                };
+                if message.get("type").and_then(Value::as_str) == Some("control_response") {
+                    if let Some(response) = message.get("response") {
+                        if sender.send(response.clone()).is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+        });
+        let mut login = CodeLogin {
+            child,
+            stdin,
+            replies,
+        };
+        let started = (|| {
+            login.send("init", serde_json::json!({ "subtype": "initialize" }))?;
+            login.reply("init", std::time::Duration::from_secs(60))?;
+            login.send(
+                "auth",
+                serde_json::json!({ "subtype": "claude_authenticate", "loginWithClaudeAi": true }),
+            )?;
+            let urls = login.reply("auth", std::time::Duration::from_secs(60))?;
+            urls.get("manualUrl")
+                .and_then(Value::as_str)
+                .filter(|url| url.starts_with("https://"))
+                .map(str::to_string)
+                .ok_or_else(|| "Claude did not give a sign-in link.".to_string())
+        })();
+        match started {
+            Ok(url) => Ok((login, url)),
+            Err(error) => {
+                login.stop();
+                Err(error)
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("claude_account_code_login_start: {e}"))??;
+    logins.by_code.lock().map_err(|_| "lock")?.insert(id, login);
+    Ok(url)
+}
+
+/// Finishes a sign-in by code. The flow ends either way: a refused code needs a new link.
+#[tauri::command]
+pub async fn claude_account_code_login_finish(
+    logins: State<'_, ClaudeLogins>,
+    id: String,
+    code: String,
+) -> Result<Option<String>, String> {
+    let mut login = logins
+        .by_code
+        .lock()
+        .map_err(|_| "lock")?
+        .remove(&id)
+        .ok_or("This sign-in expired. Generate a new link.")?;
+    tokio::task::spawn_blocking(move || {
+        let (code, state) = split_code(&code);
+        let outcome = (|| {
+            if code.is_empty() {
+                return Err("Paste the code shown at the end of the sign-in.".to_string());
+            }
+            let mut request = serde_json::json!({
+                "subtype": "claude_oauth_callback",
+                "authorizationCode": code,
+            });
+            if let Some(state) = state {
+                request["state"] = Value::String(state);
+            }
+            login.send("code", request)?;
+            let reply = login.reply("code", std::time::Duration::from_secs(120))?;
+            Ok(reply
+                .pointer("/account/email")
+                .and_then(Value::as_str)
+                .map(str::to_string))
+        })();
+        login.stop();
+        outcome
+    })
+    .await
+    .map_err(|e| format!("claude_account_code_login_finish: {e}"))?
+}
+
+#[tauri::command]
+pub fn claude_account_code_login_cancel(logins: State<'_, ClaudeLogins>, id: String) {
+    let login = logins.by_code.lock().ok().and_then(|mut map| map.remove(&id));
+    if let Some(login) = login {
+        login.stop();
+    }
+}
+
 #[tauri::command]
 pub fn claude_account_login_cancel(logins: State<'_, ClaudeLogins>, id: String) {
     if let Some(child) = logins.running.lock().ok().and_then(|mut r| r.remove(&id)) {
@@ -442,7 +652,11 @@ pub async fn claude_account_set_active(app: AppHandle, id: String) -> Result<(),
 }
 
 #[tauri::command]
-pub async fn claude_account_rename(app: AppHandle, id: String, label: String) -> Result<(), String> {
+pub async fn claude_account_rename(
+    app: AppHandle,
+    id: String,
+    label: String,
+) -> Result<(), String> {
     tokio::task::spawn_blocking(move || {
         let mut registry = load(&app);
         let account = registry
@@ -505,6 +719,16 @@ pub async fn claude_account_usage(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_pasted_code_splits_into_code_and_state() {
+        assert_eq!(
+            super::split_code("  abc123#st4te \n"),
+            ("abc123".to_string(), Some("st4te".to_string()))
+        );
+        assert_eq!(super::split_code("abc123"), ("abc123".to_string(), None));
+        assert_eq!(super::split_code("abc123#"), ("abc123".to_string(), None));
+    }
+
     use super::*;
 
     #[test]
@@ -512,14 +736,22 @@ mod tests {
         assert_eq!(keychain_service(None), "Claude Code-credentials");
         let digest = Sha256::digest(b"/tmp/acc");
         let expected: String = digest.iter().take(4).map(|b| format!("{b:02x}")).collect();
-        assert_eq!(keychain_service(Some("/tmp/acc")), format!("Claude Code-credentials-{expected}"));
+        assert_eq!(
+            keychain_service(Some("/tmp/acc")),
+            format!("Claude Code-credentials-{expected}")
+        );
     }
 
     #[test]
     fn the_shared_config_leaves_the_account_behind() {
         let raw = r#"{"mcpServers":{"a":{}},"projects":{"/x":{}},"oauthAccount":{"emailAddress":"me"},"userID":"u","cachedUsageUtilization":1,"modelAccessCache":{},"passesEligibilityCache":{},"theme":"dark"}"#;
         let shared: Value = serde_json::from_str(&shareable_global_config(raw).unwrap()).unwrap();
-        let keys: Vec<&str> = shared.as_object().unwrap().keys().map(String::as_str).collect();
+        let keys: Vec<&str> = shared
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
         assert_eq!(keys, vec!["mcpServers", "projects", "theme"]);
     }
 

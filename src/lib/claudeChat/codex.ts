@@ -6,6 +6,7 @@
  */
 
 import type { AcpDriver } from './acp'
+import { type McpControl, parseCodexMcpStatus } from './mcpServers'
 import type { PermissionDecision } from './protocol'
 
 type Json = Record<string, unknown>
@@ -31,8 +32,14 @@ export type CodexDriver = AcpDriver & {
    * Codex's final answer when the turn ends.
    */
   runTask: (content: unknown[], mode: 'read' | 'write') => Promise<CousinTaskOutcome>
-  /** Ends a running task as failed (the process is going away). */
+  /** Ends a running task as failed (it was interrupted). */
   abortTask: (reason: string) => void
+  /** The process is going away: ends the task and every request still waiting. */
+  close: (reason: string) => void
+  /** No turn is open, so nothing on Codex's side will end one. */
+  isIdle: () => boolean
+  /** Lists the thread's MCP servers, reloads them and signs in to them. */
+  mcp: McpControl
 }
 
 type Pending =
@@ -216,6 +223,10 @@ export function createCodexDriver(options: {
   }
 
   let messageCount = 0
+  /** Drawing a resumed thread's history: its messages are not a turn in progress. */
+  let replaying = false
+  /** A turn/start was sent and its turn has not ended yet. */
+  let turnOpen = false
   let streamOpen = false
   let blockIndex = -1
   let blockType: 'text' | 'thinking' | null = null
@@ -232,6 +243,15 @@ export function createCodexDriver(options: {
     send({ id, method, params })
   }
 
+  /** Requests whose answer goes to a caller, not into the chat. */
+  const calls = new Map<number, { resolve: (result: Json) => void; reject: (e: Error) => void }>()
+  const call = (method: string, params?: Json) =>
+    new Promise<Json>((resolve, reject) => {
+      const id = nextId++
+      calls.set(id, { resolve, reject })
+      send({ id, method, ...(params ? { params } : {}) })
+    })
+
   const closeStream = (out: unknown[]) => {
     if (!streamOpen) return
     out.push({ type: 'stream_event', event: { type: 'message_stop' } })
@@ -247,6 +267,7 @@ export function createCodexDriver(options: {
       streamOpen = true
       out.push({
         type: 'stream_event',
+        ...(replaying ? { athena_replay: true } : {}),
         event: { type: 'message_start', message: { id: `codex-msg-${threadId}-${messageCount}` } },
       })
     }
@@ -335,6 +356,15 @@ export function createCodexDriver(options: {
 
   /** A resumed thread's earlier turns, drawn like history. */
   const replay = (thread: Json, out: unknown[]) => {
+    replaying = true
+    try {
+      replayTurns(thread, out)
+    } finally {
+      replaying = false
+    }
+  }
+
+  const replayTurns = (thread: Json, out: unknown[]) => {
     const turns = Array.isArray(thread.turns) ? thread.turns.filter(isObject) : []
     for (const turn of turns) {
       for (const item of Array.isArray(turn.items) ? turn.items.filter(isObject) : []) {
@@ -406,6 +436,14 @@ export function createCodexDriver(options: {
 
   const onResponse = (message: Json): unknown[] => {
     const id = typeof message.id === 'number' ? message.id : -1
+    const waiting = calls.get(id)
+    if (waiting) {
+      calls.delete(id)
+      if (isObject(message.error)) {
+        waiting.reject(new Error(str(message.error.message) || 'Codex error'))
+      } else waiting.resolve(isObject(message.result) ? message.result : {})
+      return []
+    }
     const kind = pending.get(id)
     pending.delete(id)
     const error = isObject(message.error) ? str(message.error.message) || 'Codex error' : ''
@@ -470,12 +508,22 @@ export function createCodexDriver(options: {
         if (kind === 'resume') replay(thread, out)
         closeStream(out)
         out.push({ type: 'system', subtype: 'init', session_id: threadId, model: threadModel })
-        for (const input of queued.splice(0)) request('turn/start', turnParams(input), 'turn')
+        for (const input of queued.splice(0)) {
+          turnOpen = true
+          request('turn/start', turnParams(input), 'turn')
+        }
         return out
       }
       case 'taskStart': {
         if (error || !task) {
           if (task) endTask({ ok: false, text: error })
+          // The chat showed the task as started; this ends it on screen too.
+          out.push({
+            type: 'result',
+            subtype: 'error_during_execution',
+            is_error: true,
+            result: error,
+          })
           return out
         }
         const thread = isObject(result.thread) ? result.thread : {}
@@ -484,6 +532,7 @@ export function createCodexDriver(options: {
         closeStream(out)
         out.push({ type: 'system', subtype: 'init', session_id: threadId, model: threadModel })
         const policy = taskPolicy(task.mode)
+        turnOpen = true
         request(
           'turn/start',
           {
@@ -497,6 +546,7 @@ export function createCodexDriver(options: {
       }
       case 'taskTurn':
         if (error) {
+          turnOpen = false
           endTask({ ok: false, text: error })
           closeStream(out)
           out.push({
@@ -509,6 +559,7 @@ export function createCodexDriver(options: {
         return out
       case 'turn':
         if (error) {
+          turnOpen = false
           closeStream(out)
           out.push({
             type: 'result',
@@ -536,6 +587,7 @@ export function createCodexDriver(options: {
         const status = str(turn.status)
         const turnError = isObject(turn.error) ? str(turn.error.message) : ''
         activeTurnId = null
+        turnOpen = false
         const failed = status === 'failed'
         if (task) {
           endTask({
@@ -615,6 +667,10 @@ export function createCodexDriver(options: {
         })
         return out
       }
+      case 'mcpServer/oauthLogin/completed':
+        // The thread picks up the new sign-in when its servers reload.
+        if (params.success === true) void call('config/mcpServer/reload').catch(() => undefined)
+        return out
       case 'thread/compacted':
         out.push({ type: 'system', subtype: 'compact_boundary' })
         return out
@@ -694,8 +750,10 @@ export function createCodexDriver(options: {
     prompt: (content) => {
       const input = codexInput(content)
       if (!input.length) return
-      if (threadId) request('turn/start', turnParams(input), 'turn')
-      else queued.push(input)
+      if (threadId) {
+        turnOpen = true
+        request('turn/start', turnParams(input), 'turn')
+      } else queued.push(input)
     },
 
     cancel: () => {
@@ -703,6 +761,8 @@ export function createCodexDriver(options: {
         request('turn/interrupt', { threadId, turnId: activeTurnId }, 'interrupt')
       }
     },
+
+    isIdle: () => !turnOpen && !activeTurnId && !task && queued.length === 0,
 
     runTask: (content, mode) => {
       const input = codexInput(content)
@@ -722,6 +782,34 @@ export function createCodexDriver(options: {
     },
 
     abortTask: (reason) => endTask({ ok: false, text: reason }),
+
+    close: (reason) => {
+      endTask({ ok: false, text: reason })
+      for (const waiting of calls.values()) waiting.reject(new Error(reason))
+      calls.clear()
+    },
+
+    mcp: {
+      list: async () =>
+        parseCodexMcpStatus(
+          await call('mcpServerStatus/list', {
+            detail: 'toolsAndAuthOnly',
+            limit: 100,
+            ...(threadId ? { threadId } : {}),
+          }),
+          Object.keys(options.config ?? {}).map((key) => key.replace(/^mcp_servers\./, '')),
+        ),
+      reconnect: async () => {
+        await call('config/mcpServer/reload')
+      },
+      authenticate: async (name) => {
+        const reply = await call('mcpServer/oauth/login', {
+          name,
+          ...(threadId ? { threadId } : {}),
+        })
+        return { authUrl: str(reply.authorizationUrl) || null, selfCompletes: true }
+      },
+    },
 
     compact: () => {
       if (threadId) request('thread/compact/start', { threadId }, 'other')

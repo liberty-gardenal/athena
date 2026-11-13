@@ -1,4 +1,4 @@
-import { History, Plus, Search } from 'lucide-react'
+import { History, Plug, Plus, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { type TFunction, useT } from '../../lib/i18n'
@@ -32,6 +32,7 @@ export function ConversationBar({
   onHistoryOpenChange,
   onNew,
   onOpen,
+  mcp,
 }: {
   cwd: string
   sessionId: string | undefined
@@ -44,6 +45,8 @@ export function ConversationBar({
   onHistoryOpenChange: (open: boolean) => void
   onNew: () => void
   onOpen: (sessionId: string) => void
+  /** The chat's MCP servers, for agents whose connections can be managed. */
+  mcp?: { problems: number; onOpen: () => void }
 }) {
   const t = useT()
   const newHint = `${t('claudeChat.newConversation')} (${formatShortcut('Ctrl+N')})`
@@ -86,6 +89,23 @@ export function ConversationBar({
             if (id !== sessionId) onOpen(id)
           }}
         />
+      ) : null}
+      {mcp ? (
+        <button
+          type="button"
+          className={styles.conversationButton}
+          onClick={mcp.onOpen}
+          title={
+            mcp.problems
+              ? `${t('claudeChat.mcpPanel.hint')} · ${t('claudeChat.mcpPanel.problems', { count: mcp.problems })}`
+              : t('claudeChat.mcpPanel.hint')
+          }
+          aria-label={t('claudeChat.mcpPanel.title')}
+        >
+          <Plug size={14} />
+          <span className={styles.conversationLabel}>{t('claudeChat.mcpPanel.short')}</span>
+          {mcp.problems ? <span className={styles.conversationCount}>{mcp.problems}</span> : null}
+        </button>
       ) : null}
     </div>
   )

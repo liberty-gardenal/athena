@@ -5,6 +5,8 @@
  * stream-json --include-partial-messages --permission-prompt-tool stdio` and renders the result.
  */
 
+import { messageContent } from './imageTokens'
+
 export type ChatTextBlock = { type: 'text'; text: string }
 export type ChatThinkingBlock = { type: 'thinking'; text: string }
 export type ChatToolBlock = {
@@ -17,7 +19,12 @@ export type ChatToolBlock = {
 }
 export type ChatBlock = ChatTextBlock | ChatThinkingBlock | ChatToolBlock
 
-export type ChatImage = { mediaType: string; data: string }
+export type ChatImage = {
+  mediaType: string
+  data: string
+  /** The name its token carries in the text (`Image 1`), when it was attached in the composer. */
+  label?: string
+}
 
 export type ChatUserItem = { kind: 'user'; id: string; text: string; images: ChatImage[] }
 export type ChatAssistantItem = {
@@ -724,7 +731,8 @@ function applyStreamEvent(state: ChatState, raw: Json): ChatState {
       if (!parentToolUseId) {
         // A turn the CLI starts by itself (a background agent's notice, `/loop`, a scheduled
         // wake-up) never went through `send`; the lead answering is what makes the chat busy.
-        next = { ...next, streamingId: id, busy: true }
+        // A resumed conversation redrawn from history is not a turn: no result will end it.
+        next = { ...next, streamingId: id, busy: raw.athena_replay === true ? state.busy : true }
         if (isObject(message.usage))
           next = { ...next, contextTokens: contextTokensOf(message.usage) }
       }
@@ -1020,11 +1028,7 @@ export function addNotice(
 /* ---- outgoing messages ---- */
 
 export function userMessage(text: string, images: ChatImage[]): Json {
-  const content: Json[] = images.map((image) => ({
-    type: 'image',
-    source: { type: 'base64', media_type: image.mediaType, data: image.data },
-  }))
-  if (text.trim()) content.push({ type: 'text', text })
+  const content = messageContent(text, images)
   return {
     type: 'user',
     message: { role: 'user', content },

@@ -190,6 +190,8 @@ export function createAcpDriver(options: {
       streamOpen = true
       out.push({
         type: 'stream_event',
+        // A session/load replays the conversation: drawn like history, not a turn.
+        ...(pending.size && [...pending.values()].includes('load') ? { athena_replay: true } : {}),
         event: { type: 'message_start', message: { id: `acp-msg-${sessionId}-${messageCount}` } },
       })
     }

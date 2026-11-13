@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ChatPermissionRequest } from './claudeChat/protocol'
-import { chatSnapshot, chatSummaries, phoneDecision } from './remoteRelay'
+import { chatMeta, chatSnapshot, chatSummaries, phoneDecision, projectChats } from './remoteRelay'
 import type { Project } from './types'
 
 const projects = [
@@ -93,5 +93,124 @@ describe('phoneDecision', () => {
       updatedPermissions: [{ type: 'acpAllowAlways' }],
     })
     expect(phoneDecision(ask, 'deny').behavior).toBe('deny')
+  })
+})
+
+describe('phone details', () => {
+  it('unfolds the latest tools with their command, edit and output', () => {
+    const { items } = chatSnapshot(
+      chat({
+        toolResults: { c1: { content: 'all 12 tests passed', isError: false } },
+        items: [
+          {
+            kind: 'assistant',
+            blocks: [
+              { type: 'tool_use', id: 'c1', name: 'Bash', input: { command: 'npm test' } },
+              {
+                type: 'tool_use',
+                id: 'e1',
+                name: 'Edit',
+                input: { file_path: '/code/site/a.ts', old_string: 'one', new_string: 'two' },
+              },
+            ],
+          },
+        ],
+      }),
+      '/code/site',
+    )
+    const blocks = (items[0] as { blocks: Record<string, unknown>[] }).blocks
+    expect(blocks[0]).toMatchObject({ detail: 'npm test', output: 'all 12 tests passed' })
+    expect(blocks[1]).toMatchObject({ detail: '- one\n+ two' })
+  })
+
+  it('tells the model, mode, context, plan and agents at work', () => {
+    const meta = chatMeta({
+      ...chat(),
+      modelChoice: 'opus',
+      models: [{ value: 'opus', displayName: 'Opus', supportsAutoMode: true }],
+      permissionMode: 'plan',
+      contextTokens: 50_000,
+      contextWindow: 200_000,
+      tasks: {
+        a: {
+          id: 'a',
+          taskId: null,
+          parentId: null,
+          description: 'Find the routes',
+          agentType: 'scout',
+          prompt: '',
+          status: 'running',
+          background: false,
+          startedAt: 1,
+          endedAt: null,
+          tokens: 0,
+          toolUses: 0,
+          durationMs: 0,
+          activity: '',
+          lastTool: null,
+          summary: '',
+          model: 'haiku',
+        },
+      },
+      items: [
+        {
+          kind: 'assistant',
+          blocks: [
+            {
+              type: 'tool_use',
+              id: 'todo',
+              name: 'TodoWrite',
+              input: { todos: [{ content: 'Write tests', status: 'in_progress' }] },
+            },
+          ],
+        },
+      ],
+    })
+    expect(meta).toMatchObject({
+      model: 'opus',
+      models: [{ value: 'opus', name: 'Opus' }],
+      mode: 'plan',
+      context: 25,
+      tasks: [{ description: 'Find the routes', agent: 'haiku', status: 'running' }],
+      todos: [{ content: 'Write tests', status: 'in_progress' }],
+    })
+    expect(meta.modes).toContain('auto')
+  })
+
+  it('lists every chat tab of each project, running or not', () => {
+    const list = projectChats(
+      [
+        {
+          id: 'p',
+          name: 'Site',
+          terminals: [
+            {
+              id: 't1',
+              name: 'claude',
+              tabs: [
+                { id: 'a', type: 'claude', name: 'Ajustes', cwd: '/s' },
+                { id: 'b', type: 'shell', name: 'zsh', cwd: '/s' },
+                { id: 'c', type: 'codex', name: 'codex', cwd: '/s', view: 'terminal' },
+              ],
+            },
+            {
+              id: 't2',
+              name: 'off',
+              disabled: true,
+              tabs: [{ id: 'd', type: 'claude', name: 'x' }],
+            },
+          ],
+        },
+        { id: 'q', name: 'Empty', terminals: [] },
+      ] as unknown as Project[],
+      { a: chat({ busy: true }) },
+    )
+    expect(list).toEqual([
+      {
+        id: 'p',
+        name: 'Site',
+        chats: [{ id: 'a', title: 'Ajustes', agent: 'claude', running: true, busy: true }],
+      },
+    ])
   })
 })

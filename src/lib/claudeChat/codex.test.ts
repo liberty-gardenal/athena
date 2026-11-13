@@ -108,6 +108,8 @@ describe('codex driver', () => {
     })
     const kinds = state.items.map((item) => item.kind)
     expect(kinds).toEqual(['user', 'assistant', 'assistant'])
+    // A redrawn history is not a turn in progress.
+    expect(state.busy).toBe(false)
     expect(state.toolResults['codex-tool-c1']).toMatchObject({ content: 'a.txt\n', isError: false })
   })
 
@@ -293,6 +295,77 @@ describe('delegated tasks', () => {
     })
     h.driver.abortTask('gone')
     await expect(first).resolves.toEqual({ ok: false, text: 'gone' })
+  })
+})
+
+describe('turn tracking', () => {
+  it('knows when no turn is open, so a stop can end what the chat shows', () => {
+    const h = harness()
+    open(h)
+    expect(h.driver.isIdle()).toBe(true)
+    h.driver.prompt([{ type: 'text', text: 'go' }])
+    expect(h.driver.isIdle()).toBe(false)
+    h.feed(
+      { method: 'turn/started', params: { turn: { id: 't' } } },
+      { method: 'turn/completed', params: { turn: { id: 't', status: 'completed' } } },
+    )
+    expect(h.driver.isIdle()).toBe(true)
+  })
+
+  it('ends a delegated task on screen when its thread cannot start', async () => {
+    const h = harness()
+    open(h)
+    const outcome = h.driver.runTask([{ type: 'text', text: 'x' }], 'read')
+    const start = h.last('thread/start') as Json
+    const state = h.feed({ id: start.id, error: { message: 'no thread' } })
+    await expect(outcome).resolves.toEqual({ ok: false, text: 'no thread' })
+    expect(state.items.at(-1)).toMatchObject({ kind: 'result', isError: true })
+    expect(h.driver.isIdle()).toBe(true)
+  })
+})
+
+describe('MCP servers', () => {
+  it('lists the thread servers, reloads them and starts a sign-in', async () => {
+    const h = harness()
+    open(h)
+    const list = h.driver.mcp.list()
+    const asked = h.last('mcpServerStatus/list') as Json
+    expect(asked.params).toMatchObject({ threadId: 'thread-1', detail: 'toolsAndAuthOnly' })
+    h.feed({
+      id: asked.id,
+      result: {
+        data: [
+          { name: 'screen', runtimeStatus: 'connected', authStatus: 'unsupported', tools: {} },
+        ],
+      },
+    })
+    await expect(list).resolves.toMatchObject([
+      { name: 'screen', status: 'connected', scope: 'dynamic' },
+    ])
+
+    const login = h.driver.mcp.authenticate('mcpmarket')
+    const loginAsked = h.last('mcpServer/oauth/login') as Json
+    expect(loginAsked.params).toEqual({ name: 'mcpmarket', threadId: 'thread-1' })
+    h.feed({ id: loginAsked.id, result: { authorizationUrl: 'https://auth/x' } })
+    await expect(login).resolves.toEqual({ authUrl: 'https://auth/x', selfCompletes: true })
+
+    h.feed({
+      method: 'mcpServer/oauthLogin/completed',
+      params: { name: 'mcpmarket', success: true },
+    })
+    expect(h.last('config/mcpServer/reload')).toBeDefined()
+  })
+
+  it('reports a refused request and ends waiting calls when the process goes away', async () => {
+    const h = harness()
+    open(h)
+    const list = h.driver.mcp.list()
+    const asked = h.last('mcpServerStatus/list') as Json
+    h.feed({ id: asked.id, error: { message: 'nope' } })
+    await expect(list).rejects.toThrow('nope')
+    const pendingList = h.driver.mcp.list()
+    h.driver.close('gone')
+    await expect(pendingList).rejects.toThrow('gone')
   })
 })
 

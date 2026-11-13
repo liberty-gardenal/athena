@@ -554,6 +554,9 @@ export default function App() {
           orientation="horizontal"
           className={styles.shellBody}
           resizeTargetMinimumSize={{ coarse: 28, fine: 18 }}
+          // The library's page-wide cursor sticks in WebKit after the pointer leaves the edge; the
+          // separator draws its own (App.module.css).
+          disableCursor
         >
           <Panel
             id="athena-left-sidebar"

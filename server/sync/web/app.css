@@ -575,3 +575,320 @@ button {
   color: var(--faint);
   font-size: 13px;
 }
+
+/* ---- list: chats at work and every project ---- */
+
+.tabs {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 8px 12px 0;
+}
+
+.tabs button {
+  flex: 1;
+  min-height: 36px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.list-hint {
+  margin: 8px 4px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.project {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.project-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.project-chat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 8px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+}
+
+.project-chat:active {
+  background: var(--raised);
+}
+
+.project-chat .badge {
+  position: static;
+}
+
+.project-chat-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-chat-state {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.project-new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.project-new .link-button {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+/* ---- chat: tool details, plan, agents, settings, photos ---- */
+
+.tool-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+button.tool {
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.tool[data-more='true']::after {
+  content: '›';
+  margin-left: auto;
+  color: var(--faint);
+}
+
+.tool[aria-expanded='true']::after {
+  transform: rotate(90deg);
+}
+
+.tool-detail,
+.tool-output {
+  max-height: 260px;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 12px/1.45 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tool-output {
+  color: var(--muted);
+}
+
+.progress {
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.progress summary {
+  font-weight: 600;
+}
+
+.progress ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.progress li[data-status='completed'] {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+
+.progress li[data-status='in_progress'] {
+  color: var(--accent);
+}
+
+.agents {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+
+.agent-line {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-line b {
+  color: var(--fg);
+}
+
+.more {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--fg);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 18px;
+}
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+}
+
+.sheet-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sheet-field select {
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--fg);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.sheet-line {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet-actions button {
+  flex: 1;
+  min-height: 44px;
+  color: var(--fg);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.sheet-actions button:disabled {
+  opacity: 0.4;
+}
+
+.composer-wrap {
+  flex: none;
+}
+
+.composer .attach {
+  color: var(--fg);
+  background: var(--raised);
+  border: 1px solid var(--line);
+}
+
+.photos {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.photo {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.photo span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 1px 2px;
+  font-size: 10px;
+  text-align: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  border-radius: 0 0 8px 8px;
+}
+
+.photo button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--fg);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  line-height: 18px;
+}

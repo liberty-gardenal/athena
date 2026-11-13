@@ -33,6 +33,20 @@ export function claudeAccountLoginCancel(id: string): Promise<void> {
   return invoke('claude_account_login_cancel', { id })
 }
 
+/** Starts a sign-in by code; resolves with the link to open on any browser. */
+export function claudeAccountCodeLoginStart(id: string): Promise<string> {
+  return invoke('claude_account_code_login_start', { id })
+}
+
+/** Finishes it with the code that page showed; resolves with the account's email when known. */
+export function claudeAccountCodeLoginFinish(id: string, code: string): Promise<string | null> {
+  return invoke('claude_account_code_login_finish', { id, code })
+}
+
+export function claudeAccountCodeLoginCancel(id: string): Promise<void> {
+  return invoke('claude_account_code_login_cancel', { id })
+}
+
 export function claudeAccountSetActive(id: string): Promise<void> {
   return invoke('claude_account_set_active', { id })
 }

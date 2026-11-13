@@ -7,6 +7,11 @@ import { type CousinTaskOutcome, createCodexDriver } from '../lib/claudeChat/cod
 import { translateGrokEvent } from '../lib/claudeChat/grok'
 import { masterArgs } from '../lib/claudeChat/master'
 import {
+  type McpControl,
+  parseClaudeMcpAuth,
+  parseClaudeMcpStatus,
+} from '../lib/claudeChat/mcpServers'
+import {
   addLocalUserMessage,
   addNotice,
   appendLog,
@@ -118,6 +123,8 @@ type ClaudeChatStore = {
     task: string,
     mode: 'read' | 'write',
   ) => Promise<CousinTaskOutcome> | null
+  /** The chat's MCP servers and what can be done with them; null for agents without controls. */
+  mcpControl: (tabId: string) => McpControl | null
   /** Summarises the conversation so far to free context (`/compact`). */
   compact: (tabId: string) => void
   /** Turns master mode on or off; Claude chats restart (after their turn) to pick it up. */
@@ -156,12 +163,58 @@ const drivers = new Map<
     compact?: () => void
     runTask?: (content: unknown[], mode: 'read' | 'write') => Promise<CousinTaskOutcome>
     abortTask?: (reason: string) => void
+    close?: (reason: string) => void
+    mcp?: McpControl
+    /** No turn is open: nothing on the agent's side can end a turn the chat still shows. */
+    isIdle?: () => boolean
   }
 >()
 
+/** After asking an agent to stop, how long the chat waits before ending the turn itself. */
+const INTERRUPT_GRACE_MS = 5000
+
+/** Control requests whose reply goes to a caller (the MCP panel), not into the chat. */
+const controlCalls = new Map<
+  string,
+  {
+    tabId: string
+    resolve: (reply: unknown) => void
+    reject: (error: Error) => void
+    timer: ReturnType<typeof setTimeout>
+  }
+>()
+const CONTROL_TIMEOUT_MS = 60_000
+
+function settleControlCall(raw: unknown): boolean {
+  if (typeof raw !== 'object' || raw === null) return false
+  const { type, response } = raw as { type?: unknown; response?: unknown }
+  if (type !== 'control_response' || typeof response !== 'object' || response === null) return false
+  const reply = response as {
+    request_id?: unknown
+    subtype?: unknown
+    error?: unknown
+    response?: unknown
+  }
+  const waiting = controlCalls.get(String(reply.request_id))
+  if (!waiting) return false
+  controlCalls.delete(String(reply.request_id))
+  clearTimeout(waiting.timer)
+  if (reply.subtype === 'error') waiting.reject(new Error(String(reply.error ?? 'error')))
+  else waiting.resolve(reply.response)
+  return true
+}
+
+function rejectControlCalls(tabId: string, reason: string) {
+  for (const [id, waiting] of controlCalls) {
+    if (waiting.tabId !== tabId) continue
+    controlCalls.delete(id)
+    clearTimeout(waiting.timer)
+    waiting.reject(new Error(reason))
+  }
+}
 /** Forgets a tab's session; a delegated task still running there ends as failed. */
 function dropDriver(tabId: string) {
-  drivers.get(tabId)?.abortTask?.('The Codex chat stopped before finishing the task.')
+  drivers.get(tabId)?.close?.('The Codex chat stopped before finishing the task.')
   drivers.delete(tabId)
 }
 /** Prompts typed before the ACP driver existed. */
@@ -302,6 +355,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       listenClaudeChatEvents(tabId, (line) => {
         try {
           const raw: unknown = JSON.parse(line)
+          if (settleControlCall(raw)) return
           const translate = drivers.get(tabId)?.receive ?? translators.get(tabId)
           if (translate) translate(raw).forEach((event) => enqueue(tabId, event))
           else enqueue(tabId, raw)
@@ -312,7 +366,8 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       listenClaudeChatLog(tabId, (line) => patch(tabId, (c) => appendLog(c, line) as ChatEntry)),
       listenClaudeChatExit(tabId, (payload) => {
         flush(tabId)
-        drivers.get(tabId)?.abortTask?.('The Codex chat stopped before finishing the task.')
+        rejectControlCalls(tabId, 'The chat stopped.')
+        drivers.get(tabId)?.close?.('The Codex chat stopped before finishing the task.')
         // A remote agent whose SSH connection dropped comes back on its own, on the same
         // conversation; the answer that was streaming is lost, so the person is told to resend.
         const current = entry(tabId)
@@ -574,6 +629,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       outboxes.delete(tabId)
       translators.delete(tabId)
       dropDriver(tabId)
+      rejectControlCalls(tabId, 'The chat closed.')
       acpOutboxes.delete(tabId)
       reconnects.delete(tabId)
       pendingRestarts.delete(tabId)
@@ -620,9 +676,23 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
     interrupt: (tabId) => {
       const driver = drivers.get(tabId)
       if (driver) {
-        // ACP cancels in place; the prompt then ends with stopReason "cancelled".
+        // ACP and Codex cancel in place; the turn then ends with its own result.
         driver.cancel()
         patch(tabId, (c) => addNotice(c, 'info', '', 'interrupted') as ChatEntry)
+        // A turn the agent no longer has (or that never answers) is ended here, so the chat
+        // never stays "working" with nothing to stop.
+        const settle = () => {
+          if (drivers.get(tabId) !== driver || !entry(tabId).busy) return
+          driver.abortTask?.('Interrupted by the person in Athena.')
+          patch(tabId, (c) => ({
+            ...stopRunningTasks(c),
+            busy: false,
+            pending: [],
+            streamingId: null,
+          }))
+        }
+        if (driver.isIdle?.()) settle()
+        else window.setTimeout(settle, INTERRUPT_GRACE_MS)
         return
       }
       if (isNative(entry(tabId))) {
@@ -662,10 +732,57 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       notifySettings(tabId)
     },
 
+    mcpControl: (tabId) => {
+      const sync = (control: McpControl): McpControl => ({
+        ...control,
+        // The palette's list and the composer's count follow what the panel reads.
+        list: async () => {
+          const servers = await control.list()
+          patch(tabId, (c) => ({
+            ...c,
+            mcpServers: servers.map((server) => ({ name: server.name, status: server.status })),
+          }))
+          return servers
+        },
+      })
+      const driven = drivers.get(tabId)?.mcp
+      if (driven) return sync(driven)
+      if (entry(tabId).agent !== 'claude') return null
+      const call = (request: Record<string, unknown>) =>
+        new Promise<unknown>((resolve, reject) => {
+          if (entry(tabId).generation === null) {
+            reject(new Error('The chat is not running.'))
+            return
+          }
+          const message = controlRequest(request) as { request_id: string }
+          const timer = setTimeout(() => {
+            controlCalls.delete(message.request_id)
+            reject(new Error('The agent did not answer.'))
+          }, CONTROL_TIMEOUT_MS)
+          controlCalls.set(message.request_id, { tabId, resolve, reject, timer })
+          write(tabId, message)
+        })
+      return sync({
+        list: async () => parseClaudeMcpStatus(await call({ subtype: 'mcp_status' })),
+        reconnect: async (serverName) => {
+          await call({ subtype: 'mcp_reconnect', serverName })
+        },
+        authenticate: async (serverName) =>
+          parseClaudeMcpAuth(await call({ subtype: 'mcp_authenticate', serverName })),
+        setEnabled: async (serverName, enabled) => {
+          await call({ subtype: 'mcp_toggle', serverName, enabled })
+        },
+        signOut: async (serverName) => {
+          await call({ subtype: 'mcp_clear_auth', serverName })
+        },
+      })
+    },
+
     runCousinTask: (tabId, task, mode) => {
       const driver = drivers.get(tabId)
       const current = entry(tabId)
       if (!driver?.runTask || current.generation === null || current.busy) return null
+      if (driver.isIdle?.() === false) return null
       if (current.status !== 'ready') return null
       patch(
         tabId,

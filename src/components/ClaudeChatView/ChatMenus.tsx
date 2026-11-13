@@ -163,6 +163,7 @@ const MCP_STATUS_KEYS: Record<string, MessageKey> = {
   'needs-auth': 'claudeChat.mcpStatus.needsAuth',
   failed: 'claudeChat.mcpStatus.failed',
   pending: 'claudeChat.mcpStatus.pending',
+  disabled: 'claudeChat.mcpStatus.disabled',
 }
 
 export function McpList({ servers }: { servers: ChatMcpServer[] }) {

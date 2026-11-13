@@ -33,6 +33,9 @@ export function PersistentPanelGroup({
 
   return (
     <Group
+      // The library's page-wide cursor sticks in WebKit until the pointer crosses another
+      // element; each separator shows its own cursor instead (see WorkspaceView.module.css).
+      disableCursor
       {...props}
       id={storageId}
       defaultLayout={defaultLayout}

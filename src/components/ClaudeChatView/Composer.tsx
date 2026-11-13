@@ -25,6 +25,13 @@ import {
 
 import { attachmentsText, baseName, isImagePath, isVideoPath } from '../../lib/claudeChat/chatMedia'
 import {
+  imageToken,
+  insertAt,
+  removeToken,
+  splitImageTokens,
+  tokenAtCaret,
+} from '../../lib/claudeChat/imageTokens'
+import {
   insertMention,
   mentionQueryAt,
   projectFiles,
@@ -149,6 +156,11 @@ export const Composer = memo(function Composer({
   const [modeOpen, setModeOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const areaRef = useRef<HTMLTextAreaElement | null>(null)
+  const mirrorRef = useRef<HTMLDivElement | null>(null)
+  /** Images get numbered per message: `Image 1`, `Image 2`… */
+  const imageNumber = useRef(0)
+  const textRef = useRef(text)
+  textRef.current = text
   const fileRef = useRef<HTMLInputElement | null>(null)
 
   useLayoutEffect(() => {
@@ -245,6 +257,41 @@ export const Composer = memo(function Composer({
     setText('')
     setImages([])
     setFiles([])
+    imageNumber.current = 0
+  }
+
+  /**
+   * Adds images and drops a token for each where the caret is, so the text says which picture a
+   * sentence is about; the message carries each image right after its token.
+   */
+  const attachImages = (added: readonly ChatImage[]) => {
+    if (!added.length) return
+    const labelled = added.map((image) => {
+      imageNumber.current += 1
+      return { ...image, label: t('claudeChat.imageToken', { n: imageNumber.current }) }
+    })
+    const area = areaRef.current
+    const current = textRef.current
+    const caret = area && document.activeElement === area ? area.selectionStart : current.length
+    const next = insertAt(
+      current,
+      caret,
+      labelled.map((image) => imageToken(image.label)).join(' '),
+    )
+    setText(next.text)
+    setImages((list) => [...list, ...labelled])
+    window.requestAnimationFrame(() => {
+      const target = areaRef.current
+      if (!target) return
+      target.focus()
+      target.setSelectionRange(next.caret, next.caret)
+      setCaret(next.caret)
+    })
+  }
+
+  const removeImage = (image: ChatImage) => {
+    setImages((list) => list.filter((item) => item !== image))
+    if (image.label) setText((current) => removeToken(current, image.label as string))
   }
 
   /** Images ride inline (small enough to send); everything else is handed over by path. */
@@ -256,7 +303,7 @@ export const Composer = memo(function Composer({
       else others.push(path)
     }
     const loaded = (await Promise.all(read)).filter((image): image is ChatImage => image !== null)
-    if (loaded.length) setImages((current) => [...current, ...loaded])
+    attachImages(loaded)
     if (others.length) {
       setFiles((current) => [...current, ...others.filter((path) => !current.includes(path))])
     }
@@ -347,11 +394,37 @@ export const Composer = memo(function Composer({
   const addFiles = async (files: Iterable<File>) => {
     const read = await Promise.all(Array.from(files).map(readImage))
     const valid = read.filter((image): image is ChatImage => image !== null)
-    if (valid.length) setImages((current) => [...current, ...valid])
+    attachImages(valid)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return
+    // An image token goes as one piece, and the image with it.
+    if ((event.key === 'Backspace' || event.key === 'Delete') && !event.metaKey && !event.altKey) {
+      const area = event.currentTarget
+      if (area.selectionStart === area.selectionEnd) {
+        const image = tokenAtCaret(
+          area.value,
+          area.selectionStart,
+          images,
+          event.key === 'Backspace' ? 'before' : 'after',
+        )
+        if (image?.label) {
+          event.preventDefault()
+          const token = imageToken(image.label)
+          const start =
+            event.key === 'Backspace' ? area.selectionStart - token.length : area.selectionStart
+          const next = area.value.slice(0, start) + area.value.slice(start + token.length)
+          setText(next)
+          setImages((list) => list.filter((item) => item !== image))
+          window.requestAnimationFrame(() => {
+            areaRef.current?.setSelectionRange(start, start)
+            setCaret(start)
+          })
+          return
+        }
+      }
+    }
     if (menuOpen) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
@@ -545,14 +618,15 @@ export const Composer = memo(function Composer({
       {images.length ? (
         <div className={styles.attachments}>
           {images.map((image, index) => (
-            <div key={index} className={styles.attachment}>
-              <img src={`data:${image.mediaType};base64,${image.data}`} alt="" />
+            <div key={index} className={styles.attachment} title={image.label}>
+              <img src={`data:${image.mediaType};base64,${image.data}`} alt={image.label ?? ''} />
+              {image.label ? <span className={styles.attachmentLabel}>{image.label}</span> : null}
               <button
                 type="button"
                 className={styles.attachmentRemove}
                 aria-label={t('claudeChat.removeImage')}
                 title={t('claudeChat.removeImage')}
-                onClick={() => setImages(images.filter((_, i) => i !== index))}
+                onClick={() => removeImage(image)}
               >
                 <X size={10} />
               </button>
@@ -581,31 +655,50 @@ export const Composer = memo(function Composer({
         </div>
       ) : null}
 
-      <textarea
-        ref={areaRef}
-        data-chat-input
-        className={styles.input}
-        rows={1}
-        value={text}
-        disabled={disabled}
-        placeholder={
-          busy
-            ? t('claudeChat.placeholderBusy')
-            : agentName
-              ? t('claudeChat.placeholderAgent', { agent: agentName })
-              : t('claudeChat.placeholder')
-        }
-        onChange={(event) => {
-          setText(event.target.value)
-          setCaret(event.target.selectionStart)
-          setMenuDismissed(false)
-        }}
-        onSelect={syncCaret}
-        onClick={syncCaret}
-        onKeyDown={onKeyDown}
-        onPaste={onPaste}
-        spellCheck
-      />
+      <div className={styles.inputWrap}>
+        {/* Draws the image tokens as chips behind the text; the textarea stays plain text. */}
+        <div ref={mirrorRef} className={styles.inputMirror} aria-hidden>
+          {splitImageTokens(text, images).map((piece, index) =>
+            piece.kind === 'text' ? (
+              <span key={index}>{piece.text}</span>
+            ) : (
+              <mark key={index} className={styles.inputToken}>
+                {imageToken(piece.image.label as string)}
+              </mark>
+            ),
+          )}
+          {/* A trailing newline needs a character after it to take up a line. */}
+          {'\u200b'}
+        </div>
+        <textarea
+          ref={areaRef}
+          data-chat-input
+          className={styles.input}
+          onScroll={(event) => {
+            if (mirrorRef.current) mirrorRef.current.scrollTop = event.currentTarget.scrollTop
+          }}
+          rows={1}
+          value={text}
+          disabled={disabled}
+          placeholder={
+            busy
+              ? t('claudeChat.placeholderBusy')
+              : agentName
+                ? t('claudeChat.placeholderAgent', { agent: agentName })
+                : t('claudeChat.placeholder')
+          }
+          onChange={(event) => {
+            setText(event.target.value)
+            setCaret(event.target.selectionStart)
+            setMenuDismissed(false)
+          }}
+          onSelect={syncCaret}
+          onClick={syncCaret}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+          spellCheck
+        />
+      </div>
 
       <div className={styles.composerBar}>
         <div className={styles.composerLeft}>

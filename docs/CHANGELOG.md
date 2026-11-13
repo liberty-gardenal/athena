@@ -10,6 +10,33 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Images named in the message.** A pasted, dropped or attached image drops a highlighted token such
+  as *[Image 1]* where the caret is, and the image goes to the agent right after that token, so a
+  prompt about several things says which picture is about which. The thumbnail carries the same
+  name, Backspace removes a token with its image, and in the sent message the token opens the image.
+- **Sign in to a Claude account with a code.** Next to *Sign in*, the key button (and *Create with a
+  code* when adding an account) gives a sign-in link to send to whoever has the account: they sign in
+  to claude.ai on their own browser, approve, and paste back the code the page shows.
+- **More from the phone.** The remote web app has a *Projects* tab with every chat of each project:
+  open one that is not running (it starts on the desktop without taking the screen) or start a new
+  Claude or Codex chat. In a chat, the header shows model, mode and context; ⋯ switches model and
+  mode, compacts or starts a new conversation; tools unfold to their command, diff and output; the
+  plan and the agents at work show above the conversation; photos can be attached (shrunk on the
+  phone, with their *[Imagem N]* token); and reading back up is no longer pulled to the bottom.
+- **Fixed: a Codex chat that stayed "working" forever.** Reopening a Codex, Kimi or Hermes
+  conversation redrew its history as a turn that never ended, so the chat showed it was working and
+  Stop had nothing to stop. A redrawn history no longer counts as a turn, a delegated task that cannot
+  start ends on screen, and Stop always ends the turn (after five seconds if the agent does not).
+- **Fixed: the resize cursor stuck near a divider.** After passing over the edge between the sidebar
+  and the chat (or between panes), the resize cursor stayed until the pointer went far away. Each
+  divider now shows its own cursor.
+
+- **MCP servers panel in the chat.** *MCP* under the composer, `/mcp` or ⌘K opens a panel with every
+  MCP server of a Claude or Codex chat, grouped by where it is configured, with its live status and
+  a filter. Open a server to authenticate in the browser, check its connection, see its tools and
+  any error. In Claude chats you can also disable or enable it and sign out, without restarting the
+  chat. The button shows how many servers need attention.
+
 - **Codex in the chat.** Codex tabs now open in the same chat as Claude, through Codex's own
   app-server: streamed answers and reasoning, commands with their output, file edits as diffs, real
   approval prompts, the plan as a checklist, the context meter, `/compact`, and the model and effort

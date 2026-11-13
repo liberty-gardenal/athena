@@ -44,8 +44,7 @@ import { DEFAULT_CLAUDE_ACCOUNT } from './tauri'
 import { getProjectDefaultCwd } from './terminalFactory'
 import { AGENT_TYPE_LABELS, type BuiltinAgentType } from './types'
 
-export type CommandSection =
-  'chat' | 'account' | 'project' | 'hermes' | 'brain' | 'remote' | 'app'
+export type CommandSection = 'chat' | 'account' | 'project' | 'hermes' | 'brain' | 'remote' | 'app'
 
 export type AppCommand = {
   id: string
@@ -215,6 +214,17 @@ export function appCommands(t: TFunction): AppCommand[] {
           shortcut: 'Ctrl+Shift+O',
           icon: History,
           run: () => requestChatConversation(chatId, 'history'),
+        })
+      }
+      if (chat.agent === 'claude' || chat.agent === 'codex') {
+        out.push({
+          id: 'chat:mcpServers',
+          section: 'chat',
+          label: t('claudeChat.mcpPanel.title'),
+          detail: t('claudeChat.mcpPanel.commandDescription'),
+          keywords: 'mcp servers servidores conexoes connections autenticar authenticate login',
+          icon: Plug,
+          run: () => requestChatConversation(chatId, 'mcp'),
         })
       }
     }

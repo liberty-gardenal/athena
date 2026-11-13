@@ -104,6 +104,22 @@
   word-break: break-word;
 }
 
+.userToken {
+  display: inline;
+  margin: 0 1px;
+  padding: 0 5px;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  cursor: pointer;
+}
+
+.userToken:hover {
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
 .userImages {
   display: flex;
   flex-wrap: wrap;
@@ -1119,6 +1135,37 @@
   color: var(--fg-faint);
 }
 
+/* The textarea sits on a mirror of its own text that draws image tokens as chips. */
+.inputWrap {
+  position: relative;
+}
+
+.inputWrap .input {
+  position: relative;
+  z-index: 1;
+}
+
+.inputMirror {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 0 4px 0 0;
+  overflow: hidden;
+  color: transparent;
+  font: 400 13.5px/1.55 var(--font-sans);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  pointer-events: none;
+}
+
+.inputToken {
+  color: transparent;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
 .composerBar {
   display: flex;
   align-items: center;
@@ -1303,6 +1350,22 @@
   object-fit: cover;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+}
+
+.attachmentLabel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 1px 3px;
+  overflow: hidden;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  font: 500 10px var(--font-sans);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .attachmentRemove {
@@ -2054,6 +2117,15 @@
 .conversationButton:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.conversationCount {
+  padding: 0 5px;
+  color: var(--status-waiting);
+  background: color-mix(in srgb, var(--status-waiting) 14%, transparent);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  line-height: 16px;
 }
 
 .conversationButton:focus-visible {

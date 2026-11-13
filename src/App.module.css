@@ -85,6 +85,16 @@
   position: absolute;
   z-index: 1;
   inset: 0 -9px;
+  cursor: ew-resize;
+}
+
+/* While a separator is dragged the pointer can run ahead of it; the cursor stays a resize one. */
+:global(html:has([data-separator='active'][aria-orientation='vertical'])) * {
+  cursor: ew-resize !important;
+}
+
+:global(html:has([data-separator='active'][aria-orientation='horizontal'])) * {
+  cursor: ns-resize !important;
 }
 
 .shellSeparator::before {

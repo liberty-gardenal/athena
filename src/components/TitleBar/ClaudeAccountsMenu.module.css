@@ -301,3 +301,52 @@
     animation: none;
   }
 }
+
+.secondary {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font: 500 12px var(--font-sans);
+}
+
+.secondary:hover {
+  background: var(--panel-hover);
+}
+
+.primary:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.codeSignIn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--bg-sunken);
+  border-radius: var(--radius-md);
+}
+
+.codeHint {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.codeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}

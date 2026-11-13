@@ -15,10 +15,14 @@ function session(sessionId?: string) {
     onFatal: (error) => fatal.push(error),
   })
   let state = { ...createChatState(), busy: true }
+  const events: Json[] = []
   const feed = (raw: unknown) => {
-    for (const event of driver.receive(raw)) state = reduceChatEvent(state, event)
+    for (const event of driver.receive(raw)) {
+      events.push(event as Json)
+      state = reduceChatEvent(state, event)
+    }
   }
-  return { driver, sent, fatal, feed, state: () => state }
+  return { driver, sent, fatal, feed, events, state: () => state }
 }
 
 const update = (u: Json) => ({
@@ -48,6 +52,22 @@ describe('ACP driver', () => {
     expect(s.sent[1]).toMatchObject({ method: 'session/load', params: { sessionId: 'old' } })
     s.feed({ jsonrpc: '2.0', id: 2, error: { code: -32602, message: 'Unknown sessionId' } })
     expect(s.sent[2]).toMatchObject({ method: 'session/new' })
+  })
+
+  it('draws a loaded conversation without leaving the chat busy', () => {
+    const s = session('old')
+    s.feed({ jsonrpc: '2.0', id: 1, result: { agentCapabilities: { loadSession: true } } })
+    s.feed({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: {
+        update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'hi' } },
+      },
+    })
+    s.feed({ jsonrpc: '2.0', id: 2, result: { sessionId: 'old' } })
+    const replayed = s.events.find((event) => event.type === 'stream_event')
+    expect(replayed).toMatchObject({ athena_replay: true, event: { type: 'message_start' } })
+    expect(reduceChatEvent(createChatState(), replayed).busy).toBe(false)
   })
 
   it('hands the Second Brain server to the agent on new and resumed sessions', () => {

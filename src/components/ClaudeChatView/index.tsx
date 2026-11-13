@@ -1,10 +1,20 @@
 import { ArrowDown, ChevronRight, RefreshCw, TriangleAlert } from 'lucide-react'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import {
   CHAT_CONVERSATION_EVENT,
   type ChatConversationDetail,
 } from '../../lib/claudeChat/conversationEvents'
+import { splitImageTokens } from '../../lib/claudeChat/imageTokens'
 import {
   type ChatAssistantItem,
   type ChatImage,
@@ -49,12 +59,14 @@ import { collectChatImages, OpenImageContext } from './chatImages'
 import { ChatMarkdown, CopyButton } from './ChatMarkdown'
 import { ChatMediaContext } from './chatMediaContext'
 import { McpList, type PaletteSection } from './ChatMenus'
+import { modesFor } from './chatModes'
 import { ChatVideos } from './ChatVideos'
 import styles from './ClaudeChatView.module.css'
 import { Composer, type ComposerMode } from './Composer'
 import { ConversationBar } from './ConversationBar'
 import { CousinLinkChip, CousinTasks, SendToClaudeChip } from './CousinLink'
 import { ImageStrip, ImageViewer } from './ImageViewer'
+import { McpServersPanel } from './McpServersPanel'
 import { PermissionPrompt } from './PermissionPrompt'
 import { ToolCard, type ToolState } from './ToolCard'
 import { UsageBanner } from './UsageBanner'
@@ -182,11 +194,38 @@ function Notice({ item, agentName }: { item: ChatNoticeItem; agentName: string }
   )
 }
 
+/** A message's text with its image tokens as chips that open their image. */
+function UserText({ text, images }: { text: string; images: ChatImage[] }) {
+  const open = useContext(OpenImageContext)
+  const pieces = splitImageTokens(text, images)
+  return (
+    <div className={styles.userText}>
+      {pieces.map((piece, index) =>
+        piece.kind === 'text' ? (
+          piece.text
+        ) : (
+          <button
+            key={index}
+            type="button"
+            className={styles.userToken}
+            onClick={(event) => {
+              event.stopPropagation()
+              open(piece.image)
+            }}
+          >
+            {piece.image.label}
+          </button>
+        ),
+      )}
+    </div>
+  )
+}
+
 function UserMessage({ text, images }: { text: string; images: ChatImage[] }) {
   return (
     <div className={styles.user}>
       <ImageStrip images={images} className={styles.userImages} />
-      {text ? <div className={styles.userText}>{text}</div> : null}
+      {text ? <UserText text={text} images={images} /> : null}
       {text ? <ChatVideos text={text} /> : null}
       {text ? <CopyButton text={text} className={styles.userCopy} /> : null}
     </div>
@@ -457,6 +496,9 @@ export const ClaudeChatView = memo(function ClaudeChatView({
   )
 
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [mcpPanelOpen, setMcpPanelOpen] = useState(false)
+  // Claude and Codex report their MCP servers and take commands for them.
+  const mcpManaged = agent === 'claude' || agent === 'codex'
 
   const newConversation = useCallback(() => {
     if (useClaudeChatStore.getState().chats[tab.id]?.busy) return
@@ -494,6 +536,7 @@ export const ClaudeChatView = memo(function ClaudeChatView({
       const detail = (event as CustomEvent<ChatConversationDetail>).detail
       if (detail?.tabId !== tab.id) return
       if (detail.action === 'new') newConversation()
+      else if (detail.action === 'mcp') setMcpPanelOpen(true)
       else if (agent === 'claude') setHistoryOpen(true)
     }
     window.addEventListener(CHAT_CONVERSATION_EVENT, onRequest)
@@ -600,23 +643,21 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     return steps
   }, [items])
 
-  const modes = useMemo<ComposerMode[]>(() => {
-    // Headless agy cannot ask for approval: it either plans or runs with approvals skipped.
-    if (agent === 'antigravity') return ['bypassPermissions', 'plan']
-    if (agent === 'grok') return ['bypassPermissions', 'acceptEdits', 'plan']
-    // ACP agents ask through real permission prompts; their modes are their own.
-    if (agent === 'kimi' || agent === 'hermes') return ['default']
-    // Codex: asks before leaving its workspace sandbox, reads only, or runs unsandboxed.
-    if (agent === 'codex') return ['default', 'plan', 'bypassPermissions']
-    const autoAvailable = chat?.models.some((model) => model.supportsAutoMode) ?? false
-    return [
-      'default',
-      'acceptEdits',
-      'plan',
-      ...(autoAvailable ? (['auto'] as const) : []),
-      'bypassPermissions',
-    ]
-  }, [chat?.models, agent])
+  const mcpProblems = (chat?.mcpServers ?? []).filter(
+    (server) => server.status === 'needs-auth' || server.status === 'failed',
+  ).length
+  const chatCommands = chat?.commands
+  // `/mcp` opens the panel, so the `/` menu offers it even though the CLI does not list it.
+  const composerCommands = useMemo(() => {
+    const list = chatCommands ?? []
+    if (!mcpManaged || list.some((command) => command.name === 'mcp')) return list
+    return [{ name: 'mcp', description: t('claudeChat.mcpPanel.commandDescription') }, ...list]
+  }, [chatCommands, mcpManaged, t])
+
+  const modes = useMemo<ComposerMode[]>(
+    () => modesFor(agent, chat?.models.some((model) => model.supportsAutoMode) ?? false),
+    [chat?.models, agent],
+  )
 
   const paletteSections = useCallback(
     (): PaletteSection[] => [
@@ -682,18 +723,30 @@ export const ClaudeChatView = memo(function ClaudeChatView({
         : []),
       {
         title: t('claudeChat.paletteMcp'),
-        actions: mcpFeatureOn
-          ? [
-              {
-                id: 'mcp-manage',
-                label: t('claudeChat.mcpManage'),
-                run: () => {
-                  setPreferences({ rightSidebarVisible: true })
-                  useUiStore.getState().setRightSidebarMode('mcp')
+        actions: [
+          ...(mcpManaged
+            ? [
+                {
+                  id: 'mcp-panel',
+                  label: t('claudeChat.mcpPanel.title'),
+                  hint: '/mcp',
+                  run: () => setMcpPanelOpen(true),
                 },
-              },
-            ]
-          : [],
+              ]
+            : []),
+          ...(mcpFeatureOn
+            ? [
+                {
+                  id: 'mcp-manage',
+                  label: t('claudeChat.mcpManage'),
+                  run: () => {
+                    setPreferences({ rightSidebarVisible: true })
+                    useUiStore.getState().setRightSidebarMode('mcp')
+                  },
+                },
+              ]
+            : []),
+        ],
         extra: <McpList servers={chat?.mcpServers ?? []} />,
       },
     ],
@@ -709,18 +762,30 @@ export const ClaudeChatView = memo(function ClaudeChatView({
       chat?.mcpServers,
       claudeAccounts,
       claudeAccountUsage,
+      mcpManaged,
     ],
   )
 
+  const openMcpManager = useCallback(() => {
+    setMcpPanelOpen(false)
+    setPreferences({ rightSidebarVisible: true })
+    useUiStore.getState().setRightSidebarMode('mcp')
+  }, [setPreferences])
+
   const onSend = useCallback(
     (text: string, images: ChatImage[]) => {
+      // Headless agents have no `/mcp`; here it opens the panel.
+      if (mcpManaged && text.trim() === '/mcp' && images.length === 0) {
+        setMcpPanelOpen(true)
+        return
+      }
       stuckRef.current = true
       setStuck(true)
       const status = useClaudeChatStore.getState().chats[tab.id]?.status
       send(tab.id, text, images)
       if (status === 'exited' || status === 'idle') void restart(tab.id)
     },
-    [restart, send, tab.id],
+    [mcpManaged, restart, send, tab.id],
   )
 
   const onDecide = useCallback(
@@ -782,6 +847,13 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     <OpenImageContext.Provider value={openImage}>
       <ChatMediaContext.Provider value={media}>
         <div className={styles.root}>
+          {mcpPanelOpen ? (
+            <McpServersPanel
+              tabId={tab.id}
+              onClose={() => setMcpPanelOpen(false)}
+              onManage={mcpFeatureOn ? openMcpManager : undefined}
+            />
+          ) : null}
           {viewer ? (
             <ImageViewer
               images={viewer.images}
@@ -931,7 +1003,7 @@ export const ClaudeChatView = memo(function ClaudeChatView({
                 model={chat.modelChoice}
                 mode={chat.permissionMode}
                 modes={modes}
-                commands={chat.commands}
+                commands={composerCommands}
                 effort={chat.effort}
                 contextUsage={contextUsage(chat)}
                 autoCompactAt={autoCompactShare(chat)}
@@ -984,6 +1056,11 @@ export const ClaudeChatView = memo(function ClaudeChatView({
                   onHistoryOpenChange={setHistoryOpen}
                   onNew={newConversation}
                   onOpen={openConversation}
+                  mcp={
+                    mcpManaged
+                      ? { problems: mcpProblems, onOpen: () => setMcpPanelOpen(true) }
+                      : undefined
+                  }
                 />
                 <div className={styles.composerHints} aria-hidden>
                   {t('claudeChat.composerHints')}

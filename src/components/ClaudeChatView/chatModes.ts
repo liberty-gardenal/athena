@@ -37,6 +37,24 @@ const EFFORT_LABELS: Record<string, MessageKey> = {
   ultra: 'claudeChat.effortLevel.ultra',
 }
 
+/** The permission modes an agent's chat offers. */
+export function modesFor(agent: string, autoAvailable: boolean): ComposerMode[] {
+  // Headless agy cannot ask for approval: it either plans or runs with approvals skipped.
+  if (agent === 'antigravity') return ['bypassPermissions', 'plan']
+  if (agent === 'grok') return ['bypassPermissions', 'acceptEdits', 'plan']
+  // ACP agents ask through real permission prompts; their modes are their own.
+  if (agent === 'kimi' || agent === 'hermes') return ['default']
+  // Codex: asks before leaving its workspace sandbox, reads only, or runs unsandboxed.
+  if (agent === 'codex') return ['default', 'plan', 'bypassPermissions']
+  return [
+    'default',
+    'acceptEdits',
+    'plan',
+    ...(autoAvailable ? (['auto'] as const) : []),
+    'bypassPermissions',
+  ]
+}
+
 export function asMode(value: string): ComposerMode {
   return value in MODE_ICONS ? (value as ComposerMode) : 'default'
 }

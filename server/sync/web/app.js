@@ -1,5 +1,7 @@
-// Athena remote: the phone side of the relay. It lists the chats open in Athena on the desktop,
-// shows one live, sends messages, answers permission prompts and stops a running turn. Nothing is
+// Athena remote: the phone side of the relay. It lists the chats open in Athena on the desktop and
+// every chat of each project, starts new ones, shows one live (with tool details, the plan and the
+// agents at work), sends messages and photos, switches model and mode, answers permission prompts
+// and stops a running turn. Nothing is
 // stored here but this phone's own session token (plus an HttpOnly cookie the server sets on
 // pairing, which keeps the phone signed in after the browser clears page storage).
 'use strict'
@@ -23,7 +25,32 @@ const state = {
   /** Project pictures from the desktop, by project id (small data URLs). */
   icons: {},
   scanner: null, // { stream, hint } while the camera is open
+  /** Every chat tab of each project on the desktop, running or not. */
+  projects: [],
+  /** Agents a new chat can start with. */
+  agents: [],
+  /** The list screen shows the chats at work or every project. */
+  view: 'chats',
+  /** A new chat asked for, opened when the desktop says which it is. */
+  pendingNew: null,
+  /** Tool rows unfolded, by a key that survives a refresh. */
+  expanded: new Set(),
+  /** The chat's settings sheet is open. */
+  sheet: false,
 }
+
+const MODE_LABELS = {
+  default: 'Pedir aprovação',
+  acceptEdits: 'Aceitar edições',
+  plan: 'Planejar',
+  auto: 'Automático',
+  bypassPermissions: 'Sem aprovação',
+}
+const AGENT_NAMES = { claude: 'Claude', codex: 'Codex', hermes: 'Hermes', grok: 'Grok', antigravity: 'Antigravity', kimi: 'Kimi' }
+/** Photos are made small enough for the relay: at most this many per message, this big each. */
+const PHOTO_LIMIT = 3
+const PHOTO_BYTES = 190_000
+const PHOTO_SIDE = 1280
 
 // ---- storage (a private window can refuse it) ----
 
@@ -134,18 +161,56 @@ function avatar(chat) {
   return el('span', { class: icon ? 'avatar avatar-photo' : 'avatar', 'data-agent': chat.agent }, [face, agentBadge(chat.agent)])
 }
 
-function header({ title, sub, back }) {
+function header({ title, sub, back, action }) {
   return el('header', { class: 'bar' }, [
     back
       ? el('button', { class: 'back', 'aria-label': 'Voltar', onclick: back, text: '‹' })
       : el('img', { src: '/m/icon.png', alt: '' }),
     el('div', { class: 'title' }, [title, sub ? el('span', { class: 'sub', text: sub }) : null]),
+    action ?? null,
     el('span', {
       class: 'status-dot',
       'data-on': String(state.connected && state.desktopOnline),
       title: state.desktopOnline ? 'Athena conectado' : 'Athena offline',
     }),
   ])
+}
+
+// ---- photos: shrunk on the phone so they fit the relay ----
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const image = new Image()
+    image.onload = () => {
+      URL.revokeObjectURL(url)
+      resolve(image)
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('image'))
+    }
+    image.src = url
+  })
+}
+
+/** A JPEG of the photo, scaled and compressed until it fits; null when it never does. */
+async function shrinkPhoto(file) {
+  const image = await loadImage(file)
+  let side = PHOTO_SIDE
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+    for (const quality of [0.8, 0.65, 0.5]) {
+      const data = canvas.toDataURL('image/jpeg', quality).split(',')[1] ?? ''
+      if (data && data.length <= PHOTO_BYTES) return { mediaType: 'image/jpeg', data }
+    }
+    side = Math.round(side * 0.75)
+  }
+  return null
 }
 
 // ---- screens ----
@@ -253,13 +318,103 @@ function handleScanned(text) {
   return true
 }
 
+function statusPill(chat) {
+  if (chat.pending) return el('span', { class: 'pill', 'data-kind': 'ask', text: 'Aprovar' })
+  if (chat.busy) return el('span', { class: 'pill', 'data-kind': 'busy', text: 'Trabalhando' })
+  return null
+}
+
+function renderProjects(list) {
+  if (!state.projects.length) {
+    list.append(
+      el('div', { class: 'center' }, [
+        el('p', { text: state.desktopOnline ? 'Nenhum projeto com chats no Athena.' : 'Esperando o Athena do computador.' }),
+      ]),
+    )
+    return
+  }
+  for (const project of state.projects) {
+    const card = el('section', { class: 'project' }, [
+      el('div', { class: 'project-head' }, [
+        avatar({ projectId: project.id, project: project.name, title: project.name, agent: '' }),
+        el('strong', { text: project.name }),
+      ]),
+    ])
+    for (const chat of project.chats) {
+      card.append(
+        el('button', { class: 'project-chat', onclick: () => openChat(chat.id, { start: !chat.running }) }, [
+          agentBadge(chat.agent),
+          el('span', { class: 'project-chat-title', text: chat.title }),
+          chat.busy
+            ? el('span', { class: 'pill', 'data-kind': 'busy', text: 'Trabalhando' })
+            : el('span', { class: 'project-chat-state', text: chat.running ? 'aberto' : 'parado' }),
+        ]),
+      )
+    }
+    card.append(
+      el(
+        'div',
+        { class: 'project-new' },
+        state.agents.map((agent) =>
+          el('button', {
+            class: 'link-button',
+            disabled: state.pendingNew !== null,
+            onclick: () => newChat(project.id, agent),
+            text: state.pendingNew?.project === project.id && state.pendingNew?.agent === agent
+              ? 'Abrindo…'
+              : `+ Novo chat ${AGENT_NAMES[agent] ?? agent}`,
+          }),
+        ),
+      ),
+    )
+    list.append(card)
+  }
+}
+
+function newChat(project, agent) {
+  const ref = `${Date.now()}`
+  state.pendingNew = { ref, project, agent }
+  send({ type: 'new', project, agent, ref })
+  render()
+  // A desktop that never answers lets the buttons work again.
+  setTimeout(() => {
+    if (state.pendingNew?.ref !== ref) return
+    state.pendingNew = null
+    render()
+  }, 20_000)
+}
+
 function renderList() {
-  const children = [header({ title: 'Seus chats', sub: state.desktopOnline ? 'Athena conectado' : '' })]
+  const children = [header({ title: 'Athena', sub: state.desktopOnline ? 'Athena conectado' : '' })]
   if (!state.desktopOnline) {
     children.push(el('div', { class: 'banner', text: 'O Athena do computador está offline. Abra o app para continuar.' }))
   }
+  children.push(
+    el('div', { class: 'tabs', role: 'tablist' }, [
+      el('button', {
+        role: 'tab',
+        'aria-selected': String(state.view === 'chats'),
+        onclick: () => {
+          state.view = 'chats'
+          render()
+        },
+        text: `Em andamento${state.chats.length ? ` (${state.chats.length})` : ''}`,
+      }),
+      el('button', {
+        role: 'tab',
+        'aria-selected': String(state.view === 'projects'),
+        onclick: () => {
+          state.view = 'projects'
+          render()
+        },
+        text: 'Projetos',
+      }),
+    ]),
+  )
   const list = el('div', { class: 'chats' })
-  if (!state.chats.length) {
+  if (state.view === 'projects') {
+    renderProjects(list)
+  } else if (!state.chats.length) {
     list.append(
       el('div', { class: 'center' }, [
         el('p', {
@@ -270,7 +425,7 @@ function renderList() {
       ]),
     )
   }
-  for (const chat of state.chats) {
+  for (const chat of state.view === 'chats' ? state.chats : []) {
     list.append(
       el('button', { class: 'chat-row', onclick: () => openChat(chat.id) }, [
         avatar(chat),
@@ -285,6 +440,9 @@ function renderList() {
             : null,
       ]),
     )
+  }
+  if (state.view === 'chats' && state.chats.length) {
+    list.append(el('p', { class: 'list-hint', text: 'Outros chats e novos chats ficam em Projetos.' }))
   }
   list.append(
     el('button', {
@@ -315,9 +473,28 @@ function renderItem(item) {
       (item.blocks ?? []).map((block) => {
         if (block.type === 'text') return markdownNode(block.text)
         if (block.type === 'thinking') return el('div', { class: 'thinking', text: 'Pensando…' })
-        return el('div', { class: 'tool', 'data-state': block.state }, [
-          el('b', { text: block.name }),
-          block.summary ? el('span', { text: block.summary }) : null,
+        const key = `${block.name}|${block.summary}|${(block.detail ?? '').slice(0, 60)}`
+        const open = state.expanded.has(key)
+        const more = Boolean(block.detail || block.output)
+        return el('div', { class: 'tool-wrap' }, [
+          el(
+            'button',
+            {
+              class: 'tool',
+              'data-state': block.state,
+              'data-more': String(more),
+              'aria-expanded': more ? String(open) : null,
+              onclick: () => {
+                if (!more) return
+                if (open) state.expanded.delete(key)
+                else state.expanded.add(key)
+                renderChat()
+              },
+            },
+            [el('b', { text: block.name }), block.summary ? el('span', { text: block.summary }) : null],
+          ),
+          open && block.detail ? el('pre', { class: 'tool-detail', text: block.detail }) : null,
+          open && block.output ? el('pre', { class: 'tool-output', text: block.output }) : null,
         ])
       }),
     )
@@ -342,15 +519,110 @@ function renderAsk(chat, ask) {
   ])
 }
 
+function renderProgress(meta) {
+  const parts = []
+  const todos = meta?.todos ?? []
+  if (todos.length) {
+    const done = todos.filter((todo) => todo.status === 'completed').length
+    parts.push(
+      el('details', { class: 'progress', open: state.planOpen ? true : null, ontoggle: (event) => (state.planOpen = event.target.open) }, [
+        el('summary', { text: `Plano · ${done} de ${todos.length}` }),
+        el(
+          'ul',
+          {},
+          todos.map((todo) => el('li', { 'data-status': todo.status, text: todo.content })),
+        ),
+      ]),
+    )
+  }
+  const running = (meta?.tasks ?? []).filter((task) => task.status === 'running')
+  if (running.length) {
+    parts.push(
+      el('div', { class: 'agents' }, [
+        el('strong', { text: `${running.length} ${running.length === 1 ? 'agente trabalhando' : 'agentes trabalhando'}` }),
+        ...running.map((task) => el('div', { class: 'agent-line' }, [el('b', { text: task.agent }), ' ', task.description])),
+      ]),
+    )
+  }
+  return parts
+}
+
+function renderSheet(chat) {
+  const meta = chat.meta ?? {}
+  const close = () => {
+    state.sheet = false
+    renderChat()
+  }
+  const select = (label, value, options, onchange) =>
+    el('label', { class: 'sheet-field' }, [
+      el('span', { text: label }),
+      el(
+        'select',
+        { onchange: (event) => onchange(event.target.value) },
+        options.map((option) => el('option', { value: option.value, selected: option.value === value ? true : null, text: option.name })),
+      ),
+    ])
+  const models = meta.models ?? []
+  return el('div', { class: 'sheet-backdrop', onclick: (event) => event.target === event.currentTarget && close() }, [
+    el('div', { class: 'sheet' }, [
+      el('strong', { text: chat.title }),
+      models.length
+        ? select('Modelo', meta.model, models, (model) => {
+            send({ type: 'set', chat: chat.id, model })
+            chat.meta = { ...meta, model }
+          })
+        : null,
+      (meta.modes ?? []).length > 1
+        ? select(
+            'Modo',
+            meta.mode,
+            meta.modes.map((mode) => ({ value: mode, name: MODE_LABELS[mode] ?? mode })),
+            (mode) => {
+              send({ type: 'set', chat: chat.id, mode })
+              chat.meta = { ...meta, mode }
+            },
+          )
+        : null,
+      meta.context !== null && meta.context !== undefined
+        ? el('div', { class: 'sheet-line' }, [el('span', { text: 'Contexto usado' }), el('b', { text: `${meta.context}%` })])
+        : null,
+      el('div', { class: 'sheet-actions' }, [
+        el('button', {
+          disabled: chat.busy ? true : null,
+          onclick: () => {
+            send({ type: 'compact', chat: chat.id })
+            close()
+          },
+          text: 'Compactar conversa',
+        }),
+        el('button', {
+          disabled: chat.busy ? true : null,
+          onclick: () => {
+            send({ type: 'newConversation', chat: chat.id })
+            chat.items = []
+            close()
+          },
+          text: 'Nova conversa',
+        }),
+      ]),
+      el('button', { class: 'link-button', onclick: close, text: 'Fechar' }),
+    ]),
+  ])
+}
+
 function renderChat() {
   const chat = state.open
   if (!chat) return renderList()
-  const thread = el('div', { class: 'thread' }, (chat.items ?? []).map(renderItem))
+  const previous = document.querySelector('.thread-scroll')
+  // Reading back up the conversation is not cut short by the next update.
+  const pinned = !previous || previous.scrollHeight - previous.scrollTop - previous.clientHeight < 80
+  const savedTop = previous?.scrollTop ?? 0
+  const thread = el('div', { class: 'thread' }, [...renderProgress(chat.meta), ...(chat.items ?? []).map(renderItem)])
   for (const ask of chat.pending ?? []) thread.append(renderAsk(chat, ask))
   if (chat.busy && !(chat.pending ?? []).length) {
     thread.append(el('div', { class: 'working' }, [el('i', { text: '✶' }), 'Trabalhando…']))
   }
-  const scroll = el('div', { class: 'scroll' }, [thread])
+  const scroll = el('div', { class: 'scroll thread-scroll' }, [thread])
   const input = el('textarea', {
     rows: 1,
     placeholder: `Mensagem para ${chat.title}`,
@@ -362,26 +634,100 @@ function renderChat() {
   })
   input.value = chat.draft ?? ''
   input.addEventListener('input', () => (chat.draft = input.value))
+  const photos = chat.photos ?? []
   const submit = () => {
     const text = input.value.trim()
-    if (!text) return
-    send({ type: 'send', chat: chat.id, text })
-    chat.items = [...(chat.items ?? []), { kind: 'user', text }]
+    if (!text && !photos.length) return
+    send({ type: 'send', chat: chat.id, text, images: photos })
+    chat.items = [...(chat.items ?? []), { kind: 'user', text: text || photos.map((p) => `[${p.label}]`).join(' ') }]
     chat.busy = true
     chat.draft = ''
+    chat.photos = []
+    chat.photoCount = 0
     renderChat()
   }
+  const picker = el('input', {
+    type: 'file',
+    accept: 'image/*',
+    multiple: true,
+    hidden: true,
+    onchange: async (event) => {
+      const files = [...event.target.files].slice(0, PHOTO_LIMIT - photos.length)
+      for (const file of files) {
+        const photo = await shrinkPhoto(file).catch(() => null)
+        if (!photo) continue
+        chat.photoCount = (chat.photoCount ?? 0) + 1
+        const label = `Imagem ${chat.photoCount}`
+        chat.photos = [...(chat.photos ?? []), { ...photo, label }]
+        // The token says where in the message the photo belongs, as on the desktop.
+        const current = chat.draft ?? ''
+        chat.draft = `${current}${current && !current.endsWith(' ') ? ' ' : ''}[${label}] `
+      }
+      renderChat()
+    },
+  })
+  const attach = el('button', {
+    class: 'attach',
+    'aria-label': 'Anexar foto',
+    disabled: photos.length >= PHOTO_LIMIT ? true : null,
+    onclick: () => picker.click(),
+    text: '+',
+  })
+  const strip = photos.length
+    ? el(
+        'div',
+        { class: 'photos' },
+        photos.map((photo, index) =>
+          el('div', { class: 'photo' }, [
+            el('img', { src: `data:${photo.mediaType};base64,${photo.data}`, alt: photo.label }),
+            el('span', { text: photo.label }),
+            el('button', {
+              'aria-label': 'Remover foto',
+              onclick: () => {
+                chat.photos = photos.filter((_, i) => i !== index)
+                chat.draft = (chat.draft ?? '').replace(`[${photo.label}] `, '').replace(`[${photo.label}]`, '')
+                renderChat()
+              },
+              text: '×',
+            }),
+          ]),
+        ),
+      )
+    : null
   const action = chat.busy
     ? el('button', { 'data-stop': 'true', 'aria-label': 'Parar', onclick: () => send({ type: 'interrupt', chat: chat.id }), text: '■' })
     : el('button', { 'aria-label': 'Enviar', onclick: submit, text: '↑' })
+  const meta = chat.meta ?? {}
+  const sub = [
+    chat.project || AGENT_NAMES[chat.agent] || chat.agent,
+    meta.model ? (meta.models ?? []).find((m) => m.value === meta.model)?.name ?? meta.model : null,
+    meta.mode && (meta.modes ?? []).length > 1 ? MODE_LABELS[meta.mode] ?? meta.mode : null,
+    meta.context !== null && meta.context !== undefined ? `${meta.context}%` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const children = [
-    header({ title: chat.title, sub: chat.project || chat.agent, back: () => closeChat() }),
+    header({
+      title: chat.title,
+      sub,
+      back: () => closeChat(),
+      action: el('button', {
+        class: 'more',
+        'aria-label': 'Ajustes do chat',
+        onclick: () => {
+          state.sheet = true
+          renderChat()
+        },
+        text: '⋯',
+      }),
+    }),
   ]
   if (!state.desktopOnline) children.push(el('div', { class: 'banner', text: 'Athena offline: as mensagens chegam quando ele voltar.' }))
-  children.push(scroll, el('div', { class: 'composer' }, [input, action]))
+  children.push(scroll, el('div', { class: 'composer-wrap' }, [strip, el('div', { class: 'composer' }, [attach, input, action, picker])]))
+  if (state.sheet) children.push(renderSheet(chat))
   const keepFocus = document.activeElement?.tagName === 'TEXTAREA'
   app.replaceChildren(...children)
-  scroll.scrollTop = scroll.scrollHeight
+  scroll.scrollTop = pinned ? scroll.scrollHeight : savedTop
   if (keepFocus) input.focus()
 }
 
@@ -400,10 +746,21 @@ function send(message) {
   }
 }
 
-function openChat(id) {
+function openChat(id, { start = false } = {}) {
   const summary = state.chats.find((c) => c.id === id)
-  state.open = { id, title: summary?.title ?? 'Chat', agent: summary?.agent, project: summary?.project, items: [], pending: [], busy: summary?.busy }
-  send({ type: 'open', chat: id })
+  const tab = state.projects.flatMap((p) => p.chats.map((c) => ({ ...c, project: p.name }))).find((c) => c.id === id)
+  state.open = {
+    id,
+    title: summary?.title ?? tab?.title ?? 'Chat',
+    agent: summary?.agent ?? tab?.agent,
+    project: summary?.project ?? tab?.project,
+    items: [],
+    pending: [],
+    busy: summary?.busy ?? tab?.busy,
+  }
+  state.sheet = false
+  // A chat that is not running starts on the desktop, off screen.
+  send({ type: start ? 'start' : 'open', chat: id })
   renderChat()
 }
 
@@ -431,6 +788,19 @@ function onMessage(message) {
     case 'chats':
       state.chats = Array.isArray(message.chats) ? message.chats : []
       break
+    case 'projects':
+      state.projects = Array.isArray(message.projects) ? message.projects : []
+      state.agents = Array.isArray(message.agents) ? message.agents : []
+      // The list screen redraws only when it is on screen; an open chat stays as it is.
+      if (state.open) return
+      break
+    case 'created':
+      if (state.pendingNew && message.ref === state.pendingNew.ref && typeof message.chat === 'string') {
+        state.pendingNew = null
+        openChat(message.chat)
+        return
+      }
+      break
     case 'icons':
       if (message.icons && typeof message.icons === 'object') {
         for (const [id, url] of Object.entries(message.icons)) {
@@ -441,8 +811,10 @@ function onMessage(message) {
       break
     case 'chat':
       if (state.open && message.id === state.open.id) {
-        const draft = state.open.draft
-        state.open = { ...state.open, ...message, draft }
+        const { draft, photos, photoCount } = state.open
+        state.open = { ...state.open, ...message, draft, photos, photoCount }
+      } else if (state.open) {
+        return
       }
       break
     case 'error':
