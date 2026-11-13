@@ -77,6 +77,13 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
+      # sherpa-onnx-sys downloads its prebuilt libraries into target/sherpa-onnx-prebuilt and skips
+      # the download when that folder exists. The Rust cache restores the folder without the
+      # libraries in it, so linking failed on every cached run; dropping it re-downloads them.
+      - name: Drop the cached sherpa-onnx download
+        shell: bash
+        run: rm -rf src-tauri/target/sherpa-onnx-prebuilt src-tauri/target/*/sherpa-onnx-prebuilt
+
       - name: cargo check
         working-directory: src-tauri
         run: cargo check

@@ -111,8 +111,14 @@ describe('relay', () => {
     desktop.send({ type: 'chats', chats: [{ id: 'secret' }] })
     stranger.send({ type: 'send', chat: 'x', text: 'hello?' })
     await new Promise((resolve) => setTimeout(resolve, 150))
-    assert.equal(stranger.inbox.some((m) => m.type === 'chats'), false)
-    assert.equal(desktop.inbox.some((m) => m.type === 'send'), false)
+    assert.equal(
+      stranger.inbox.some((m) => m.type === 'chats'),
+      false,
+    )
+    assert.equal(
+      desktop.inbox.some((m) => m.type === 'send'),
+      false,
+    )
     desktop.socket.close()
     stranger.socket.close()
   })

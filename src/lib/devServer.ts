@@ -40,7 +40,5 @@ const LOCAL_URL =
 export function findLocalUrl(output: string): string | null {
   const match = LOCAL_URL.exec(stripInstallLogAnsi(output))
   if (!match) return null
-  return match[0]
-    .replace(/\/\/(?:0\.0\.0\.0|\[::1?\])/, '//localhost')
-    .replace(/[.,;:]+$/, '')
+  return match[0].replace(/\/\/(?:0\.0\.0\.0|\[::1?\])/, '//localhost').replace(/[.,;:]+$/, '')
 }

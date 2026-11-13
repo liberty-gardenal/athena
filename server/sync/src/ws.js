@@ -12,11 +12,17 @@ const OP = { continuation: 0x0, text: 0x1, binary: 0x2, close: 0x8, ping: 0x9, p
 export function acceptWebSocket(req, socket, { maxMessageBytes = 256 * 1024 } = {}) {
   const key = req.headers['sec-websocket-key']
   const upgrade = String(req.headers.upgrade ?? '').toLowerCase()
-  if (upgrade !== 'websocket' || typeof key !== 'string' || req.headers['sec-websocket-version'] !== '13') {
+  if (
+    upgrade !== 'websocket' ||
+    typeof key !== 'string' ||
+    req.headers['sec-websocket-version'] !== '13'
+  ) {
     socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n')
     return null
   }
-  const accept = createHash('sha1').update(key + GUID).digest('base64')
+  const accept = createHash('sha1')
+    .update(key + GUID)
+    .digest('base64')
   socket.write(
     'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
       `Sec-WebSocket-Accept: ${accept}\r\n\r\n`,

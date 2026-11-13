@@ -177,7 +177,10 @@ export function createApp({
     if (typeof profile?.id !== 'number' || typeof profile?.login !== 'string') {
       throw new HttpError(502, 'github_unavailable')
     }
-    if (cfg.allowedGithubLogins?.length && !cfg.allowedGithubLogins.includes(profile.login.toLowerCase())) {
+    if (
+      cfg.allowedGithubLogins?.length &&
+      !cfg.allowedGithubLogins.includes(profile.login.toLowerCase())
+    ) {
       throw new HttpError(403, 'account_not_allowed')
     }
     const user = store.upsertGithubUser(
@@ -221,7 +224,8 @@ export function createApp({
   }
 
   function docName(raw) {
-    if (!DOC_RE.test(raw) || !cfg.documents.includes(raw)) throw new HttpError(404, 'unknown_document')
+    if (!DOC_RE.test(raw) || !cfg.documents.includes(raw))
+      throw new HttpError(404, 'unknown_document')
     return raw
   }
 
@@ -266,7 +270,10 @@ export function createApp({
     if (method === 'POST' && path === '/relay/unpair') {
       const token = phoneCookie(req.headers.cookie)
       if (token) store.deleteSession(hashToken(token))
-      res.setHeader('set-cookie', `${PHONE_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`)
+      res.setHeader(
+        'set-cookie',
+        `${PHONE_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`,
+      )
       return send(res, 204)
     }
     if (method === 'POST' && path === '/auth/github') return send(res, 200, await githubLogin(req))

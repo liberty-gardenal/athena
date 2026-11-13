@@ -46,7 +46,14 @@ const MODE_LABELS = {
   auto: 'Automático',
   bypassPermissions: 'Sem aprovação',
 }
-const AGENT_NAMES = { claude: 'Claude', codex: 'Codex', hermes: 'Hermes', grok: 'Grok', antigravity: 'Antigravity', kimi: 'Kimi' }
+const AGENT_NAMES = {
+  claude: 'Claude',
+  codex: 'Codex',
+  hermes: 'Hermes',
+  grok: 'Grok',
+  antigravity: 'Antigravity',
+  kimi: 'Kimi',
+}
 /** Photos are made small enough for the relay: at most this many per message, this big each. */
 const PHOTO_LIMIT = 3
 const PHOTO_BYTES = 190_000
@@ -90,7 +97,10 @@ function el(tag, attrs = {}, children = []) {
 }
 
 function escapeHtml(text) {
-  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+  return text.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
 }
 
 /** A small, safe Markdown subset: everything is escaped first, then a few marks become tags. */
@@ -104,7 +114,10 @@ function markdown(text) {
     .replace(/`([^`\n]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>')
-    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(
+      /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
+    )
   const out = []
   let list = null
   for (const line of html.split('\n')) {
@@ -130,6 +143,8 @@ function markdown(text) {
     else if (line.trim()) out.push(`<p>${line}</p>`)
   }
   if (list) out.push(`</${list}>`)
+  // NUL marks where a code block was set aside; it cannot appear in the escaped text.
+  // eslint-disable-next-line no-control-regex
   return out.join('').replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[Number(i)])
 }
 
@@ -139,7 +154,14 @@ function markdownNode(text) {
   return node
 }
 
-const AGENT_LETTER = { claude: 'C', hermes: 'H', grok: 'G', antigravity: 'A', kimi: 'K', codex: 'X' }
+const AGENT_LETTER = {
+  claude: 'C',
+  hermes: 'H',
+  grok: 'G',
+  antigravity: 'A',
+  kimi: 'K',
+  codex: 'X',
+}
 /** Agents with a logo picture; the others get their letter. */
 const AGENT_BADGES = new Set(['claude', 'codex', 'antigravity', 'freebuff', 'hermes'])
 
@@ -152,13 +174,21 @@ function agentBadge(agent) {
 /** The project's picture with a small badge of the agent; the Hermes assistant is her portrait. */
 function avatar(chat) {
   if (chat.assistant) {
-    return el('span', { class: 'avatar avatar-photo' }, [el('img', { src: '/m/agents/hermes.png', alt: '' })])
+    return el('span', { class: 'avatar avatar-photo' }, [
+      el('img', { src: '/m/agents/hermes.png', alt: '' }),
+    ])
   }
   const icon = chat.projectId ? state.icons[chat.projectId] : null
   const face = icon
     ? el('img', { src: icon, alt: '' })
-    : el('span', { class: 'initial', text: (chat.project || chat.title || '?').trim().charAt(0).toUpperCase() })
-  return el('span', { class: icon ? 'avatar avatar-photo' : 'avatar', 'data-agent': chat.agent }, [face, agentBadge(chat.agent)])
+    : el('span', {
+        class: 'initial',
+        text: (chat.project || chat.title || '?').trim().charAt(0).toUpperCase(),
+      })
+  return el('span', { class: icon ? 'avatar avatar-photo' : 'avatar', 'data-agent': chat.agent }, [
+    face,
+    agentBadge(chat.agent),
+  ])
 }
 
 function header({ title, sub, back, action }) {
@@ -234,7 +264,11 @@ function renderPair() {
           state.error ||
           'No Athena do computador, abra Preferências → Controle remoto → Remoto pela nuvem → Mostrar QR code, e escaneie aqui.',
       }),
-      el('button', { class: 'primary-button', onclick: () => void startScanner(), text: 'Escanear QR code' }),
+      el('button', {
+        class: 'primary-button',
+        onclick: () => void startScanner(),
+        text: 'Escanear QR code',
+      }),
       paste,
     ]),
   )
@@ -249,7 +283,10 @@ function renderScanner() {
     el('div', { class: 'scan' }, [
       video,
       el('div', { class: 'scan-frame' }),
-      el('p', { class: 'scan-hint', text: state.scanner?.hint || 'Aponte para o QR code que o Athena mostra.' }),
+      el('p', {
+        class: 'scan-hint',
+        text: state.scanner?.hint || 'Aponte para o QR code que o Athena mostra.',
+      }),
     ]),
   )
   return video
@@ -257,12 +294,16 @@ function renderScanner() {
 
 async function startScanner() {
   if (!navigator.mediaDevices?.getUserMedia || typeof window.jsQR !== 'function') {
-    state.error = 'Este navegador não deixa usar a câmera aqui. Use a câmera do celular ou cole o link.'
+    state.error =
+      'Este navegador não deixa usar a câmera aqui. Use a câmera do celular ou cole o link.'
     return renderPair()
   }
   let stream
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' },
+      audio: false,
+    })
   } catch {
     state.error = 'Sem acesso à câmera. Libere a câmera para este site, ou cole o link do QR code.'
     return renderPair()
@@ -281,7 +322,9 @@ async function startScanner() {
       canvas.height = Math.round(video.videoHeight * scale)
       context.drawImage(video, 0, 0, canvas.width, canvas.height)
       const frame = context.getImageData(0, 0, canvas.width, canvas.height)
-      const found = window.jsQR(frame.data, frame.width, frame.height, { inversionAttempts: 'attemptBoth' })
+      const found = window.jsQR(frame.data, frame.width, frame.height, {
+        inversionAttempts: 'attemptBoth',
+      })
       // A code from elsewhere only updates the hint; scanning goes on.
       if (found?.data && handleScanned(found.data)) return
     }
@@ -318,17 +361,15 @@ function handleScanned(text) {
   return true
 }
 
-function statusPill(chat) {
-  if (chat.pending) return el('span', { class: 'pill', 'data-kind': 'ask', text: 'Aprovar' })
-  if (chat.busy) return el('span', { class: 'pill', 'data-kind': 'busy', text: 'Trabalhando' })
-  return null
-}
-
 function renderProjects(list) {
   if (!state.projects.length) {
     list.append(
       el('div', { class: 'center' }, [
-        el('p', { text: state.desktopOnline ? 'Nenhum projeto com chats no Athena.' : 'Esperando o Athena do computador.' }),
+        el('p', {
+          text: state.desktopOnline
+            ? 'Nenhum projeto com chats no Athena.'
+            : 'Esperando o Athena do computador.',
+        }),
       ]),
     )
     return
@@ -342,13 +383,20 @@ function renderProjects(list) {
     ])
     for (const chat of project.chats) {
       card.append(
-        el('button', { class: 'project-chat', onclick: () => openChat(chat.id, { start: !chat.running }) }, [
-          agentBadge(chat.agent),
-          el('span', { class: 'project-chat-title', text: chat.title }),
-          chat.busy
-            ? el('span', { class: 'pill', 'data-kind': 'busy', text: 'Trabalhando' })
-            : el('span', { class: 'project-chat-state', text: chat.running ? 'aberto' : 'parado' }),
-        ]),
+        el(
+          'button',
+          { class: 'project-chat', onclick: () => openChat(chat.id, { start: !chat.running }) },
+          [
+            agentBadge(chat.agent),
+            el('span', { class: 'project-chat-title', text: chat.title }),
+            chat.busy
+              ? el('span', { class: 'pill', 'data-kind': 'busy', text: 'Trabalhando' })
+              : el('span', {
+                  class: 'project-chat-state',
+                  text: chat.running ? 'aberto' : 'parado',
+                }),
+          ],
+        ),
       )
     }
     card.append(
@@ -360,9 +408,10 @@ function renderProjects(list) {
             class: 'link-button',
             disabled: state.pendingNew !== null,
             onclick: () => newChat(project.id, agent),
-            text: state.pendingNew?.project === project.id && state.pendingNew?.agent === agent
-              ? 'Abrindo…'
-              : `+ Novo chat ${AGENT_NAMES[agent] ?? agent}`,
+            text:
+              state.pendingNew?.project === project.id && state.pendingNew?.agent === agent
+                ? 'Abrindo…'
+                : `+ Novo chat ${AGENT_NAMES[agent] ?? agent}`,
           }),
         ),
       ),
@@ -387,7 +436,12 @@ function newChat(project, agent) {
 function renderList() {
   const children = [header({ title: 'Athena', sub: state.desktopOnline ? 'Athena conectado' : '' })]
   if (!state.desktopOnline) {
-    children.push(el('div', { class: 'banner', text: 'O Athena do computador está offline. Abra o app para continuar.' }))
+    children.push(
+      el('div', {
+        class: 'banner',
+        text: 'O Athena do computador está offline. Abra o app para continuar.',
+      }),
+    )
   }
   children.push(
     el('div', { class: 'tabs', role: 'tablist' }, [
@@ -442,7 +496,9 @@ function renderList() {
     )
   }
   if (state.view === 'chats' && state.chats.length) {
-    list.append(el('p', { class: 'list-hint', text: 'Outros chats e novos chats ficam em Projetos.' }))
+    list.append(
+      el('p', { class: 'list-hint', text: 'Outros chats e novos chats ficam em Projetos.' }),
+    )
   }
   list.append(
     el('button', {
@@ -465,7 +521,8 @@ function renderList() {
 
 function renderItem(item) {
   if (item.kind === 'user') return el('div', { class: 'msg-user', text: item.text })
-  if (item.kind === 'notice') return el('div', { class: 'notice', 'data-tone': item.tone, text: item.text })
+  if (item.kind === 'notice')
+    return el('div', { class: 'notice', 'data-tone': item.tone, text: item.text })
   if (item.kind === 'assistant') {
     return el(
       'div',
@@ -491,7 +548,10 @@ function renderItem(item) {
                 renderChat()
               },
             },
-            [el('b', { text: block.name }), block.summary ? el('span', { text: block.summary }) : null],
+            [
+              el('b', { text: block.name }),
+              block.summary ? el('span', { text: block.summary }) : null,
+            ],
           ),
           open && block.detail ? el('pre', { class: 'tool-detail', text: block.detail }) : null,
           open && block.output ? el('pre', { class: 'tool-output', text: block.output }) : null,
@@ -525,22 +585,38 @@ function renderProgress(meta) {
   if (todos.length) {
     const done = todos.filter((todo) => todo.status === 'completed').length
     parts.push(
-      el('details', { class: 'progress', open: state.planOpen ? true : null, ontoggle: (event) => (state.planOpen = event.target.open) }, [
-        el('summary', { text: `Plano · ${done} de ${todos.length}` }),
-        el(
-          'ul',
-          {},
-          todos.map((todo) => el('li', { 'data-status': todo.status, text: todo.content })),
-        ),
-      ]),
+      el(
+        'details',
+        {
+          class: 'progress',
+          open: state.planOpen ? true : null,
+          ontoggle: (event) => (state.planOpen = event.target.open),
+        },
+        [
+          el('summary', { text: `Plano · ${done} de ${todos.length}` }),
+          el(
+            'ul',
+            {},
+            todos.map((todo) => el('li', { 'data-status': todo.status, text: todo.content })),
+          ),
+        ],
+      ),
     )
   }
   const running = (meta?.tasks ?? []).filter((task) => task.status === 'running')
   if (running.length) {
     parts.push(
       el('div', { class: 'agents' }, [
-        el('strong', { text: `${running.length} ${running.length === 1 ? 'agente trabalhando' : 'agentes trabalhando'}` }),
-        ...running.map((task) => el('div', { class: 'agent-line' }, [el('b', { text: task.agent }), ' ', task.description])),
+        el('strong', {
+          text: `${running.length} ${running.length === 1 ? 'agente trabalhando' : 'agentes trabalhando'}`,
+        }),
+        ...running.map((task) =>
+          el('div', { class: 'agent-line' }, [
+            el('b', { text: task.agent }),
+            ' ',
+            task.description,
+          ]),
+        ),
       ]),
     )
   }
@@ -559,55 +635,71 @@ function renderSheet(chat) {
       el(
         'select',
         { onchange: (event) => onchange(event.target.value) },
-        options.map((option) => el('option', { value: option.value, selected: option.value === value ? true : null, text: option.name })),
+        options.map((option) =>
+          el('option', {
+            value: option.value,
+            selected: option.value === value ? true : null,
+            text: option.name,
+          }),
+        ),
       ),
     ])
   const models = meta.models ?? []
-  return el('div', { class: 'sheet-backdrop', onclick: (event) => event.target === event.currentTarget && close() }, [
-    el('div', { class: 'sheet' }, [
-      el('strong', { text: chat.title }),
-      models.length
-        ? select('Modelo', meta.model, models, (model) => {
-            send({ type: 'set', chat: chat.id, model })
-            chat.meta = { ...meta, model }
-          })
-        : null,
-      (meta.modes ?? []).length > 1
-        ? select(
-            'Modo',
-            meta.mode,
-            meta.modes.map((mode) => ({ value: mode, name: MODE_LABELS[mode] ?? mode })),
-            (mode) => {
-              send({ type: 'set', chat: chat.id, mode })
-              chat.meta = { ...meta, mode }
+  return el(
+    'div',
+    {
+      class: 'sheet-backdrop',
+      onclick: (event) => event.target === event.currentTarget && close(),
+    },
+    [
+      el('div', { class: 'sheet' }, [
+        el('strong', { text: chat.title }),
+        models.length
+          ? select('Modelo', meta.model, models, (model) => {
+              send({ type: 'set', chat: chat.id, model })
+              chat.meta = { ...meta, model }
+            })
+          : null,
+        (meta.modes ?? []).length > 1
+          ? select(
+              'Modo',
+              meta.mode,
+              meta.modes.map((mode) => ({ value: mode, name: MODE_LABELS[mode] ?? mode })),
+              (mode) => {
+                send({ type: 'set', chat: chat.id, mode })
+                chat.meta = { ...meta, mode }
+              },
+            )
+          : null,
+        meta.context !== null && meta.context !== undefined
+          ? el('div', { class: 'sheet-line' }, [
+              el('span', { text: 'Contexto usado' }),
+              el('b', { text: `${meta.context}%` }),
+            ])
+          : null,
+        el('div', { class: 'sheet-actions' }, [
+          el('button', {
+            disabled: chat.busy ? true : null,
+            onclick: () => {
+              send({ type: 'compact', chat: chat.id })
+              close()
             },
-          )
-        : null,
-      meta.context !== null && meta.context !== undefined
-        ? el('div', { class: 'sheet-line' }, [el('span', { text: 'Contexto usado' }), el('b', { text: `${meta.context}%` })])
-        : null,
-      el('div', { class: 'sheet-actions' }, [
-        el('button', {
-          disabled: chat.busy ? true : null,
-          onclick: () => {
-            send({ type: 'compact', chat: chat.id })
-            close()
-          },
-          text: 'Compactar conversa',
-        }),
-        el('button', {
-          disabled: chat.busy ? true : null,
-          onclick: () => {
-            send({ type: 'newConversation', chat: chat.id })
-            chat.items = []
-            close()
-          },
-          text: 'Nova conversa',
-        }),
+            text: 'Compactar conversa',
+          }),
+          el('button', {
+            disabled: chat.busy ? true : null,
+            onclick: () => {
+              send({ type: 'newConversation', chat: chat.id })
+              chat.items = []
+              close()
+            },
+            text: 'Nova conversa',
+          }),
+        ]),
+        el('button', { class: 'link-button', onclick: close, text: 'Fechar' }),
       ]),
-      el('button', { class: 'link-button', onclick: close, text: 'Fechar' }),
-    ]),
-  ])
+    ],
+  )
 }
 
 function renderChat() {
@@ -615,9 +707,13 @@ function renderChat() {
   if (!chat) return renderList()
   const previous = document.querySelector('.thread-scroll')
   // Reading back up the conversation is not cut short by the next update.
-  const pinned = !previous || previous.scrollHeight - previous.scrollTop - previous.clientHeight < 80
+  const pinned =
+    !previous || previous.scrollHeight - previous.scrollTop - previous.clientHeight < 80
   const savedTop = previous?.scrollTop ?? 0
-  const thread = el('div', { class: 'thread' }, [...renderProgress(chat.meta), ...(chat.items ?? []).map(renderItem)])
+  const thread = el('div', { class: 'thread' }, [
+    ...renderProgress(chat.meta),
+    ...(chat.items ?? []).map(renderItem),
+  ])
   for (const ask of chat.pending ?? []) thread.append(renderAsk(chat, ask))
   if (chat.busy && !(chat.pending ?? []).length) {
     thread.append(el('div', { class: 'working' }, [el('i', { text: '✶' }), 'Trabalhando…']))
@@ -639,7 +735,10 @@ function renderChat() {
     const text = input.value.trim()
     if (!text && !photos.length) return
     send({ type: 'send', chat: chat.id, text, images: photos })
-    chat.items = [...(chat.items ?? []), { kind: 'user', text: text || photos.map((p) => `[${p.label}]`).join(' ') }]
+    chat.items = [
+      ...(chat.items ?? []),
+      { kind: 'user', text: text || photos.map((p) => `[${p.label}]`).join(' ') },
+    ]
     chat.busy = true
     chat.draft = ''
     chat.photos = []
@@ -685,7 +784,9 @@ function renderChat() {
               'aria-label': 'Remover foto',
               onclick: () => {
                 chat.photos = photos.filter((_, i) => i !== index)
-                chat.draft = (chat.draft ?? '').replace(`[${photo.label}] `, '').replace(`[${photo.label}]`, '')
+                chat.draft = (chat.draft ?? '')
+                  .replace(`[${photo.label}] `, '')
+                  .replace(`[${photo.label}]`, '')
                 renderChat()
               },
               text: '×',
@@ -695,13 +796,20 @@ function renderChat() {
       )
     : null
   const action = chat.busy
-    ? el('button', { 'data-stop': 'true', 'aria-label': 'Parar', onclick: () => send({ type: 'interrupt', chat: chat.id }), text: '■' })
+    ? el('button', {
+        'data-stop': 'true',
+        'aria-label': 'Parar',
+        onclick: () => send({ type: 'interrupt', chat: chat.id }),
+        text: '■',
+      })
     : el('button', { 'aria-label': 'Enviar', onclick: submit, text: '↑' })
   const meta = chat.meta ?? {}
   const sub = [
     chat.project || AGENT_NAMES[chat.agent] || chat.agent,
-    meta.model ? (meta.models ?? []).find((m) => m.value === meta.model)?.name ?? meta.model : null,
-    meta.mode && (meta.modes ?? []).length > 1 ? MODE_LABELS[meta.mode] ?? meta.mode : null,
+    meta.model
+      ? ((meta.models ?? []).find((m) => m.value === meta.model)?.name ?? meta.model)
+      : null,
+    meta.mode && (meta.modes ?? []).length > 1 ? (MODE_LABELS[meta.mode] ?? meta.mode) : null,
     meta.context !== null && meta.context !== undefined ? `${meta.context}%` : null,
   ]
     .filter(Boolean)
@@ -722,8 +830,20 @@ function renderChat() {
       }),
     }),
   ]
-  if (!state.desktopOnline) children.push(el('div', { class: 'banner', text: 'Athena offline: as mensagens chegam quando ele voltar.' }))
-  children.push(scroll, el('div', { class: 'composer-wrap' }, [strip, el('div', { class: 'composer' }, [attach, input, action, picker])]))
+  if (!state.desktopOnline)
+    children.push(
+      el('div', {
+        class: 'banner',
+        text: 'Athena offline: as mensagens chegam quando ele voltar.',
+      }),
+    )
+  children.push(
+    scroll,
+    el('div', { class: 'composer-wrap' }, [
+      strip,
+      el('div', { class: 'composer' }, [attach, input, action, picker]),
+    ]),
+  )
   if (state.sheet) children.push(renderSheet(chat))
   const keepFocus = document.activeElement?.tagName === 'TEXTAREA'
   app.replaceChildren(...children)
@@ -748,7 +868,9 @@ function send(message) {
 
 function openChat(id, { start = false } = {}) {
   const summary = state.chats.find((c) => c.id === id)
-  const tab = state.projects.flatMap((p) => p.chats.map((c) => ({ ...c, project: p.name }))).find((c) => c.id === id)
+  const tab = state.projects
+    .flatMap((p) => p.chats.map((c) => ({ ...c, project: p.name })))
+    .find((c) => c.id === id)
   state.open = {
     id,
     title: summary?.title ?? tab?.title ?? 'Chat',
@@ -795,7 +917,11 @@ function onMessage(message) {
       if (state.open) return
       break
     case 'created':
-      if (state.pendingNew && message.ref === state.pendingNew.ref && typeof message.chat === 'string') {
+      if (
+        state.pendingNew &&
+        message.ref === state.pendingNew.ref &&
+        typeof message.chat === 'string'
+      ) {
         state.pendingNew = null
         openChat(message.chat)
         return
@@ -828,7 +954,8 @@ function onMessage(message) {
           : ''
       } else if (message.error === 'replaced') {
         state.replaced = true
-        state.error = 'Outro aparelho conectou no lugar deste. Volte para esta tela para reconectar.'
+        state.error =
+          'Outro aparelho conectou no lugar deste. Volte para esta tela para reconectar.'
       }
       break
     default:
@@ -845,7 +972,14 @@ function connect() {
   state.socket = socket
   socket.addEventListener('open', () => {
     // Without a stored token the server falls back to the pairing cookie.
-    socket.send(JSON.stringify({ type: 'hello', role: 'mobile', token: state.token || '', name: navigator.platform || 'phone' }))
+    socket.send(
+      JSON.stringify({
+        type: 'hello',
+        role: 'mobile',
+        token: state.token || '',
+        name: navigator.platform || 'phone',
+      }),
+    )
   })
   socket.addEventListener('message', (event) => {
     try {

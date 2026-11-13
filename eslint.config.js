@@ -18,10 +18,22 @@ export default tseslint.config(
       '*.config.js',
       '*.config.ts',
       'vite.config.ts',
+      // Vendored QR decoder, minified upstream.
+      'server/sync/web/jsqr.js',
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    // The sync server and its tests run on Node.
+    files: ['server/sync/src/**/*.js', 'server/sync/test/**/*.js'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // The phone web app is a plain browser script.
+    files: ['server/sync/web/**/*.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.browser } },
+  },
   {
     // Plugin examples are plain scripts that run in the webview and reach Athena via window.athena.
     files: ['docs/examples/**/*.js'],

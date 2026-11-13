@@ -220,10 +220,7 @@ function ClaudeAccountTabs({ accounts }: { accounts: ClaudeAccount[] }) {
             <span className={styles.accountTabMeta}>
               {!account.loggedIn
                 ? t('widget.claudeAccountSignedOut')
-                : [
-                    account.subscription,
-                    fiveHour === undefined ? null : `5h ${pctNum(fiveHour)}%`,
-                  ]
+                : [account.subscription, fiveHour === undefined ? null : `5h ${pctNum(fiveHour)}%`]
                     .filter(Boolean)
                     .join(' · ') || (account.active ? t('widget.claudeAccountActive') : '—')}
             </span>

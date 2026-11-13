@@ -108,7 +108,8 @@ function createStore(db) {
       return q.userById.get(result.lastInsertRowid)
     },
     deleteUser: (id) => q.deleteUser.run(id),
-    createSession: (hash, userId, now, ttlMs) => q.insertSession.run(hash, userId, now, now + ttlMs, now),
+    createSession: (hash, userId, now, ttlMs) =>
+      q.insertSession.run(hash, userId, now, now + ttlMs, now),
     sessionByHash: (hash) => q.sessionByHash.get(hash),
     touchSession: (hash, now) => q.touchSession.run(now, hash),
     deleteSession: (hash) => q.deleteSession.run(hash),

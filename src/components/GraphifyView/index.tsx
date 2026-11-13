@@ -1,4 +1,4 @@
-import { Camera, Loader2,Network, RefreshCw, RotateCcw, Scissors, X } from 'lucide-react'
+import { Camera, Loader2, Network, RefreshCw, RotateCcw, Scissors, X } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 
 import { useT } from '../../lib/i18n'

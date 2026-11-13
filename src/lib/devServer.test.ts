@@ -32,7 +32,9 @@ describe('runScriptCommand', () => {
 describe('findLocalUrl', () => {
   it('reads Vite, Next and Astro banners through ANSI colors', () => {
     expect(
-      findLocalUrl('  \x1b[32m➜\x1b[39m  Local:   \x1b[36mhttp://localhost:\x1b[1m5173\x1b[22m/\x1b[39m'),
+      findLocalUrl(
+        '  \x1b[32m➜\x1b[39m  Local:   \x1b[36mhttp://localhost:\x1b[1m5173\x1b[22m/\x1b[39m',
+      ),
     ).toBe('http://localhost:5173/')
     expect(findLocalUrl('  ➜  Local:   http://localhost:5173/')).toBe('http://localhost:5173/')
     expect(findLocalUrl('   - Local:        http://localhost:3000')).toBe('http://localhost:3000')

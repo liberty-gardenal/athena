@@ -116,7 +116,10 @@ describe('athena sync server', () => {
     const token = body.token
 
     assert.equal((await call('GET', '/sync/preferences', { token })).status, 404)
-    const first = await call('PUT', '/sync/preferences', { token, body: { payload: { theme: 'dark' } } })
+    const first = await call('PUT', '/sync/preferences', {
+      token,
+      body: { payload: { theme: 'dark' } },
+    })
     assert.equal(first.body.revision, 1)
     const second = await call('PUT', '/sync/preferences', {
       token,

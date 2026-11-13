@@ -109,7 +109,9 @@ function VersionSection({ version }: { version: string }) {
             <div className={styles.versionCardCopy}>
               <strong>Athena</strong>
               <span>
-                {tauriVersion ? `com.libertygardenal.athena · Tauri ${tauriVersion}` : 'com.libertygardenal.athena'}
+                {tauriVersion
+                  ? `com.libertygardenal.athena · Tauri ${tauriVersion}`
+                  : 'com.libertygardenal.athena'}
               </span>
             </div>
           </div>
@@ -190,7 +192,9 @@ function UpdatesSection({ version }: { version: string }) {
     setPhase('installing')
     setError('')
     try {
-      await installPendingUpdate(({ downloaded, total }) => setPercent(percentOf(downloaded, total)))
+      await installPendingUpdate(({ downloaded, total }) =>
+        setPercent(percentOf(downloaded, total)),
+      )
     } catch (err) {
       setPhase('error')
       setError(String(err))
