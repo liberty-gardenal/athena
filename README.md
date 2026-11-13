@@ -9,225 +9,273 @@
   <h1 align="center">Athena</h1>
 
   <p align="center">
-    <b>The multi-agent coding workspace.</b>
+    <b>O espaço de trabalho multiagente para programar.</b>
     <br />
-    Run Claude Code, Codex, Copilot and your shells side by side — in one local-first desktop app.
+    Claude Code, Codex, Kimi, Grok e seus terminais lado a lado, num app de desktop só.
+    <br />
+    Criado e mantido por <a href="https://github.com/liberty-gardenal"><b>Felipe Gardenal</b></a>.
   </p>
 
   <p align="center">
-    <a href="https://github.com/liberty-gardenal/athena/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/liberty-gardenal/athena/ci.yml?branch=main&label=ci&style=flat-square"></a>
-    <a href="https://github.com/liberty-gardenal/athena/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/liberty-gardenal/athena?style=flat-square"></a>
-    <a href="https://github.com/liberty-gardenal/athena/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/liberty-gardenal/athena?style=flat-square"></a>
-    <a href="https://github.com/liberty-gardenal/athena/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/liberty-gardenal/athena?style=flat-square"></a>
-    <a href="https://github.com/liberty-gardenal/athena/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/liberty-gardenal/athena?style=flat-square"></a>
-    <a href="https://github.com/liberty-gardenal/athena/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/liberty-gardenal/athena?style=flat-square"></a>
-  </p>
-
-  <p align="center">
-    <a href="https://github.com/liberty-gardenal/athena/releases">Download</a>
+    <a href="#baixar"><b>⬇️ Baixar</b></a>
     ·
-    <a href="https://github.com/liberty-gardenal/athena/issues/new?labels=bug">Report Bug</a>
+    <a href="#instalar">Instalar</a>
     ·
-    <a href="https://github.com/liberty-gardenal/athena/issues/new?labels=enhancement">Request Feature</a>
+    <a href="https://github.com/liberty-gardenal/athena/issues/new?labels=bug">Relatar um bug</a>
     ·
-    <a href="./SECURITY.md">Security</a>
+    <a href="https://github.com/liberty-gardenal/athena/issues/new?labels=enhancement">Sugerir um recurso</a>
     ·
-    <a href="./docs/PRIVACY.md">Privacy</a>
-    ·
-    <a href="#contributing">Contribute</a>
+    <a href="./docs/PRIVACY.md">Privacidade</a>
   </p>
 </div>
 
-> [!NOTE]
-> Athena is an independent fork of [Alethe](https://github.com/Kc1t/alethe-agents) by Kauã Miguel.
-> On top of it, Claude tabs open as a chat with rendered Markdown, tool cards, diffs, permission
-> prompts, and model and mode pickers, instead of a raw terminal. See [Credits](#credits).
+<a id="baixar"></a>
+
+## ⬇️ Baixar
+
+<!-- download:start -->
+
+Versão atual: **1.8.0** — [ver o que mudou e o guia completo](https://github.com/liberty-gardenal/athena/releases/tag/v1.8.0)
+
+| Sistema | Download |
+| --- | --- |
+| 🪟 **Windows** 10 ou 11 (64 bits) | [**Baixar para Windows** (`.exe`)](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_x64-setup.exe) |
+| 🍎 **Mac com chip Apple** (M1, M2, M3, M4) | [**Baixar para Mac Apple** (`.dmg`)](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_aarch64.dmg) |
+| 🍎 **Mac com processador Intel** | [**Baixar para Mac Intel** (`.dmg`)](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_x64.dmg) |
+| 🐧 **Linux** Ubuntu / Debian | [**Baixar `.deb`**](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_amd64.deb) |
+| 🐧 **Linux** Fedora | [**Baixar `.rpm`**](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena-1.8.0-1.x86_64.rpm) |
+| 🐧 **Linux** qualquer distribuição | [**Baixar `.AppImage`**](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_amd64.AppImage) |
+
+<!-- download:end -->
 
 > [!IMPORTANT]
-> Athena is an early public release. The desktop app is free, open source, and local-first, not
-> local-only: update checks and provider usage polling are on by default, while other network features
-> are optional or action-triggered. Manual GitHub Gist Sync is already available; first-party hosted
-> sync or cloud backup may be offered separately later. See the
-> [privacy and data-flow guide](./docs/PRIVACY.md).
+> **O acesso é por convite.** Para baixar, aceite o convite do repositório (chega por e-mail ou em
+> <https://github.com/notifications>) e esteja logado no GitHub com essa conta. Sem isso, os links
+> dão "404 – Page not found".
 
-## What Athena Is
+**Não sabe qual Mac você tem?** Menu  → **Sobre Este Mac**. "Chip Apple M…" é o Mac Apple;
+"Processador Intel" é o Mac Intel.
 
-One agent in one terminal is easy. Five agents across three repositories is the actual job — and
-that is where terminal tabs stop working: sessions get lost, MCP servers drift out of sync between
-agents, and nobody knows which agent is doing what, where.
+<a id="instalar"></a>
 
-**Athena is a desktop workspace built for that.** Every agent runs in a real PTY inside a persistent
-project layout, keeps its own session and history, and stays alive when you rearrange the UI. On top
-of that, Athena manages the things agents share: their CLIs, their MCP servers, their skills, and the
-conversations you move between them.
+## 🧩 Instalar em 3 passos
 
-Cross-platform (Windows, macOS, Linux), local-first, built with Tauri, Rust, React, and `xterm.js`.
-“Local-first” describes workspace persistence, not an internet-free guarantee; see
-[`docs/PRIVACY.md`](./docs/PRIVACY.md) for current network defaults, credentials, and retention.
+### 🪟 Windows
 
-## Supported Platforms
+1. Abra o arquivo `.exe` baixado.
+2. Se aparecer **"O Windows protegeu o computador"**, clique em **Mais informações → Executar assim
+   mesmo**. O aviso aparece porque o instalador ainda não tem assinatura digital, não porque tem algo
+   errado com ele.
+3. Siga o instalador (Avançar → Instalar → Concluir) e abra o **Athena** pelo menu Iniciar.
 
-Athena builds for macOS, Windows, and Linux from the same codebase. Windows is the most tested
-platform; macOS and Linux need more validation.
+### 🍎 Mac
 
-## Agents
+1. Abra o `.dmg` baixado e arraste o **Athena** para a pasta **Aplicativos**.
+2. Abra o app **Terminal** (⌘ + Espaço, digite "Terminal"), cole este comando e aperte Enter. Ele
+   libera o Athena, que ainda não é autenticado pela Apple. Isso só é preciso na primeira vez:
 
-| | Agent | CLI | |
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Athena.app
+   ```
+
+3. Abra o **Athena** pela pasta Aplicativos.
+
+### 🐧 Linux
+
+- **`.deb`:** `sudo apt install ./Athena_*_amd64.deb`
+- **`.rpm`:** `sudo dnf install ./Athena-*.x86_64.rpm`
+- **`.AppImage`:** `chmod +x Athena_*_amd64.AppImage` e abra o arquivo.
+
+### Depois de instalar
+
+1. **Entre na sua Conta Athena com o GitHub:** clique no ícone **↻** no topo da janela → **Continuar
+   com GitHub** → digite o código no GitHub. É isso que libera as **atualizações automáticas**.
+2. **Instale os agentes:** **Preferências → Terminal e agentes** → **Instalar** no Claude Code, no
+   Codex ou em outro agente que você usa.
+3. **Faça login neles:** **Preferências → Contas dos agentes**.
+4. Clique em **Novo projeto** na barra lateral, escolha a pasta do código e abra uma aba do Claude.
+
+O passo a passo detalhado, explicando cada aviso, com uma tabela de problemas comuns, está na
+[página da versão](https://github.com/liberty-gardenal/athena/releases/latest).
+
+> [!WARNING]
+> **Se o antivírus do Windows apagar o Athena** (`Trojan:Win32/Bearfoos.A!ml`): é um alarme falso. O
+> `!ml` quer dizer que foi um palpite automático, e um app que abre terminais confunde esse palpite.
+> Para recuperar: **Segurança do Windows → Proteção contra vírus e ameaças → Histórico de proteção →
+> Ações → Restaurar**, depois adicione a pasta `%LOCALAPPDATA%\Athena` nas **Exclusões**. Só faça
+> isso com o arquivo baixado **desta página**.
+
+## 🔄 Atualizações
+
+Com a Conta Athena conectada pelo GitHub, o Athena procura versões novas ao abrir e a cada 6 horas e
+avisa em **Novidades**. A atualização baixa, instala e reabre o app sozinha. Para conferir na hora, ou
+ver qual versão está instalada: **Preferências → Sobre & atualizações**.
+
+Se aparecer "esta conta ainda não está na lista de atualizações", mande seu usuário do GitHub para o
+Felipe.
+
+---
+
+## O que é o Athena
+
+Um agente num terminal é fácil. Cinco agentes em três repositórios é o trabalho de verdade, e é aí
+que as abas de terminal deixam de dar conta: sessões se perdem, os servidores MCP ficam diferentes
+de um agente para o outro e ninguém sabe qual agente está fazendo o quê, e onde.
+
+**O Athena é um espaço de trabalho de desktop feito para isso.** Cada agente roda num terminal de
+verdade (PTY), dentro de um layout de projeto que fica salvo, guarda a própria sessão e o histórico,
+e continua vivo quando você reorganiza a tela. Além disso, o Athena cuida do que os agentes
+compartilham: os programas (CLIs), os servidores MCP, as skills e as conversas que você passa de um
+para o outro.
+
+Funciona no Windows, no macOS e no Linux, guarda tudo no seu computador primeiro, e é feito com
+Tauri, Rust, React e `xterm.js`. "Guardar tudo no computador primeiro" fala de onde ficam os seus
+dados de trabalho, não quer dizer que o app nunca usa a internet; o
+[guia de privacidade](./docs/PRIVACY.md) explica o que vai para a rede.
+
+## Agentes
+
+| | Agente | Comando | |
 |:-:|---|---|---|
-| <img src="./src/assets/claude-code.png" width="28" height="28" alt=""> | **Claude Code** | `claude` | Session resume, usage cards, local history |
-| <img src="./src/assets/codex.png" width="28" height="28" alt=""> | **Codex** | `codex` | Session resume, usage cards |
+| <img src="./src/assets/claude-code.png" width="28" height="28" alt=""> | **Claude Code** | `claude` | Retoma a sessão, cartões de uso, histórico local |
+| <img src="./src/assets/codex.png" width="28" height="28" alt=""> | **Codex** | `codex` | Retoma a sessão, cartões de uso |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/copilot-dark.svg"><img src="./docs/assets/agents/copilot-light.svg" width="28" height="28" alt=""></picture> | **GitHub Copilot CLI** | `copilot` | |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/cursor-dark.svg"><img src="./docs/assets/agents/cursor-light.svg" width="28" height="28" alt=""></picture> | **Cursor** | `cursor-agent` | Session resume |
-| <img src="./src/assets/antigravity.png" width="28" height="28" alt=""> | **Antigravity** | `agy` | Usage cards |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/opencode-dark.png"><img src="./docs/assets/agents/opencode-light.png" width="28" height="28" alt=""></picture> | **OpenCode** | `opencode` | Session resume |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/cursor-dark.svg"><img src="./docs/assets/agents/cursor-light.svg" width="28" height="28" alt=""></picture> | **Cursor** | `cursor-agent` | Retoma a sessão |
+| <img src="./src/assets/antigravity.png" width="28" height="28" alt=""> | **Antigravity** | `agy` | Cartões de uso |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/opencode-dark.png"><img src="./docs/assets/agents/opencode-light.png" width="28" height="28" alt=""></picture> | **OpenCode** | `opencode` | Retoma a sessão |
 | <img src="./src/assets/kiro.svg" width="28" height="28" alt=""> | **Kiro CLI** | `kiro-cli` | |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/kimi-dark.svg"><img src="./docs/assets/agents/kimi-light.svg" width="28" height="28" alt=""></picture> | **Kimi Code** | `kimi` | |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/grok-dark.svg"><img src="./docs/assets/agents/grok-light.svg" width="28" height="28" alt=""></picture> | **Grok Build** | `grok` | |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/codewhale-dark.svg"><img src="./docs/assets/agents/codewhale-light.svg" width="28" height="28" alt=""></picture> | **Codewhale** | `codewhale` | |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/mimo-dark.svg"><img src="./docs/assets/agents/mimo-light.svg" width="28" height="28" alt=""></picture> | **Mimo** | `mimo` | |
 | <img src="./docs/assets/agents/freebuff.png" width="28" height="28" alt=""> | **Freebuff** | `freebuff` | |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/shell-dark.svg"><img src="./docs/assets/agents/shell-light.svg" width="28" height="28" alt=""></picture> | **Shell** | pwsh / bash / zsh | The plain terminal, same pane model |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/wsl-dark.svg"><img src="./docs/assets/agents/wsl-light.svg" width="28" height="28" alt=""></picture> | **WSL** | `wsl.exe` | The default distro, as a plain shell (Windows) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/shell-dark.svg"><img src="./docs/assets/agents/shell-light.svg" width="28" height="28" alt=""></picture> | **Terminal** | pwsh / bash / zsh | O terminal comum, no mesmo formato de painel |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/agents/wsl-dark.svg"><img src="./docs/assets/agents/wsl-light.svg" width="28" height="28" alt=""></picture> | **WSL** | `wsl.exe` | A distribuição padrão, como terminal (Windows) |
 
-Missing CLIs can be installed, updated, and uninstalled from inside Athena — it probes the machine
-for Node, npm, WinGet, Scoop, and Chocolatey and offers only the methods that actually work there,
-preferring each vendor's official installer. Already-installed CLIs are discovered across PATH,
-registry, npm/pnpm/Volta/fnm/nvm/Bun/Cargo/Scoop/Chocolatey, and can be pointed at a custom path.
-A plugin can add an agent of its own to this list.
+Os agentes que faltam podem ser instalados, atualizados e desinstalados de dentro do Athena. Ele
+verifica o que existe no computador (Node, npm, WinGet, Scoop, Chocolatey), oferece só os métodos que
+funcionam ali e prefere o instalador oficial de cada empresa. Agentes já instalados são encontrados
+sozinhos, e você também pode apontar um caminho manualmente. Um plugin pode acrescentar um agente
+próprio a essa lista.
 
-Agents can optionally be routed through [9router](https://github.com/decolua/9router), a local proxy
-that spreads traffic across providers with automatic fallback. Athena installs and runs a private,
-version-pinned copy without touching your global npm packages. Routing is off by default and applies
-only to terminals opened after it is switched on.
+Os agentes também podem passar pelo [9router](https://github.com/decolua/9router), um proxy local que
+distribui o tráfego entre provedores e troca de provedor sozinho quando um falha. O Athena instala e
+roda uma cópia própria, com versão fixa, sem mexer nos seus pacotes globais do npm. Vem desligado e só
+vale para os terminais abertos depois de ligar.
 
-## What It Does
+## O que ele faz
 
-**Run agents in parallel**
+**Chat para todos os agentes**
 
-- Projects, groups, and subgroups organize repositories; each open project becomes a container with
-  its own panes.
-- One agent per pane, or several agents as sub-tabs inside the same pane — each with its own PTY,
-  working directory, and session.
-- Auto, spotlight, sidebar, and custom grid layouts, editable directly on the grid.
-- Closing a container hides it; the process keeps running.
+- Claude, Codex, Kimi, Grok, Antigravity e Hermes abrem como chat: os passos numa linha do tempo, os
+  comandos com a saída, as edições como diff, os pedidos de aprovação, o plano como checklist, o
+  seletor de modelo e de esforço e o medidor de contexto. O terminal continua a um clique.
+- **Modo Mestre:** o Claude avalia cada pedido e manda o trabalho para o modelo certo.
+- **Agentes primos:** ligue um chat do Codex a um chat do Claude com um clique. O Claude passa tarefas
+  para o Codex, e você acompanha cada uma ao vivo.
+- **Painel MCP** dentro do chat, com o status de cada servidor, login pelo navegador e liga/desliga.
 
-**Keep the context**
+**Rodar agentes em paralelo**
 
-- Sessions of Claude Code, Codex, Cursor, and OpenCode resume after a crash or a restart.
-- **Recent chats** lists the conversations of a pane's working directory and reopens any of them.
-- A Claude Code conversation can be **handed off to Codex** (and back) through a locally redacted
-  context packet — no copy-pasting the thread by hand. Redaction is best effort, so review the packet
-  before starting the target agent.
-- Scrollback is persisted per PTY, so reattaching shows what happened before.
+- Projetos, grupos e subgrupos organizam os repositórios; cada projeto aberto vira um contêiner com
+  os próprios painéis.
+- Um agente por painel, ou vários agentes como sub-abas no mesmo painel, cada um com o próprio
+  terminal, pasta de trabalho e sessão.
+- Layouts automático, destaque, lateral e grade personalizada, editáveis direto na grade.
+- Fechar um contêiner só esconde: o processo continua rodando.
 
-**Manage what the agents share**
+**Não perder o contexto**
 
-- **MCP tab**: every MCP server configured on the machine, grouped by server and showing which agents
-  have it — read from Claude Code, Codex, Cursor, OpenCode, and Antigravity configs. Add, remove,
-  copy a server from one agent to another, search the official registry, and ask each agent to verify
-  it can really reach a server. Every write is backed up, re-parsed, and committed atomically.
-- **Skills tab**: the skills installed for each agent, with links and shared stores resolved so a
-  shared skill shows up once.
-- **Graphify**: a code graph of the project, served to the agents as an MCP server.
+- As sessões do Claude Code, do Codex, do Cursor e do OpenCode voltam depois de um travamento ou de
+  reiniciar o computador.
+- **Conversas recentes** lista as conversas da pasta de um painel e reabre qualquer uma.
+- Uma conversa do Claude Code pode **passar para o Codex** (e voltar) por um pacote de contexto com os
+  dados sensíveis apagados, sem copiar a conversa na mão. A limpeza é feita da melhor forma possível,
+  então revise o pacote antes de começar no outro agente.
+- O histórico de cada terminal fica salvo, então ao reabrir você vê o que aconteceu antes.
 
-**Extend it with plugins**
+**Cuidar do que os agentes compartilham**
 
-- Features load as **plugins**, not hard-wired code. Official ones — Todo List, Git Control, Theme
-  Pack — ship inside the installer and can be switched off in Preferences ▸ Plugins, with their
-  surfaces appearing and disappearing without a restart.
-- A plugin can contribute a workspace pane, a sidebar tab, a command palette entry, a full theme, or
-  a new agent provider. It declares what it needs in its manifest, and the app refuses anything it
-  did not ask for.
-- **Plugin catalogue**: plugins published by other people are listed inside Athena with their
-  permissions spelled out, and a listing that ships a package installs — and updates — in one click.
-  The index pins every package to a SHA-256 checksum, so what runs is what the listing was reviewed
-  against. An installed plugin arrives switched off and goes through a trust dialog before it runs.
+- **Aba MCP:** todos os servidores MCP configurados no computador, agrupados por servidor, mostrando
+  quais agentes têm cada um, lidos das configurações do Claude Code, do Codex, do Cursor, do
+  OpenCode e do Antigravity. Dá para adicionar, remover, copiar um servidor de um agente para outro,
+  buscar no registro oficial e pedir a cada agente para confirmar que alcança o servidor. Toda
+  alteração tem backup e é gravada de forma segura.
+- **Aba Skills:** as skills instaladas em cada agente; uma skill compartilhada aparece uma vez só.
+- **Second Brain:** o seu cofre de notas (Obsidian) indexado para todos os agentes, com grafo e editor.
+- **Graphify:** um grafo do código do projeto, entregue aos agentes como servidor MCP.
 
-**Publishing a plugin**
+**Ampliar com plugins**
 
-A plugin is a folder whose name matches the `id` in its `plugin.json`, next to a `main.js` bundle
-that binds against `window.athena` (React included — never bundle your own). The manifest declares
-the tabs, commands and capabilities; the code implements them.
+- Os recursos entram como **plugins**. Os oficiais (Lista de tarefas, Git, Pacote de temas) vêm no
+  instalador e podem ser desligados em **Preferências → Plugins**, sem reiniciar.
+- Um plugin pode acrescentar um painel, uma aba na barra lateral, um comando na paleta, um tema
+  completo ou um novo agente. Ele declara o que precisa no manifesto, e o app recusa qualquer coisa
+  que não foi pedida.
+- **Catálogo de plugins:** plugins de outras pessoas aparecem dentro do Athena com as permissões
+  explicadas e instalam (e atualizam) com um clique. Cada pacote é conferido por uma soma SHA-256, e
+  um plugin instalado chega desligado e passa por uma tela de confiança antes de rodar.
 
-1. **Try it locally.** Drop the folder into `<profile>/plugins/<id>/`, or use Preferences ▸ Plugins
-   ▸ *Import plugin*. It arrives switched off — enabling it goes through the trust dialog.
-2. **Ship a zip.** Zip the plugin folder, take its SHA-256, and attach it to a release:
-   `zip -r my-plugin.zip my-plugin && sha256sum my-plugin.zip`.
-3. **Get it listed.** Open a pull request against this repository adding one entry to
-   [`plugins.json`](plugins.json) with `id`, `name`, `downloadUrl` and — to make it installable from
-   inside Athena — `package.url` and `package.sha256`. Re-hash whenever the zip changes.
-4. Once merged, the listing reaches everyone within six hours, or immediately on *Refresh*.
+**Publicar um plugin**
 
-Listing is a human reading your pull request, not an audit: the plugin still arrives disabled and
-still goes through the trust dialog. `docs/examples/notes-plugin/` is a working plugin in plain
-JavaScript with no build step; the [plugin guide](docs/PLUGINS.md) has the full contract.
+Um plugin é uma pasta com o mesmo nome do `id` do seu `plugin.json`, ao lado de um `main.js` que usa
+o `window.athena` (o React já vem junto; nunca empacote o seu). O manifesto declara as abas, os
+comandos e as permissões; o código implementa.
 
-For a plugin with a real toolchain, [Jev](https://github.com/Kc1t/alethe-jev) is the reference
-external plugin: its own repository, TypeScript, React and CSS Modules built by Vite into one
-script, released as a checksummed zip and installed from the catalogue.
+1. **Teste no seu computador.** Coloque a pasta em `<perfil>/plugins/<id>/` ou use **Preferências →
+   Plugins → Importar plugin**. Ele chega desligado; ao ligar, passa pela tela de confiança.
+2. **Gere um zip.** Compacte a pasta, calcule o SHA-256 e anexe a uma release:
+   `zip -r meu-plugin.zip meu-plugin && sha256sum meu-plugin.zip`.
+3. **Entre no catálogo.** Abra um pull request neste repositório acrescentando uma entrada em
+   [`plugins.json`](plugins.json) com `id`, `name`, `downloadUrl` e, para instalar de dentro do
+   Athena, `package.url` e `package.sha256`. Calcule o SHA-256 de novo sempre que o zip mudar.
+4. Depois do merge, o catálogo chega a todos em até seis horas, ou na hora em **Atualizar**.
 
-**Stay in control**
+Entrar no catálogo é uma pessoa lendo o seu pull request, não uma auditoria: o plugin continua chegando
+desligado e passando pela tela de confiança. `docs/examples/notes-plugin/` é um plugin funcional em
+JavaScript puro, sem etapa de build; o [guia de plugins](docs/PLUGINS.md) tem o contrato completo.
 
-- RAM readout in the title bar; disable a terminal or suspend a whole group to get memory back.
-- Git panel per project — status, stage, commit, branches, diffs in a pane — plus worktrees for
-  parallel tasks.
-- **Pull Request review**: the merge panel finds the open GitHub PR for an agent worktree through the
-  local `gh` CLI, opens its metadata, and can start an AI review inside the same isolated worktree —
-  read-only, with no commits, pushes, merges, or GitHub comments. Squash-merging stays an explicit
-  human action, blocked when the head SHA moved, the PR is a draft, or GitHub reports conflicts. No
-  GitHub token is stored; authentication is delegated to `gh`.
-- Content panes beside the terminals: file explorer, Markdown, diffs, images, video, embedded browser.
-- Todos per project with a Pomodoro timer, isolated profiles, local backup export/import, UI and
-  terminal themes, EN, pt-BR, and zh-CN.
-- **Orchestration board**: a lead agent delegates units of work to Claude and Codex workers that
-  Athena runs in parallel — each optionally in its own git worktree, each reporting status, cost,
-  tokens and diff on its card, and each able to ask you before it leaves its sandbox. Off by default.
-- **Local voice dictation** with an on-device model, and **cloud sync** of your preferences through
-  a GitHub sign-in — both optional.
-- **Remote Control**: an authenticated LAN web view, paired by QR code, to follow and answer agents
-  from your phone. It is off by default and uses unencrypted HTTP/WebSocket transport on the LAN, so
-  enable it only on a trusted network. Clean profiles are read-only; answering agents requires a
-  separate input opt-in, and shell input has its own additional opt-in.
-- Spotify Now Playing, using your own Spotify app credentials in **Preferences ▸ Spotify** with
-  `http://127.0.0.1:8888/callback` as the redirect URI. Current releases store those credentials in
-  local profile files; see the privacy guide before exporting or sharing profile data.
+**Manter o controle**
 
-## Core Concepts
+- Uso de memória RAM no topo da janela; desligue um terminal ou suspenda um grupo inteiro para liberar
+  memória.
+- Painel de Git por projeto (status, stage, commit, branches, diffs) e worktrees para tarefas em
+  paralelo.
+- **Revisão de Pull Request:** encontra o PR aberto no GitHub de um worktree pelo `gh`, mostra os
+  dados e pode começar uma revisão por IA dentro do mesmo worktree, só lendo, sem commit, push,
+  merge ou comentário. O merge continua sendo um clique seu, e é bloqueado se o PR mudou, é rascunho
+  ou tem conflito. Nenhum token do GitHub é guardado; quem autentica é o `gh`.
+- Painéis de conteúdo ao lado dos terminais: arquivos, Markdown, diffs, imagens, vídeo e navegador.
+- Tarefas por projeto com Pomodoro, perfis separados, backup local, temas da interface e do terminal,
+  e o app em português, inglês e chinês.
+- **Quadro de orquestração:** um agente líder divide o trabalho entre Claude e Codex rodando em
+  paralelo, cada um opcionalmente no próprio worktree, com status, custo, tokens e diff no cartão.
+  Vem desligado.
+- **Ditado por voz** com um modelo que roda no computador, e **Conta Athena** que sincroniza suas
+  preferências e projetos entre computadores. Os dois são opcionais.
+- **Celular:** acompanhe e responda os agentes pelo celular, pela nuvem ou pela rede local (pareado
+  por QR code). Vem desligado.
+- **Spotify** tocando agora, com as credenciais do seu próprio app do Spotify em **Preferências →
+  Spotify**.
+
+## Conceitos
 
 | | |
 |---|---|
-| **Group** | A collection of projects that opens, collapses, and suspends together. |
-| **Project** | A saved working context: terminals, layout, color, local state. |
-| **Container** | The visible frame of an opened project. Closing it does not kill anything. |
-| **Pane** | A terminal view inside a container. |
-| **Sub-tab** | A separate agent or shell session inside the same pane. |
-| **PTY** | The real backend process, alive independently of the UI. |
+| **Grupo** | Um conjunto de projetos que abre, recolhe e suspende junto. |
+| **Projeto** | Um contexto de trabalho salvo: terminais, layout, cor e estado. |
+| **Contêiner** | A moldura visível de um projeto aberto. Fechar não mata nada. |
+| **Painel** | Uma área de terminal dentro de um contêiner. |
+| **Sub-aba** | Outra sessão de agente ou terminal dentro do mesmo painel. |
+| **PTY** | O processo de verdade por trás, que vive independente da tela. |
 
-## Product Philosophy
+## Filosofia
 
-A focused core with optional capabilities, closer to Obsidian than to a maximalist IDE. Non-essential
-features ship behind feature flags or opt-in settings, and a clean installation stays a first-class
-experience. Coherence over volume.
+Um núcleo enxuto, com recursos opcionais, mais perto do Obsidian do que de uma IDE que faz tudo. O
+que não é essencial vem atrás de uma opção para ligar, e uma instalação limpa continua sendo uma boa
+experiência. Coerência acima de quantidade.
 
-## Install
-
-Use the published installers from [Releases](https://github.com/liberty-gardenal/athena/releases).
-
-> [!WARNING]
-> Windows builds are **not code-signed yet**, so Defender may flag `athena.exe` as
-> `Trojan:Win32/Bearfoos.A!ml` and quarantine it. The `!ml` suffix denotes a machine-learning
-> heuristic rather than a publisher signature, and terminal-multiplexer behavior such as spawning
-> child processes and creating PTYs can produce false positives. Verify that the download came from
-> the official Releases page; do not bypass a warning for an artifact from another source.
-
-To recover it: **Windows Security → Virus & threat protection → Protection history → Actions →
-Restore**, then add an exclusion for `%LOCALAPPDATA%\Athena` (and `src-tauri/target` if you build
-from source). Reports of incorrect detection go to
-[Microsoft Security Intelligence](https://www.microsoft.com/wdsi/filesubmission). macOS builds are
-not notarized yet either — right-click the app and choose **Open** to bypass Gatekeeper. Signing and
-notarization are on the [roadmap](#roadmap).
-
-## Run From Source
+## Rodar a partir do código
 
 ```sh
 git clone https://github.com/liberty-gardenal/athena.git
@@ -236,71 +284,74 @@ npm install
 npm run app
 ```
 
-Requirements: Node.js 18+, Rust stable, Visual Studio Build Tools on Windows, Tauri system
-dependencies on Linux:
+Precisa de Node.js 18 ou mais novo, Rust estável, Visual Studio Build Tools no Windows e as
+dependências do Tauri no Linux:
 
 ```sh
 sudo apt install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 ```
 
 ```sh
-npm run app          # desktop app with hot reload
-npm run dev          # frontend only
-npm run build        # typecheck + build frontend
-npm run tauri build  # installers → src-tauri/target/release/bundle/
+npm run app          # app de desktop com recarga automática
+npm run dev          # só a interface
+npm run build        # confere os tipos e gera a interface
+npm run tauri build  # instaladores → src-tauri/target/release/bundle/
 ```
 
-## Terminal Command
+## Comando no terminal
 
-Install the `athena` command from **Settings ▸ Integrations ▸ Terminal command**:
+Instale o comando `athena` em **Preferências → Integrações → Comando no terminal**:
 
 ```bash
-athena                # opens the current folder as a project
-athena ~/some/project # opens the given folder
+athena                 # abre a pasta atual como projeto
+athena ~/algum/projeto # abre a pasta indicada
 ```
 
-If the folder is already a project, it is brought into the workspace instead of duplicated. If Athena
-is already running, the existing window is focused. The command lands in `~/.local/bin/athena`
-(macOS/Linux) or `%LOCALAPPDATA%\Athena\bin\athena.cmd` (Windows) — reinstall it after moving the app.
+Se a pasta já é um projeto, ele é trazido para a tela em vez de duplicado. Se o Athena já está
+aberto, a janela existente vem para a frente. O comando fica em `~/.local/bin/athena` (macOS/Linux)
+ou `%LOCALAPPDATA%\Athena\bin\athena.cmd` (Windows); instale de novo se mover o app.
 
-## Roadmap
+## Próximos passos
 
-- [x] Multi-agent workspace with projects, groups, containers, and sub-tabs.
-- [x] Real PTYs with spawn, attach, resize, scrollback, and session resume.
-- [x] Agent install/update/uninstall, MCP and skills management.
-- [x] Releases for Windows, Linux, and macOS.
-- [ ] Windows release signing and macOS notarization.
-- [ ] Broader Linux/macOS validation on real machines.
-- [ ] First-party hosted cloud sync/backup (manual GitHub Gist Sync is already available).
+- [x] Espaço de trabalho multiagente com projetos, grupos, contêineres e sub-abas.
+- [x] Terminais de verdade, com histórico e sessões que voltam.
+- [x] Instalar, atualizar e desinstalar agentes; gerenciar MCP e skills.
+- [x] Chat para todos os agentes, Modo Mestre e agentes primos.
+- [x] Versões para Windows, Linux e macOS, com atualização automática.
+- [ ] Assinatura digital no Windows e autenticação da Apple no macOS.
+- [ ] Mais testes em Linux e macOS de verdade.
 
-## Contributing
+## Contribuir
 
-Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, project layout, and
-house rules. The easiest ways to help:
+Contribuições são bem-vindas. O [`CONTRIBUTING.md`](CONTRIBUTING.md) explica a configuração, a
+organização do projeto e as regras da casa. As formas mais fáceis de ajudar:
 
-- Pick an issue labeled [`good first issue`](https://github.com/liberty-gardenal/athena/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [`help wanted`](https://github.com/liberty-gardenal/athena/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) — comment to claim it.
-- Report a bug with clear reproduction steps, or request a feature with the workflow it improves.
-- Improve docs, screenshots, and platform validation — Linux and macOS are the least tested.
+- Relatar um bug com os passos para reproduzir, ou sugerir um recurso explicando o que ele melhora.
+- Melhorar a documentação e as capturas de tela, e testar no Linux e no macOS, que são os menos
+  testados.
 
-For larger changes, open an issue first so the direction can be discussed.
+Para mudanças maiores, abra uma issue antes para conversar sobre o caminho.
 
-## License
+## Licença
 
-The source code is distributed under **AGPL-3.0-or-later**. Modifications and covered derivative
-works that are distributed, or made available to users over a network, must provide their
-corresponding source under the same license. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+O código é distribuído sob a **AGPL-3.0-or-later**. Versões modificadas que forem distribuídas, ou
+oferecidas a usuários pela rede, precisam disponibilizar o código-fonte sob a mesma licença. Veja o
+[`LICENSE`](LICENSE) e o [`NOTICE`](NOTICE).
 
-## Credits
+## Créditos
 
-Athena is an independent fork of [Alethe](https://github.com/Kc1t/alethe-agents), created by
-[Kauã Miguel](https://github.com/Kc1t). It keeps Alethe's copyright and license notices. The
-Alethe name, logo, application icon, and branding belong to their author and are not used here;
-Athena is not affiliated with or endorsed by Alethe. See [`TRADEMARK.md`](TRADEMARK.md).
+O **Athena** é criado e mantido por **Felipe Gardenal**
+([liberty-gardenal](https://github.com/liberty-gardenal)).
 
-## Community
+Ele nasceu como um fork independente do [Alethe](https://github.com/Kc1t/alethe-agents), de
+[Kauã Miguel](https://github.com/Kc1t), e mantém os avisos de direitos autorais e a licença do Alethe,
+como a AGPL exige. O nome, o logo, o ícone e a marca do Alethe pertencem ao autor dele e não são usados
+aqui; o Athena não tem vínculo com o Alethe nem é endossado por ele. Veja o
+[`TRADEMARK.md`](TRADEMARK.md).
 
-- Security reports: [`SECURITY.md`](SECURITY.md)
-- Privacy and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md)
-- Maintainer: [liberty-gardenal](https://github.com/liberty-gardenal)
-- Project: <https://github.com/liberty-gardenal/athena>
-- Bugs and feature requests: <https://github.com/liberty-gardenal/athena/issues>
+## Contato
+
+- Segurança: [`SECURITY.md`](SECURITY.md)
+- Privacidade e dados: [`docs/PRIVACY.md`](docs/PRIVACY.md)
+- Mantenedor: Felipe Gardenal ([liberty-gardenal](https://github.com/liberty-gardenal))
+- Bugs e sugestões: <https://github.com/liberty-gardenal/athena/issues>

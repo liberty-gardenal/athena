@@ -2,7 +2,7 @@
 /**
  * Version bump + commit + tag + push. Does NOT publish installers.
  *
- * Keeps the four sources of the version in sync:
+ * Keeps the four sources of the version in sync, plus the README download links:
  *   package.json · src-tauri/tauri.conf.json · src-tauri/Cargo.toml · src-tauri/Cargo.lock (athena entry)
  *
  * Usage:
@@ -29,6 +29,7 @@ const TAURI = 'src-tauri/tauri.conf.json'
 const CARGO = 'src-tauri/Cargo.toml'
 const LOCK = 'src-tauri/Cargo.lock'
 const WHATS_NEW = 'src/lib/changelogData.ts'
+const README = 'README.md'
 
 function sh(cmd) {
   return execSync(cmd, { stdio: 'pipe', encoding: 'utf8' }).trim()
@@ -91,8 +92,19 @@ bumpFile(PKG, /"version":\s*"(\d+\.\d+\.\d+)"/)
 bumpFile(TAURI, /"version":\s*"(\d+\.\d+\.\d+)"/)
 bumpFile(CARGO, /version\s*=\s*"(\d+\.\d+\.\d+)"/)
 
+// README: the download links between the download markers point at this version's assets.
+function bumpReadme() {
+  const raw = readFileSync(README, 'utf8')
+  const block = raw.match(/<!-- download:start -->[\s\S]*?<!-- download:end -->/)
+  if (!block) fail(`Download block not found in ${README}`)
+  const updated = raw.replace(block[0], block[0].replace(/\d+\.\d+\.\d+/g, next))
+  console.log(`  ~ ${README}  (download links → ${next})`)
+  if (!dryRun) writeFileSync(README, updated)
+}
+bumpReadme()
+
 // Cargo.lock: only the entry of the crate itself (name = "athena").
-const toAdd = [PKG, TAURI, CARGO]
+const toAdd = [PKG, TAURI, CARGO, README]
 if (existsSync(LOCK)) {
   bumpFile(LOCK, /name = "athena"\r?\nversion = "(\d+\.\d+\.\d+)"/, LOCK)
   toAdd.push(LOCK)
