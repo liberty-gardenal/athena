@@ -41,8 +41,13 @@ export function TerminalNode({
 
   const activeTab = terminal.tabs.find((tab) => tab.id === terminal.activeTabId) ?? terminal.tabs[0]
   const chatTitle = useSidebarChatTitle(activeTab)
-  const displayName = sidebarTerminalDisplayName(terminal, chatTitle, terminalTag(project, terminal))
-  const rowTitle = chatTitle && chatTitle !== displayName ? `${displayName} · ${chatTitle}` : displayName
+  const displayName = sidebarTerminalDisplayName(
+    terminal,
+    chatTitle,
+    terminalTag(project, terminal),
+  )
+  const rowTitle =
+    chatTitle && chatTitle !== displayName ? `${displayName} · ${chatTitle}` : displayName
   const uniqueTypes = Array.from(new Set(terminal.tabs.map((tab) => tab.type))) as AgentType[]
   const orderedTypes =
     activeTab && uniqueTypes.length > 1

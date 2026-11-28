@@ -116,7 +116,7 @@ fn mcp_session_search_patch_stats() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names.len(), 9);
+    assert_eq!(names.len(), 10);
     assert_eq!(names, tool_names());
     assert!(list["result"]["tools"][0]["inputSchema"]["properties"]["query"].is_object());
 
