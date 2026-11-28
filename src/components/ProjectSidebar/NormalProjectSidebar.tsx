@@ -580,7 +580,7 @@ export function NormalProjectSidebar() {
         <button
           type="button"
           className={styles.quickNavItem}
-          onClick={() => openModal('findJump')}
+          onClick={() => openModal('projectSearch')}
           title="Search"
         >
           <Search size={15} className={styles.quickNavIcon} />

@@ -572,7 +572,7 @@ function CleanProjectSidebar() {
         <button
           type="button"
           className={styles.toolbarButton}
-          onClick={() => openModal('findJump')}
+          onClick={() => openModal('projectSearch')}
           title={t('ui.sidebar.search')}
           aria-label={t('ui.sidebar.search')}
         >

@@ -106,6 +106,7 @@ export function NormalProjectNode({
     <div className={`${styles.projectNode} ${allDisabled ? styles.projectDisabled : ''}`}>
       <div
         ref={setRowRefs}
+        data-project-row={project.id}
         className={`${styles.projectRow} ${isActive ? styles.projectRowActive : ''} ${
           isDragging ? styles.dragSource : ''
         } ${dropClass}`}

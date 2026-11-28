@@ -180,8 +180,13 @@ export function useKeybindings() {
         return
       }
 
-      // Ctrl+P → busca/jump (find)
-      if (ctrl && !e.shiftKey && ['p', 'P', 'k', 'K'].includes(e.key)) {
+      // Ctrl+K finds a project (repository); Ctrl+P is the search-and-act palette.
+      if (ctrl && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault()
+        useUiStore.getState().openModal_('projectSearch')
+        return
+      }
+      if (ctrl && !e.shiftKey && (e.key === 'p' || e.key === 'P')) {
         e.preventDefault()
         useUiStore.getState().openModal_('findJump')
         return

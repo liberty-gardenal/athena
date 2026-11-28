@@ -10,6 +10,9 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **⌘K finds a project.** ⌘K (and *Search* at the top of the sidebar) now searches projects only, by
+  name, acronym or folder: Enter opens the project and unfolds it, and its group, in the sidebar
+  with its chats, as a click there would. The search across chats and actions moved to ⌘P.
 - **A new version asks to be installed.** When Athena finds a newer version (at start and every six
   hours), the update window opens by itself once per run, with *Install now* and a progress bar;
   *Later* leaves the *Update* button in the sidebar.

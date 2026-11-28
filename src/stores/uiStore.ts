@@ -35,6 +35,7 @@ type ModalKind =
   | 'newSubTab'
   | 'preferences'
   | 'findJump'
+  | 'projectSearch'
   | 'onboarding'
   | 'welcome'
   | 'layoutDesigner'

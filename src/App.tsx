@@ -20,6 +20,7 @@ import { AuditModal } from './components/modals/AuditModal'
 import { EditGroupModal } from './components/modals/EditGroupModal'
 import { EditProjectModal } from './components/modals/EditProjectModal'
 import { FindJumpModal } from './components/modals/FindJumpModal'
+import { ProjectSearchModal } from './components/modals/ProjectSearchModal'
 import { HandoffModal } from './components/modals/HandoffModal'
 import { McpIntroModal } from './components/modals/McpIntroModal'
 import { NewGroupModal } from './components/modals/NewGroupModal'
@@ -782,6 +783,7 @@ export default function App() {
           </Suspense>
         ) : null}
         <FindJumpModal />
+        <ProjectSearchModal />
         <OnboardingModal />
         <WelcomeModal />
         {openModal === 'layoutDesigner' ? (

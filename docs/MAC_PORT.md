@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(search): ⌘K searches projects and opens one unfolded in the sidebar; the action palette is ⌘P
+  - Files: `src/components/modals/ProjectSearchModal.tsx`, `src/lib/projectSearch.ts`, `src/hooks/useKeybindings.ts`
 - `pending` · `ui` · feat(updates): the update window opens by itself for a new version; Claude accounts as rows with their own usage
   - Files: `src/App.tsx` (`promptedVersion`), `src/components/HomeView/UsageStrip.tsx` (`ClaudeAccountTabs`, `MiniMeter`), `src/components/HomeView/HomeView.module.css`
 - `pending` · `contract` · `e746249d` feat(hermes): Hermes agents (profiles) in a side list, a faster Panel and shared SSH connections

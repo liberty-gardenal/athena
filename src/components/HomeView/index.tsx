@@ -624,7 +624,11 @@ export function HomeView() {
             label={t('home.searchShortcut')}
             onClick={() => openModal('findJump')}
           />
-          <FooterShortcut keys={formatShortcut('Ctrl+K')} label={t('home.commandShortcut')} />
+          <FooterShortcut
+            keys={formatShortcut('Ctrl+K')}
+            label={t('home.projectShortcut')}
+            onClick={() => openModal('projectSearch')}
+          />
           <FooterShortcut keys="?" label={t('home.helpShortcut')} />
         </div>
       </footer>
