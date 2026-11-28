@@ -36,15 +36,15 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
-- `pending` · `contract` · feat(agents): helpers of helpers in master mode, the agent tree, manual agents and the Kanban
+- `pending` · `contract` · `c6af8ee6` feat(agents): helpers of helpers in master mode, the agent tree, manual agents and the Kanban
   - Files: `src/lib/claudeChat/master.ts`, `src/components/ClaudeChatView/AgentTree.tsx`, `src/components/ClaudeChatView/AgentLauncher.tsx`, `src/lib/claudeChat/manualAgent.ts`, `src/lib/claudeChat/kanban.ts`, `src/components/ClaudeChatView/KanbanBoard.tsx`, `src/components/RightSidebar/AgentsPanel.tsx`
   - Contract: feature flag `kanban` (default on) appends `KANBAN_PROMPT` to the Claude chat's `--append-system-prompt` (after master mode's); card actions send `[Kanban] About "<title>": …`, `[Kanban] Redo "<title>": …`, `[Kanban] "<title>" is approved.`; manual agents send a `[Manual agent]` request (Agent tool with `model`, or `cousin_run` with `agent` and `mode`); master agents above Haiku may start one level of cheaper helpers
-- `pending` · `contract` · refactor(orchestration): remove the orchestration board and its MCP server
+- `pending` · `contract` · `c6af8ee6` refactor(orchestration): remove the orchestration board and its MCP server
   - Files: `src-tauri/src/lib.rs`, `src-tauri/src/agent_events.rs` (no `/mcp` route, no `codex_mcp_config_write`), `src/stores/projectsStore.migrations.ts` (`withoutOrchestration`), `src/lib/features.ts`
   - Contract: feature flag `orchestrator`, preference `orchestration`, `workerRuleSets`/`orchestratorShortcuts` are no longer read; panes `kind: 'orchestrator'` and pane groups `kind: 'orchestration'` are dropped on load; the `athena-orchestrator-mcp` binary and the `orchestrator_*` commands are gone
-- `pending` · `ui` · feat(search): ⌘K searches projects and opens one unfolded in the sidebar; the action palette is ⌘P
+- `pending` · `ui` · `151dab3e` feat(search): ⌘K searches projects and opens one unfolded in the sidebar; the action palette is ⌘P
   - Files: `src/components/modals/ProjectSearchModal.tsx`, `src/lib/projectSearch.ts`, `src/hooks/useKeybindings.ts`
-- `pending` · `ui` · feat(updates): the update window opens by itself for a new version; Claude accounts as rows with their own usage
+- `pending` · `ui` · `7fbc4ba3` feat(updates): the update window opens by itself for a new version; Claude accounts as rows with their own usage
   - Files: `src/App.tsx` (`promptedVersion`), `src/components/HomeView/UsageStrip.tsx` (`ClaudeAccountTabs`, `MiniMeter`), `src/components/HomeView/HomeView.module.css`
 - `pending` · `contract` · `e746249d` feat(hermes): Hermes agents (profiles) in a side list, a faster Panel and shared SSH connections
   - Files: `src-tauri/src/hermes_profiles.rs`, `src-tauri/src/hermes_motor.rs` (`ensure_ssh_master`, `ssh_mux_args`), `src-tauri/src/claude_chat.rs` (`hermes_profile_args`), `src/components/HermesAssistant/HermesAgents.tsx`, `src/components/HermesAssistant/index.tsx`, `src/stores/claudeChatStore.ts` (`hermesAgentChatId`)
