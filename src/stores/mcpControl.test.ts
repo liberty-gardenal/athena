@@ -130,3 +130,43 @@ describe('MCP control of a Claude chat', () => {
     await expect(control.list()).rejects.toThrow('The chat is not running.')
   })
 })
+
+describe('a Claude task run inside a linked Antigravity chat', () => {
+  it('goes in as a message and resolves with the last answer once the turn ends', async () => {
+    const store = useClaudeChatStore
+    await store.getState().ensure('agy-1', { cwd: '/repo', agent: 'antigravity' })
+    const ready = (patch: Record<string, unknown>) =>
+      store.setState((s) => ({ chats: { ...s.chats, 'agy-1': { ...s.chats['agy-1'], ...patch } } }))
+    ready({ status: 'ready', busy: false })
+    const outcome = store.getState().runCousinTask('agy-1', 'List the routes', 'read')
+    expect(outcome).not.toBeNull()
+    const sent = JSON.stringify(tauri.sent.at(-1))
+    expect(sent).toContain('List the routes')
+    expect(sent).toContain('do not change files')
+    const items = store.getState().chats['agy-1'].items
+    ready({
+      items: [
+        ...items,
+        {
+          kind: 'assistant',
+          id: 'a1',
+          blocks: [{ type: 'text', text: 'Three routes.' }],
+          finalized: 1,
+          streaming: false,
+          parentToolUseId: null,
+        },
+        { kind: 'result', id: 'r1', durationMs: 5, isError: false, text: '' },
+      ],
+    })
+    await expect(outcome).resolves.toEqual({ ok: true, text: 'Three routes.' })
+  })
+
+  it('refuses while the chat is busy with the person', async () => {
+    const store = useClaudeChatStore
+    await store.getState().ensure('agy-2', { cwd: '/repo', agent: 'antigravity' })
+    store.setState((s) => ({
+      chats: { ...s.chats, 'agy-2': { ...s.chats['agy-2'], status: 'ready', busy: true } },
+    }))
+    expect(store.getState().runCousinTask('agy-2', 'x', 'write')).toBeNull()
+  })
+})

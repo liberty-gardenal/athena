@@ -6,10 +6,12 @@ import type { ChatTask } from '../../lib/claudeChat/protocol'
 import {
   claudeChatsIn,
   codexSummaryForClaude,
+  type LinkableCousin,
   linkCousin,
   type TabRef,
   unlinkCousin,
 } from '../../lib/cousinLink'
+import { COUSIN_NAMES } from '../../lib/cousins'
 import { useT } from '../../lib/i18n'
 import type { SubTab } from '../../lib/types'
 import { useClaudeChatStore } from '../../stores/claudeChatStore'
@@ -33,9 +35,21 @@ function ChatName({ tab }: { tab: SubTab }) {
   return <span className={styles.cousinTaskText}>{title ?? tab.name}</span>
 }
 
-/** The Codex composer chip that links this chat to a Claude chat as its cousin, in one click. */
-export function CousinLinkChip({ codex, cousinOf }: { codex: TabRef; cousinOf?: string }) {
+/**
+ * The composer chip of a Codex or Antigravity chat that links it to a Claude chat as its cousin,
+ * in one click.
+ */
+export function CousinLinkChip({
+  codex,
+  cousinOf,
+  agent = 'codex',
+}: {
+  codex: TabRef
+  cousinOf?: string
+  agent?: LinkableCousin
+}) {
   const t = useT()
+  const hint = t('claudeChat.cousinLinkHint', { agent: COUSIN_NAMES[agent] })
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement | null>(null)
   const project = useProjectsStore((s) => s.projects.find((p) => p.id === codex.projectId))
@@ -76,7 +90,7 @@ export function CousinLinkChip({ codex, cousinOf }: { codex: TabRef; cousinOf?: 
         data-on={Boolean(linked)}
         aria-expanded={open}
         onClick={onClick}
-        title={chats.length ? t('claudeChat.cousinLinkHint') : t('claudeChat.cousinLinkNone')}
+        title={chats.length ? hint : t('claudeChat.cousinLinkNone')}
       >
         <Link2 size={13} />
         {linked ? t('claudeChat.cousinLinked') : t('claudeChat.cousinLink')}
@@ -84,7 +98,7 @@ export function CousinLinkChip({ codex, cousinOf }: { codex: TabRef; cousinOf?: 
       {open ? (
         <div className={styles.cousinsMenu} role="menu" aria-label={t('claudeChat.cousinLink')}>
           <p className={styles.cousinsNote}>
-            {chats.length ? t('claudeChat.cousinLinkHint') : t('claudeChat.cousinLinkNone')}
+            {chats.length ? hint : t('claudeChat.cousinLinkNone')}
           </p>
           {linked ? (
             <>
@@ -150,9 +164,11 @@ const sentUpTo = new Map<string, string>()
 export function SendToClaudeChip({
   codexTabId,
   claudeTabId,
+  agent = 'codex',
 }: {
   codexTabId: string
   claudeTabId: string
+  agent?: LinkableCousin
 }) {
   const t = useT()
   const items = useClaudeChatStore((s) => s.chats[codexTabId]?.items)
@@ -160,8 +176,8 @@ export function SendToClaudeChip({
   const [sentId, setSentId] = useState(() => sentUpTo.get(codexTabId) ?? null)
   // Built only between turns: a streaming answer is not worth summarising yet.
   const summary = useMemo(
-    () => (items && !busy ? codexSummaryForClaude(items, sentId) : null),
-    [items, busy, sentId],
+    () => (items && !busy ? codexSummaryForClaude(items, sentId, agent) : null),
+    [items, busy, sentId, agent],
   )
   const send = () => {
     if (!summary) return
@@ -189,8 +205,14 @@ export function SendToClaudeChip({
 const EMPTY_TASKS: Record<string, ChatTask> = {}
 const VISIBLE_TASKS = 4
 
-/** The tasks the linked Claude chat handed to Codex, newest first, above the Codex composer. */
-export function CousinTasks({ claudeTabId }: { claudeTabId: string }) {
+/** The tasks the linked Claude chat handed to this cousin, newest first, above its composer. */
+export function CousinTasks({
+  claudeTabId,
+  agent = 'codex',
+}: {
+  claudeTabId: string
+  agent?: LinkableCousin
+}) {
   const t = useT()
   const tasks = useClaudeChatStore((s) => s.chats[claudeTabId]?.tasks ?? EMPTY_TASKS)
   const results = useClaudeChatStore((s) => s.chats[claudeTabId]?.toolResults)
@@ -198,17 +220,19 @@ export function CousinTasks({ claudeTabId }: { claudeTabId: string }) {
   const list = useMemo(
     () =>
       Object.values(tasks)
-        .filter((task) => task.agentType === 'codex')
+        .filter((task) => task.agentType === agent)
         .sort((a, b) => b.startedAt - a.startedAt)
         .slice(0, VISIBLE_TASKS),
-    [tasks],
+    [tasks, agent],
   )
 
   return (
     <div className={styles.cousinTasks} aria-label={t('claudeChat.cousinTasks')}>
       <div className={styles.cousinTasksTitle}>{t('claudeChat.cousinTasks')}</div>
       {list.length === 0 ? (
-        <p className={styles.cousinsNote}>{t('claudeChat.cousinTasksEmpty')}</p>
+        <p className={styles.cousinsNote}>
+          {t('claudeChat.cousinTasksEmpty', { agent: COUSIN_NAMES[agent] })}
+        </p>
       ) : (
         list.map((task) => {
           const result = results?.[task.id]

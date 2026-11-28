@@ -1,4 +1,13 @@
-import { BookOpen, ExternalLink, Maximize2, Minimize2, Pencil, Save, X } from 'lucide-react'
+import {
+  BookOpen,
+  ExternalLink,
+  Maximize2,
+  Minimize2,
+  PanelRightClose,
+  Pencil,
+  Save,
+  X,
+} from 'lucide-react'
 import { type MouseEvent, useEffect, useMemo, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
@@ -18,9 +27,12 @@ const READ_LIMIT_CHARS = 120_000
 export function BrainNote({
   expanded,
   onToggleExpand,
+  onHide,
 }: {
   expanded: boolean
   onToggleExpand: () => void
+  /** Folds the panel to a slim rail; the note stays selected. */
+  onHide: () => void
 }) {
   const t = useT()
   const selected = useBrainStore((s) => s.selected)
@@ -157,6 +169,15 @@ export function BrainNote({
             aria-label={t('brain.openInObsidian')}
           >
             <ExternalLink size={14} />
+          </button>
+          <button
+            type="button"
+            className={styles.iconButton}
+            onClick={onHide}
+            title={t('brain.hideNote')}
+            aria-label={t('brain.hideNote')}
+          >
+            <PanelRightClose size={14} />
           </button>
         </div>
       </header>

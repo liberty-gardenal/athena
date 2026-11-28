@@ -16,6 +16,7 @@ import {
   addNotice,
   appendLog,
   type ChatImage,
+  type ChatItem,
   type ChatPermissionRequest,
   type ChatState,
   contextUsage,
@@ -68,6 +69,36 @@ export const CHAT_AGENT_NAMES: Record<ChatAgent, string> = {
 /** The personal Hermes chat, which belongs to no project and so is never pruned. */
 export const ASSISTANT_CHAT_ID = 'athena-hermes-assistant'
 
+/** Chats of the other Hermes agents (profiles): `athena-hermes:<profile>`. */
+const HERMES_AGENT_CHAT_PREFIX = 'athena-hermes:'
+
+/** The chat id of a Hermes agent; the main one keeps the original assistant id. */
+export function hermesAgentChatId(profile: string | undefined): string {
+  return !profile || profile === 'default' ? ASSISTANT_CHAT_ID : HERMES_AGENT_CHAT_PREFIX + profile
+}
+
+/** The Hermes agent a chat id belongs to (`default` for the main one), or null. */
+export function hermesAgentOfChat(id: string): string | null {
+  if (id === ASSISTANT_CHAT_ID) return 'default'
+  return id.startsWith(HERMES_AGENT_CHAT_PREFIX) ? id.slice(HERMES_AGENT_CHAT_PREFIX.length) : null
+}
+
+/** How long a delegated task may run in a chat before the leading Claude chat gets a timeout. */
+const COUSIN_TASK_TIMEOUT_MS = 15 * 60_000
+
+/** The last text an assistant wrote among `items`. */
+function lastAnswer(items: readonly ChatItem[]): string {
+  for (let i = items.length - 1; i >= 0; i -= 1) {
+    const item = items[i]
+    if (item.kind !== 'assistant') continue
+    for (let b = item.blocks.length - 1; b >= 0; b -= 1) {
+      const block = item.blocks[b]
+      if (block.type === 'text' && block.text.trim()) return block.text.trim()
+    }
+  }
+  return ''
+}
+
 /** Agents the chat drives over the Agent Client Protocol. */
 const ACP_AGENTS: readonly ChatAgent[] = ['kimi', 'hermes']
 /** Agents whose JSON-RPC session the webview drives itself (ACP, and Codex's app-server). */
@@ -85,6 +116,8 @@ export type ChatStartOptions = {
   /** Hermes only: run it over SSH on this host, in `remoteCwd` there. */
   remoteHost?: string
   remoteCwd?: string
+  /** Hermes only: which of its agents (profiles) answers; none is the main one. */
+  hermesProfile?: string
   sessionId?: string
   model?: string
   permissionMode?: string
@@ -508,6 +541,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
             : [],
         agent,
         remoteHost: agent === 'hermes' ? opts.remoteHost : undefined,
+        hermesProfile: agent === 'hermes' ? opts.hermesProfile : undefined,
         brainTunnelPort: tunnel?.port,
       })
       patch(tabId, (c) => ({ ...c, generation: result.generation }))
@@ -591,6 +625,54 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       outboxes.delete(tabId)
       patch(tabId, (c) => ({ ...c, status: 'error', error: String(error), busy: false }))
     }
+  }
+
+  /**
+   * A delegated task run as a normal turn of a chat without a task driver (Antigravity): the task
+   * goes in as a message and the outcome is the last answer once the turn ends. Read-only tasks
+   * ask the agent not to change files, since its approvals are fixed when the chat starts.
+   */
+  const runTaskInChat = (
+    tabId: string,
+    task: string,
+    mode: 'read' | 'write',
+  ): Promise<CousinTaskOutcome> | null => {
+    const current = entry(tabId)
+    if (current.generation === null || current.busy || current.status !== 'ready') return null
+    patch(tabId, (c) => addNotice(c, 'info', mode, 'cousinTask') as ChatEntry)
+    const start = entry(tabId).items.length
+    const text =
+      mode === 'read'
+        ? `${task}\n\n(Read-only task from the Claude chat leading you: do not change files.)`
+        : task
+    get().send(tabId, text)
+    return new Promise<CousinTaskOutcome>((resolve) => {
+      let settled = false
+      const finish = (outcome: CousinTaskOutcome) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        unsubscribe()
+        resolve(outcome)
+      }
+      const check = (state: ClaudeChatStore) => {
+        const chat = state.chats[tabId]
+        if (!chat || chat.generation === null) {
+          finish({ ok: false, text: 'The chat closed before the task ended.' })
+          return
+        }
+        const fresh = chat.items.slice(start)
+        const result = fresh.find((item) => item.kind === 'result')
+        if (!result || result.kind !== 'result') return
+        finish({ ok: !result.isError, text: lastAnswer(fresh) || result.text })
+      }
+      const unsubscribe = useClaudeChatStore.subscribe(check)
+      const timer = setTimeout(
+        () => finish({ ok: false, text: 'The task did not finish in time.' }),
+        COUSIN_TASK_TIMEOUT_MS,
+      )
+      check(get())
+    })
   }
 
   return {
@@ -781,6 +863,9 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
     runCousinTask: (tabId, task, mode) => {
       const driver = drivers.get(tabId)
       const current = entry(tabId)
+      if (!driver && current.agent === 'antigravity') {
+        return runTaskInChat(tabId, task, mode)
+      }
       if (!driver?.runTask || current.generation === null || current.busy) return null
       if (driver.isIdle?.() === false) return null
       if (current.status !== 'ready') return null
@@ -847,9 +932,11 @@ export function installClaudeChatPruning(): void {
         for (const tab of terminal.tabs) live.add(tab.id)
       }
     }
-    live.add(ASSISTANT_CHAT_ID)
     for (const tabId of running) {
-      if (!live.has(tabId)) void useClaudeChatStore.getState().dispose(tabId)
+      // Hermes agent chats live outside projects; they end only when their view restarts them.
+      if (!live.has(tabId) && hermesAgentOfChat(tabId) === null) {
+        void useClaudeChatStore.getState().dispose(tabId)
+      }
     }
   })
 }

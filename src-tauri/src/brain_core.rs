@@ -39,6 +39,7 @@ const WATCH_DEBOUNCE: Duration = Duration::from_millis(500);
 const POLL_INTERVAL: Duration = Duration::from_secs(60);
 
 const TOOL_NAMES: &[&str] = &[
+    "brain_explore",
     "brain_search",
     "brain_read",
     "brain_note_info",
@@ -157,6 +158,53 @@ pub struct ReadResult {
     pub note_tokens: u32,
     pub outline: Option<Vec<OutlineItem>>,
 }
+
+/// `brain_explore`: one question, answered with the best sections already read, within a budget.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ExploreQuery {
+    pub query: String,
+    pub folder: Option<String>,
+    /// Token budget for the section text; 2,500 by default, 500 to 8,000.
+    pub budget: Option<u32>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ExploreSection {
+    pub path: String,
+    pub title: String,
+    pub heading: String,
+    pub lines: [u32; 2],
+    pub text: String,
+    /// The text stops before the section ends; read the rest with brain_read.
+    pub truncated: bool,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ExploreMore {
+    pub path: String,
+    pub heading: String,
+    pub lines: [u32; 2],
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ExploreResult {
+    pub query: String,
+    pub sections: Vec<ExploreSection>,
+    /// Notes linked to or from the best matches that are not among the sections.
+    pub related: Vec<String>,
+    /// Matches left out to stay within the budget, to read next if needed.
+    pub more: Vec<ExploreMore>,
+    pub tokens: u32,
+}
+
+const EXPLORE_DEFAULT_BUDGET: u32 = 2_500;
+const EXPLORE_MAX_HITS: usize = 12;
+const EXPLORE_RELATED_FROM: usize = 3;
+const EXPLORE_RELATED_MAX: usize = 12;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -1851,6 +1899,112 @@ impl Brain {
         Ok(result)
     }
 
+    /// Search, read and link in one call: the best sections of the vault for `query`, cut to a
+    /// token budget, plus the notes linked to them. Saves the search → read → links round-trips.
+    pub fn explore(&self, q: &ExploreQuery) -> Result<ExploreResult, String> {
+        let budget = q.budget.unwrap_or(EXPLORE_DEFAULT_BUDGET).clamp(500, 8_000);
+        let hits = self
+            .search(&SearchQuery {
+                query: q.query.clone(),
+                limit: Some(EXPLORE_MAX_HITS),
+                folder: q.folder.clone(),
+                ..SearchQuery::default()
+            })?
+            .results;
+        let mut out = ExploreResult {
+            query: q.query.clone(),
+            ..ExploreResult::default()
+        };
+        let mut whole: u64 = 0;
+        let mut seen_notes: Vec<String> = Vec::new();
+        for hit in hits {
+            let remaining = budget.saturating_sub(out.tokens);
+            // Too little room left for a useful slice: list it instead.
+            if remaining < 120 {
+                out.more.push(ExploreMore {
+                    path: hit.path,
+                    heading: hit.heading,
+                    lines: hit.lines,
+                });
+                continue;
+            }
+            let Ok((rel, abs)) = self.resolve_existing(&hit.path) else {
+                continue;
+            };
+            let Ok(file) = read_lines(&abs) else {
+                continue;
+            };
+            let n = file.lines.len() as u32;
+            let (from, to) = (hit.lines[0].max(1), hit.lines[1].min(n));
+            if n == 0 || from > to {
+                continue;
+            }
+            let full = file.lines[(from - 1) as usize..to as usize].join("\n");
+            let max_bytes = remaining as usize * 4;
+            let truncated = full.len() > max_bytes;
+            let text = if truncated {
+                let mut cut = max_bytes;
+                while !full.is_char_boundary(cut) {
+                    cut -= 1;
+                }
+                full[..cut].to_string()
+            } else {
+                full
+            };
+            out.tokens += token_estimate(text.len());
+            if !seen_notes.contains(&rel) {
+                let bytes: usize = file.lines.iter().map(|l| l.len() + 1).sum();
+                whole += self.note_token_est(&rel, bytes) as u64;
+                seen_notes.push(rel.clone());
+            }
+            out.sections.push(ExploreSection {
+                path: rel,
+                title: hit.title,
+                heading: hit.heading,
+                lines: [from, to],
+                text,
+                truncated,
+            });
+        }
+        for path in seen_notes.iter().take(EXPLORE_RELATED_FROM) {
+            for linked in self.linked_paths(path)? {
+                if out.related.len() >= EXPLORE_RELATED_MAX {
+                    break;
+                }
+                if !seen_notes.contains(&linked) && !out.related.contains(&linked) {
+                    out.related.push(linked);
+                }
+            }
+        }
+        self.log_usage("brain_explore", None, out.tokens, whole);
+        Ok(out)
+    }
+
+    /// Notes linking to `rel` and the notes it links to, existing ones only.
+    fn linked_paths(&self, rel: &str) -> Result<Vec<String>, String> {
+        let conn = self.lock()?;
+        let id: Option<i64> = conn
+            .query_row("SELECT id FROM notes WHERE path = ?1", params![rel], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(|e| e.to_string())?;
+        let Some(id) = id else {
+            return Ok(Vec::new());
+        };
+        let mut paths = query_strings(
+            &conn,
+            "SELECT n.path FROM links l JOIN notes n ON n.id = l.from_note WHERE l.to_note = ?1 ORDER BY n.path",
+            params![id],
+        )?;
+        paths.extend(query_strings(
+            &conn,
+            "SELECT n.path FROM links l JOIN notes n ON n.id = l.to_note WHERE l.from_note = ?1 ORDER BY n.path",
+            params![id],
+        )?);
+        Ok(paths)
+    }
+
     pub fn note_info(&self, path: &str) -> Result<NoteInfo, String> {
         let (rel, abs) = self.resolve_existing(path)?;
         let file = read_lines(&abs).map_err(|e| format!("{rel}: {e}"))?;
@@ -2746,6 +2900,9 @@ fn ensure_schema(conn: &Connection, vault: &Path) -> Result<(), String> {
 // ------------------------------------------------------------------ MCP
 
 const INSTRUCTIONS: &str = "Second Brain: FTS index over the Obsidian vault. Protocol: \
+(0) for a question, start with brain_explore: one call returns the best sections already read \
+plus the linked notes, within a token budget - answer from it directly, and only search or read \
+further when it lists more; \
 (1) brain_search to locate the relevant notes and sections - never guess paths; \
 (2) brain_read with `heading` or `from_line`/`to_line` to pull only the slice you need \
 (default returns the outline plus the first 60 lines; `whole` only for small notes); \
@@ -2755,6 +2912,19 @@ brain_note_info, brain_links and brain_recent help navigate; brain_stats reports
 
 fn tool_schemas() -> Value {
     json!([
+        {
+            "name": "brain_explore",
+            "description": "Answer a question from the vault in one call: the best matching sections with their text, the notes linked to them, and the matches left out to fit the token budget.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "description": "What you need to know, as search terms." },
+                    "folder": { "type": "string", "description": "Restrict to a vault-relative folder." },
+                    "budget": { "type": "integer", "default": 2500, "minimum": 500, "maximum": 8000, "description": "Token budget for the returned text." }
+                },
+                "required": ["query"]
+            }
+        },
         {
             "name": "brain_search",
             "description": "Full-text search (FTS5, diacritics-insensitive) over note sections. Returns path, heading, line range, score and a snippet per hit.",
@@ -2879,6 +3049,13 @@ fn parse_args<T: serde::de::DeserializeOwned>(args: &Map<String, Value>) -> Resu
 
 fn call_tool(brain: &Brain, name: &str, args: &Map<String, Value>) -> Result<Value, String> {
     match name {
+        "brain_explore" => {
+            let q: ExploreQuery = parse_args(args)?;
+            if q.query.trim().is_empty() {
+                return Err("query is required".into());
+            }
+            to_json(brain.explore(&q)?)
+        }
         "brain_search" => {
             let q: SearchQuery = parse_args(args)?;
             if q.query.trim().is_empty() {
@@ -3317,6 +3494,45 @@ mod tests {
             wikilink_targets("see [[A#H|alias]] and [[dir/B.md]]"),
             vec!["a", "b"]
         );
+    }
+
+    #[test]
+    fn explore_answers_in_one_call_within_the_budget() {
+        let v = sample_vault("explore");
+        let b = v.brain(&[]);
+        b.scan(false).unwrap();
+        let r = b
+            .explore(&ExploreQuery {
+                query: "vps dedicada".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(!r.sections.is_empty());
+        assert!(r.sections[0].path.ends_with("vps-dedicada.md"));
+        assert!(r
+            .sections
+            .iter()
+            .any(|s| s.text.contains("uma VPS dedicada")));
+        assert!(r.tokens <= EXPLORE_DEFAULT_BUDGET);
+        // Linked notes come along, without repeating the sections.
+        assert!(r
+            .related
+            .iter()
+            .all(|path| !r.sections.iter().any(|s| &s.path == path)));
+
+        let tight = b
+            .explore(&ExploreQuery {
+                query: "vps".into(),
+                budget: Some(1),
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(tight.tokens <= 500);
+        assert!(b
+            .stats()
+            .unwrap()
+            .calls_by_tool
+            .contains_key("brain_explore"));
     }
 
     #[test]

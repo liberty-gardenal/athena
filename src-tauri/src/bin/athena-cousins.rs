@@ -536,7 +536,8 @@ unless the task is to change files. Check what a cousin changed before you repor
             })
             .unwrap_or_default();
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        if cousin == Cousin::Codex {
+        // Codex and Antigravity chats linked in Athena run the task live, in view.
+        if matches!(cousin, Cousin::Codex | Cousin::Antigravity) {
             if let Some(bridge) = &self.bridge {
                 let before = git_status(&cwd);
                 let started = Instant::now();

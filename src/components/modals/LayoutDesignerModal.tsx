@@ -69,6 +69,31 @@ function resizeTracks(sizes: number[] | undefined, count: number): number[] {
   return current.slice(0, count)
 }
 
+/** A small drawing of a layout: its grid with each pane as a block. */
+function PresetThumb({ layout }: { layout: GridLayout }) {
+  return (
+    <span
+      className={styles.thumb}
+      aria-hidden="true"
+      style={{
+        gridTemplateColumns: `repeat(${layout.cols}, 1fr)`,
+        gridTemplateRows: `repeat(${layout.rows}, 1fr)`,
+      }}
+    >
+      {Object.entries(layout.cells).map(([id, cell]) => (
+        <span
+          key={id}
+          className={styles.thumbCell}
+          style={{
+            gridColumn: `${cell.col} / span ${cell.colSpan}`,
+            gridRow: `${cell.row} / span ${cell.rowSpan}`,
+          }}
+        />
+      ))}
+    </span>
+  )
+}
+
 function DesignerInner({ context, onClose }: { context: Context; onClose: () => void }) {
   const t = useT()
   const project = useProjectsStore((s) =>
@@ -270,7 +295,8 @@ function DesignerInner({ context, onClose }: { context: Context; onClose: () => 
                     key={preset.id}
                     onClick={() => applyDraft(preset.layout)}
                   >
-                    <span>{t(preset.label)}</span>
+                    <PresetThumb layout={preset.layout} />
+                    <span className={styles.libraryName}>{t(preset.label, preset.params)}</span>
                     <span className={styles.libraryMeta}>
                       {preset.layout.cols}×{preset.layout.rows}
                     </span>
@@ -290,7 +316,10 @@ function DesignerInner({ context, onClose }: { context: Context; onClose: () => 
                       key={entry.id}
                       onClick={() => applyDraft(entry.layout)}
                     >
-                      <span>{new Date(entry.savedAt).toLocaleString()}</span>
+                      <PresetThumb layout={entry.layout} />
+                      <span className={styles.libraryName}>
+                        {new Date(entry.savedAt).toLocaleString()}
+                      </span>
                       <span className={styles.libraryMeta}>
                         {entry.layout.cols}×{entry.layout.rows}
                       </span>

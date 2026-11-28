@@ -1,4 +1,11 @@
-import { Grid3x3, Layout, LayoutGrid, type LucideIcon, Sidebar as SidebarIcon } from 'lucide-react'
+import {
+  Grid3x3,
+  Layout,
+  LayoutGrid,
+  type LucideIcon,
+  Sidebar as SidebarIcon,
+  SlidersHorizontal,
+} from 'lucide-react'
 
 import { useT } from '../../lib/i18n'
 import { type LayoutMode } from '../../lib/types'
@@ -22,10 +29,20 @@ export function LayoutFooter() {
   const project = useProjectsStore(selectActiveProject)
   const container = useProjectsStore(selectActiveContainer)
   const setLayoutMode = useProjectsStore((s) => s.setLayoutMode)
+  const openModal = useUiStore((s) => s.openModal_)
   if (!project || !container || container.paneIds.length < 2) return null
+  // The label opens the layout editor: presets (one row, 2×2 … 4×4) and a free canvas.
+  const organize = () => openModal('layoutDesigner', { kind: 'project', id: project.id })
   return (
     <div className={styles.layoutFooter}>
-      <span className={styles.layoutLabel}>{t('ui.sidebar.organization')}</span>
+      <button
+        type="button"
+        className={`${styles.layoutLabel} ${styles.layoutLabelBtn}`}
+        onClick={organize}
+        title={t('ui.sidebar.organizeHint')}
+      >
+        {t('ui.sidebar.organization')}
+      </button>
       <div className={styles.layoutSwitch}>
         {LAYOUTS.map((opt) => {
           const Icon = opt.Icon
@@ -43,6 +60,15 @@ export function LayoutFooter() {
             </button>
           )
         })}
+        <button
+          type="button"
+          className={styles.layoutBtn}
+          onClick={organize}
+          title={t('ui.sidebar.organizeHint')}
+          aria-label={t('ui.sidebar.organizeHint')}
+        >
+          <SlidersHorizontal size={14} />
+        </button>
       </div>
     </div>
   )

@@ -8,6 +8,24 @@ import { useUiStore } from '../../stores/uiStore'
 import { StateNotice } from '../ui/StateNotice'
 import styles from './HermesAssistant.module.css'
 
+/** The dashboard address per location, started once and shared by the warm-up and the panel. */
+const opening = new Map<string, Promise<string>>()
+
+/**
+ * Starts the dashboard (and its SSH tunnel) ahead of time, so the Panel opens at once. A failed
+ * start is forgotten, so the next try starts over.
+ */
+export function warmHermesDashboard(host: string | undefined): Promise<string> {
+  const key = host ?? ''
+  let pending = opening.get(key)
+  if (!pending) {
+    pending = hermesDashboardOpen(host)
+    opening.set(key, pending)
+    pending.catch(() => opening.delete(key))
+  }
+  return pending
+}
+
 /**
  * Hermes' own dashboard inside Athena: skills, MCP connections, tools, cron, sessions and keys.
  * It runs where Hermes runs and is reached through a local SSH tunnel when that is the VPS.
@@ -21,10 +39,15 @@ export function HermesPanel({ host }: { host: string | undefined }) {
   const open = useCallback(() => {
     setError(null)
     setUrl(null)
-    hermesDashboardOpen(host)
+    warmHermesDashboard(host)
       .then(setUrl)
       .catch((cause: unknown) => setError(String(cause)))
   }, [host])
+
+  const retry = () => {
+    opening.delete(host ?? '')
+    open()
+  }
 
   useEffect(open, [open])
 
@@ -34,7 +57,7 @@ export function HermesPanel({ host }: { host: string | undefined }) {
         kind="error"
         title={t('hermesPanel.failed')}
         hint={error}
-        onRetry={open}
+        onRetry={retry}
         action={{
           label: t('hermesAssistant.settings'),
           run: () => useUiStore.getState().openModal_('preferences', { category: 'agentAccounts' }),

@@ -13,6 +13,7 @@ import {
   latestTodos,
   type PermissionDecision,
 } from './claudeChat/protocol'
+import { tabDisplayName } from './terminalFactory'
 import type { Project } from './types'
 
 type ChatLike = {
@@ -119,7 +120,7 @@ export function locateTab(
     for (const terminal of project.terminals) {
       const tab = terminal.tabs.find((t) => t.id === tabId)
       if (tab) {
-        const title = terminal.customName ? terminal.name : tab.name || terminal.name
+        const title = tabDisplayName(project, terminal, tab)
         return { title, project: project.name, projectId: project.id, cwd: tab.cwd }
       }
     }
@@ -146,19 +147,21 @@ function lastAssistantText(chat: ChatLike): string {
 export function chatSummaries(
   chats: Record<string, ChatLike>,
   projects: Project[],
-  assistantId: string,
+  /** The title of a chat outside projects (a Hermes agent), or null for any other chat. */
+  assistantTitle: (id: string) => string | null,
 ): RelayChatSummary[] {
   const out: RelayChatSummary[] = []
   for (const [id, chat] of Object.entries(chats)) {
     if (chat.generation === null && !chat.items.length) continue
     const place = locateTab(projects, id)
-    const isAssistant = id === assistantId
+    const assistantName = place ? null : assistantTitle(id)
+    const isAssistant = assistantName !== null
     if (!place && !isAssistant) continue
     out.push({
       id,
       projectId: place?.projectId ?? null,
       assistant: isAssistant,
-      title: isAssistant ? 'Hermes' : (place?.title ?? AGENT_NAMES[chat.agent] ?? chat.agent),
+      title: assistantName ?? place?.title ?? AGENT_NAMES[chat.agent] ?? chat.agent,
       agent: chat.agent,
       project: isAssistant ? 'Assistente' : (place?.project ?? ''),
       busy: chat.busy,
@@ -198,7 +201,7 @@ export function projectChats(projects: Project[], chats: Record<string, ChatLike
             const chat = chats[tab.id]
             return {
               id: tab.id,
-              title: terminal.customName ? terminal.name : tab.name || terminal.name,
+              title: tabDisplayName(project, terminal, tab),
               agent: tab.type,
               running: Boolean(chat && chat.generation !== null),
               busy: chat?.busy ?? false,

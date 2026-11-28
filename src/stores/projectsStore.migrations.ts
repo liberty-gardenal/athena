@@ -9,6 +9,7 @@ import {
 } from '../lib/features'
 import { normalizeOrchestrationSettings } from '../lib/orchestrationSettings'
 import { recordLegacyGitFlag, recordLegacyTodosFlag } from '../lib/plugins/legacyMigration'
+import { backfillAcronyms } from '../lib/projectAcronym'
 import { normalizeProjectGrids, projectGridContainer } from '../lib/projectGrids'
 import { normalizePort } from '../lib/router9'
 import { normalizeAppIconTheme } from '../lib/themeIcons'
@@ -522,7 +523,9 @@ function migrateToV8(parsed: any): any {
 /** Migrates older files and normalizes restorable snapshots. */
 export function migrate(parsed: any): ProjectsFile {
   const base = migrateLegacy(parsed.version === 9 ? { ...parsed, version: 8 } : parsed)
-  const projects = base.projects.map((project: Project) => normalizeProjectGrids(project))
+  const projects = backfillAcronyms(
+    base.projects.map((project: Project) => normalizeProjectGrids(project)),
+  )
   const migrateSnapshot = (snapshot: WorkspaceTab['snapshot'], scoped: boolean) =>
     sanitizeWorkspaceSnapshot(
       {

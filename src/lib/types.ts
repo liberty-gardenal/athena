@@ -220,7 +220,17 @@ export type PomodoroSessionSnapshot = {
   focusTodoId: string | null
 }
 
+export type HermesAgentPrefs = {
+  label?: string
+  emoji?: string
+  color?: string
+  sessionId?: string
+  model?: string
+}
+
 export type SubTab = {
+  /** Hermes only: the Hermes profile (agent) this chat talks to; none is the main one. */
+  hermesProfile?: string
   id: string
   type: AgentType
   name: string
@@ -450,6 +460,11 @@ export type Project = {
   activeGridId?: string
   id: string
   name: string
+  /**
+   * Up to four uppercase letters or digits that tag the project's chats ("claude - ATHN") in the
+   * sidebar and on the phone. Set when the project is created; older projects get one on load.
+   */
+  acronym?: string
   /** Determines which workspace opens when the project is selected. */
   mode?: 'standard' | 'agentSandbox'
   color?: string
@@ -921,6 +936,14 @@ export type Preferences = {
   hermesServerLabel?: string
   /** The personal Hermes chat: its conversation and the provider/model picked for it. */
   hermesAssistant?: { sessionId?: string; model?: string }
+  /**
+   * The Hermes agents (profiles) as Athena shows them, keyed by profile name: a color and emoji
+   * for the avatar, a friendly label, and the conversation and model to resume. The main agent
+   * (`default`) keeps its conversation in `hermesAssistant`.
+   */
+  hermesAgents?: Record<string, HermesAgentPrefs>
+  /** The Hermes agent the view opens on; unset is the main one. */
+  hermesActiveAgent?: string
   /** Markdown vault the Second Brain indexes; unset falls back to the vault Obsidian has open. */
   secondBrainVault?: string
   /** Publishes the open chats to phones paired through the sync server's relay. Off by default. */

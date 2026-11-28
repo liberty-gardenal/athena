@@ -69,3 +69,42 @@ export function listenHermesMotor(handler: (line: string) => void): Promise<Unli
 export function hermesDashboardOpen(host: string | undefined): Promise<string> {
   return invoke('hermes_dashboard_open', { host })
 }
+
+/** A Hermes agent: one Hermes profile, with its own model, memory, skills and history. */
+export type HermesProfile = {
+  name: string
+  model: string
+  description?: string
+  displayName?: string
+}
+
+export function hermesProfiles(host: string | undefined): Promise<HermesProfile[]> {
+  return invoke('hermes_profiles', { host })
+}
+
+/** Creates an agent with the main one's keys, model and skills, then its description and SOUL. */
+export function hermesProfileCreate(
+  host: string | undefined,
+  name: string,
+  description: string,
+  instructions: string,
+): Promise<void> {
+  return invoke('hermes_profile_create', { host, name, description, instructions })
+}
+
+export function hermesProfileUpdate(
+  host: string | undefined,
+  name: string,
+  description: string,
+  instructions: string,
+): Promise<void> {
+  return invoke('hermes_profile_update', { host, name, description, instructions })
+}
+
+export function hermesProfileInstructions(host: string | undefined, name: string): Promise<string> {
+  return invoke('hermes_profile_instructions', { host, name })
+}
+
+export function hermesProfileDelete(host: string | undefined, name: string): Promise<void> {
+  return invoke('hermes_profile_delete', { host, name })
+}

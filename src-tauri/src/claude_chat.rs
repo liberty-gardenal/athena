@@ -120,6 +120,10 @@ pub struct ChatStartArgs {
     agent: Option<String>,
     /// Hermes only: an SSH host (an alias from `~/.ssh/config`) to run it on instead of here.
     remote_host: Option<String>,
+    /// Hermes only: the profile (agent) to run, `hermes -p <name>`; none or `default` is the main
+    /// one.
+    #[serde(default)]
+    hermes_profile: Option<String>,
     /// Hermes over SSH: a loopback port on this Mac (the Second Brain endpoint) that the SSH
     /// connection forwards to the same port on the server, for as long as the chat runs.
     #[serde(default)]
@@ -524,6 +528,29 @@ fn is_safe_ssh_host(host: &str) -> bool {
 /// constant: nothing from the webview reaches the remote shell.
 const REMOTE_HERMES_ACP: &str = "PATH=\"$HOME/.local/bin:$PATH\" exec hermes acp";
 
+/// A Hermes profile name as the CLI accepts it: lowercase letters, digits, `-` and `_`. Being this
+/// strict is what lets the name go into the remote command line without quoting.
+pub fn is_hermes_profile(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 40
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+        && name
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric())
+}
+
+/// `-p <name>` for a named profile; nothing for the main one.
+fn hermes_profile_args(args: &ChatStartArgs) -> Result<Vec<String>, String> {
+    match args.hermes_profile.as_deref().map(str::trim) {
+        None | Some("") | Some("default") => Ok(Vec::new()),
+        Some(name) if is_hermes_profile(name) => Ok(vec!["-p".into(), name.into()]),
+        Some(_) => Err("invalid Hermes profile".into()),
+    }
+}
+
 /// Agents whose JSON-RPC session the webview drives on stdio: Kimi Code and Hermes (ACP, Hermes
 /// here or over SSH) and Codex (its app-server).
 fn acp_launch(args: &ChatStartArgs) -> Result<(PathBuf, Vec<String>), String> {
@@ -537,6 +564,7 @@ fn acp_launch(args: &ChatStartArgs) -> Result<(PathBuf, Vec<String>), String> {
             .ok_or_else(|| KIMI_NOT_FOUND_ERROR.to_string())?;
         return Ok((program, vec!["acp".into()]));
     }
+    let profile = hermes_profile_args(args)?;
     if let Some(host) = args
         .remote_host
         .as_deref()
@@ -573,7 +601,11 @@ fn acp_launch(args: &ChatStartArgs) -> Result<(PathBuf, Vec<String>), String> {
                     "-o".into(),
                     "TCPKeepAlive=yes".into(),
                     host.to_string(),
-                    REMOTE_HERMES_ACP.into(),
+                    match profile.as_slice() {
+                        [_, name] => REMOTE_HERMES_ACP
+                            .replace("hermes acp", &format!("hermes -p {name} acp")),
+                        _ => REMOTE_HERMES_ACP.into(),
+                    },
                 ],
             ]
             .concat(),
@@ -581,7 +613,7 @@ fn acp_launch(args: &ChatStartArgs) -> Result<(PathBuf, Vec<String>), String> {
     }
     let program = cli_resolver::find_windows_cli_launcher("hermes")
         .ok_or_else(|| HERMES_NOT_FOUND_ERROR.to_string())?;
-    Ok((program, vec!["acp".into()]))
+    Ok((program, [profile, vec!["acp".into()]].concat()))
 }
 
 #[derive(Serialize)]
@@ -682,7 +714,9 @@ pub async fn hermes_remote_home(host: String) -> Result<String, String> {
     tokio::task::spawn_blocking(move || {
         let program =
             cli_resolver::find_windows_cli_launcher("ssh").ok_or("ssh is not installed")?;
+        crate::hermes_motor::ensure_ssh_master(&host);
         let output = Command::new(program)
+            .args(crate::hermes_motor::ssh_mux_args())
             .args([
                 "-T",
                 "-o",
@@ -1157,6 +1191,28 @@ mod tests {
         assert_eq!(&cli[..3], ["-T", "-o", "BatchMode=yes"]);
         assert!(cli.contains(&"ServerAliveInterval=20".to_string()));
         assert_eq!(&cli[cli.len() - 2..], ["hermes", super::REMOTE_HERMES_ACP]);
+    }
+
+    #[test]
+    fn a_hermes_agent_runs_its_own_profile() {
+        let args: super::ChatStartArgs = serde_json::from_value(serde_json::json!({
+            "id": "t", "cwd": "/tmp", "agent": "hermes", "remoteHost": "hermes",
+            "hermesProfile": "pesquisa"
+        }))
+        .unwrap();
+        if let Ok((_, cli)) = super::acp_launch(&args) {
+            assert!(cli.last().unwrap().ends_with("exec hermes -p pesquisa acp"));
+        }
+        let main: super::ChatStartArgs = serde_json::from_value(serde_json::json!({
+            "id": "t", "cwd": "/tmp", "agent": "hermes", "hermesProfile": "default"
+        }))
+        .unwrap();
+        assert!(super::hermes_profile_args(&main).unwrap().is_empty());
+        let bad: super::ChatStartArgs = serde_json::from_value(serde_json::json!({
+            "id": "t", "cwd": "/tmp", "agent": "hermes", "hermesProfile": "x; rm -rf ~"
+        }))
+        .unwrap();
+        assert!(super::hermes_profile_args(&bad).is_err());
     }
 
     #[test]

@@ -115,15 +115,88 @@
 }
 
 .body {
+  --brain-left: minmax(220px, 280px);
+  --brain-right: minmax(320px, 420px);
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(320px, 420px);
+  grid-template-columns: var(--brain-left) minmax(0, 1fr) var(--brain-right);
   min-height: 0;
 }
 
+/* The graph gets the room by default: search and note fold to slim rails until needed. */
+.body[data-search='rail'] {
+  --brain-left: 44px;
+}
+
+.body[data-note='none'] {
+  grid-template-columns: var(--brain-left) minmax(0, 1fr);
+}
+
+.body[data-note='rail'] {
+  --brain-right: 44px;
+}
+
 /* Reading wide: the note takes over the graph's space; the graph stays behind as context. */
-.body[data-note-expanded='true'] {
-  grid-template-columns: minmax(220px, 280px) minmax(0, 0.7fr) minmax(420px, 1.3fr);
+.body[data-note='wide'] {
+  grid-template-columns: var(--brain-left) minmax(0, 0.7fr) minmax(420px, 1.3fr);
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  background: var(--bg-sunken);
+  border-right: 1px solid var(--border);
+}
+
+.railRight {
+  border-right: 0;
+  border-left: 1px solid var(--border);
+}
+
+.railButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--fg-muted);
+  border-radius: var(--radius-sm);
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .railButton:hover {
+    color: var(--fg);
+    background: var(--panel-hover);
+  }
+}
+
+.railCount {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  min-width: 15px;
+  padding: 0 3px;
+  color: var(--accent-on);
+  background: var(--accent);
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+}
+
+.searchHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 8px 12px 12px;
 }
 
 .searchColumn,
@@ -144,10 +217,10 @@
 
 .searchBox {
   display: flex;
-  flex: none;
+  flex: 1;
   align-items: center;
   gap: 8px;
-  margin: 12px;
+  min-width: 0;
   padding: 0 10px;
   height: 32px;
   color: var(--fg-muted);
@@ -456,5 +529,11 @@
 @media (prefers-reduced-motion: reduce) {
   .spin {
     animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railButton {
+    transition: none;
   }
 }

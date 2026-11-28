@@ -107,7 +107,333 @@
 .chat {
   position: relative;
   flex: 1;
+  min-width: 0;
   min-height: 0;
+}
+
+/* ---- agents: the list on the side, the chosen agent's chat beside it ---- */
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.agentList {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 232px;
+  min-height: 0;
+  background: var(--bg-sunken);
+  border-right: 1px solid var(--border);
+}
+
+.agentListHead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px 6px 14px;
+}
+
+.agentListTitle {
+  flex: 1;
+  color: var(--fg-faint);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.agentSearch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin: 0 10px 6px;
+  padding: 0 8px;
+  color: var(--fg-faint);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.agentSearch input {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: 12px var(--font-sans);
+}
+
+.agentRows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 2px 6px;
+  overflow-y: auto;
+}
+
+.agentRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-md);
+}
+
+.agentRow[data-active='true'] {
+  background: color-mix(in srgb, var(--agent-hermes) 14%, transparent);
+}
+
+.agentMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 8px;
+  color: var(--fg);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.agentAvatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--agent-hermes-ink);
+  background: var(--agent-hermes);
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.agentText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agentName {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agentStatus {
+  overflow: hidden;
+  color: var(--fg-faint);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agentRow[data-state='working'] .agentStatus {
+  color: var(--agent-hermes);
+}
+
+.agentDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--agent-hermes);
+  border-radius: 50%;
+}
+
+.agentDot[data-state='working'] {
+  animation: agentPulse 1.2s ease-in-out infinite;
+}
+
+.agentDot[data-state='waiting'] {
+  background: var(--status-waiting);
+}
+
+@keyframes agentPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.agentTools {
+  position: absolute;
+  right: 6px;
+  display: none;
+  gap: 2px;
+  padding-left: 6px;
+  background: var(--bg-sunken);
+}
+
+.agentRow[data-active='true'] .agentTools {
+  background: color-mix(in srgb, var(--agent-hermes) 14%, var(--bg-sunken));
+}
+
+.agentTool {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--fg-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .agentMain:hover {
+    background: var(--panel-hover);
+  }
+
+  .agentRow:hover .agentTools,
+  .agentRow:focus-within .agentTools {
+    display: flex;
+  }
+
+  .agentTool:hover {
+    color: var(--agent-hermes);
+    background: var(--panel-hover);
+  }
+}
+
+.agentNew {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  margin: 8px 10px 12px;
+  color: var(--fg-muted);
+  background: none;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font: 500 12px var(--font-sans);
+}
+
+.agentNew:hover {
+  color: var(--agent-hermes);
+  border-color: var(--agent-hermes);
+}
+
+.agentHeaderName {
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---- new or edited agent ---- */
+
+.sheetBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(420px, 100%);
+  height: 100%;
+  padding: 16px 18px;
+  overflow-y: auto;
+  background: var(--bg-elevated);
+  border-left: 1px solid var(--border);
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sheetTitle {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sheetField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.sheetText {
+  min-height: 110px;
+  padding: 8px 10px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  resize: vertical;
+  font: 12.5px/1.5 var(--font-sans);
+}
+
+.sheetText:focus {
+  border-color: var(--agent-hermes);
+}
+
+.sheetLook {
+  display: flex;
+  gap: 16px;
+}
+
+.emojiInput {
+  width: 64px;
+  flex: none;
+  font-family: var(--font-sans);
+  text-align: center;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch[data-on='true'] {
+  border-color: var(--fg);
+}
+
+.sheetFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agentDot[data-state='working'] {
+    animation: none;
+  }
 }
 
 /* ---- opening screen ---- */
@@ -518,4 +844,16 @@
   padding: 24px;
   color: var(--agent-hermes);
   text-align: center;
+}
+
+/* The Panel stays mounted once opened; hidden keeps its page loaded behind the chat. */
+.panelHost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.panelHost[hidden] {
+  display: none;
 }

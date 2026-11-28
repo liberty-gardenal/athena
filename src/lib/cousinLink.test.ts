@@ -70,6 +70,24 @@ describe('cousin link', () => {
     expect(wings.get(claude.terminalId)?.map((terminal) => terminal.id)).toEqual([codex.terminalId])
   })
 
+  it('links an Antigravity chat as the antigravity cousin, apart from Codex', () => {
+    const { claude, codex, project } = setup()
+    const agy = makeDefaultTerminal({
+      name: 'Antigravity',
+      cwd: '/repo',
+      firstTab: { type: 'antigravity', cwd: '/repo' },
+    })
+    useProjectsStore.setState({
+      projects: [{ ...project, terminals: [...project.terminals, agy] }],
+    })
+    const agyRef = { projectId: PROJECT_ID, terminalId: agy.id, tabId: agy.tabs[0].id }
+    linkCousin(codex, claude)
+    linkCousin(agyRef, claude)
+    expect(findTab(claude.tabId)?.tab.cousins).toEqual(['codex', 'antigravity'])
+    unlinkCousin(agyRef)
+    expect(findTab(claude.tabId)?.tab.cousins).toEqual(['codex'])
+  })
+
   it('unlinking takes the cousin off the Claude chat', () => {
     const { claude, codex } = setup()
     linkCousin(codex, claude)

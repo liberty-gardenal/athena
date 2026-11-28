@@ -36,7 +36,24 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
-- `pending` · `contract` · feat(updates): updates from the Athena sync server for listed accounts; release bundles ship the helper servers
+- `pending` · `contract` · feat(hermes): Hermes agents (profiles) in a side list, a faster Panel and shared SSH connections
+  - Files: `src-tauri/src/hermes_profiles.rs`, `src-tauri/src/hermes_motor.rs` (`ensure_ssh_master`, `ssh_mux_args`), `src-tauri/src/claude_chat.rs` (`hermes_profile_args`), `src/components/HermesAssistant/HermesAgents.tsx`, `src/components/HermesAssistant/index.tsx`, `src/stores/claudeChatStore.ts` (`hermesAgentChatId`)
+  - Contract: chat start arg `hermesProfile` → `hermes -p <name> acp` (name `[a-z0-9][a-z0-9_-]{0,39}`, `default` = none); chat ids `athena-hermes-assistant` (main) and `athena-hermes:<profile>`; preferences `hermesAgents: {[profile]: {label, emoji, color, sessionId, model}}` and `hermesActiveAgent`; profiles read from `~/.hermes/profiles/*/config.yaml` (`model.default`) and `profile.yaml` (`description`, `display_name`); create = `hermes profile create <name> --clone --no-alias` then `hermes profile describe <name> --text` and `SOUL.md`; delete = `hermes profile delete <name> --yes`; SSH master `ssh -M -N -f -o ControlPath=~/.ssh/athena-mux-%C -o ControlPersist=600`, short calls `ControlMaster=no` (never Windows)
+- `pending` · `contract` · feat(projects): project acronyms and agent panes named "claude - ATHN"
+  - Files: `src/lib/projectAcronym.ts`, `src/lib/terminalFactory.ts` (`terminalTag`, `tabDisplayName`), `src/stores/projectsStore.migrations.ts` (`backfillAcronyms`), `src/components/modals/EditProjectModal.tsx`, `src/lib/remoteRelay.ts`
+  - Contract: `Project.acronym` (≤4 of `A-Z0-9`, unique, digit suffix on clashes); derived from initials of several words or first letter + consonants of one; backfilled on load; phone chat titles use the same tag
+- `pending` · `contract` · feat(chat): Antigravity chats as linkable cousins
+  - Files: `src/lib/cousinLink.ts` (`LINKABLE_COUSINS`), `src/lib/cousinBridge.ts` (`linkedCousinTabs`), `src/stores/claudeChatStore.ts` (`runTaskInChat`), `src-tauri/src/bin/athena-cousins.rs`
+  - Contract: the cousin bridge also serves `agent: "antigravity"`; a task runs as a normal turn in the linked Antigravity chat (read-only tasks carry "do not change files"), outcome = last answer when the turn's `result` arrives, 15 min limit
+- `pending` · `ui` · feat(layout): Organization opens the layout editor; one row, one column and 2×2–4×4 presets with thumbnails
+  - Files: `src/components/ProjectSidebar/LayoutFooter.tsx`, `src/lib/layoutPresets.ts`, `src/components/modals/LayoutDesignerModal.tsx`
+- `pending` · `ui` · feat(brain): Second Brain search and note fold to rails; `/` opens search
+  - Files: `src/components/SecondBrain/index.tsx`, `src/components/SecondBrain/BrainNote.tsx`, `src/components/SecondBrain/SecondBrain.module.css`
+- `pending` · `contract` · feat(brain): `brain_explore` MCP tool
+  - Files: `src-tauri/src/brain_core.rs` (`explore`, `linked_paths`)
+  - Contract: `brain_explore {query, folder?, budget? (500–8000, default 2500)}` → `{query, sections: [{path, title, heading, lines, text, truncated}], related: [path], more: [{path, heading, lines}], tokens}`; logged as `brain_explore` in usage stats
+
+- `pending` · `contract` · `e3e4de3d` feat(updates): private updates through the sync server; release bundles ship the helper servers
   - Files: `src-tauri/src/release_install.rs` (`app_update_check`, `app_update_download`), `src/lib/updater.ts`, `src/App.tsx`, `server/sync/src/updates.js`, `server/sync/src/app.js`, `scripts/build-helpers.mjs`, `src-tauri/tauri.release.conf.json`
   - Contract: updater endpoint `https://athena.kondogardenal.shop/updates/latest.json` with `Authorization: Bearer <Athena session>` (added in Rust; the token never reaches the webview); 401/403/503 → `update_sign_in` / `update_not_allowed` / `update_unavailable`; 204 = no update; installers at `/updates/download/<assetId>` → 302 to GitHub's signed URL; server env `RELEASES_REPO`, `RELEASES_TOKEN` (read-only Contents), `UPDATE_GITHUB_LOGINS`; new updater public key; open apps check every 6 h; release builds use `--config src-tauri/tauri.release.conf.json` (sidecars `athena-brain`, `athena-screen`, `athena-cousins`)
 - `pending` · `contract` · `abf2d2ef` feat(chat): image tokens in the message (`ChatImage.label`, content interleaved after each `[label]` token)

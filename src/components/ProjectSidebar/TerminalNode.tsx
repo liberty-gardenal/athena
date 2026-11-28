@@ -4,7 +4,7 @@ import { FileText, MoreHorizontal } from 'lucide-react'
 import { useTerminalStatus } from '../../hooks/useSessionStatus'
 import { useSidebarChatTitle } from '../../hooks/useSidebarChatTitle'
 import { useT } from '../../lib/i18n'
-import { sidebarTerminalDisplayName } from '../../lib/terminalFactory'
+import { sidebarTerminalDisplayName, terminalTag } from '../../lib/terminalFactory'
 import { type AgentType, type Project, type Terminal } from '../../lib/types'
 import { useProjectsStore } from '../../stores/projectsStore'
 import { Favicon } from '../Favicon'
@@ -41,7 +41,8 @@ export function TerminalNode({
 
   const activeTab = terminal.tabs.find((tab) => tab.id === terminal.activeTabId) ?? terminal.tabs[0]
   const chatTitle = useSidebarChatTitle(activeTab)
-  const displayName = sidebarTerminalDisplayName(terminal, chatTitle)
+  const displayName = sidebarTerminalDisplayName(terminal, chatTitle, terminalTag(project, terminal))
+  const rowTitle = chatTitle && chatTitle !== displayName ? `${displayName} · ${chatTitle}` : displayName
   const uniqueTypes = Array.from(new Set(terminal.tabs.map((tab) => tab.type))) as AgentType[]
   const orderedTypes =
     activeTab && uniqueTypes.length > 1
@@ -68,7 +69,7 @@ export function TerminalNode({
         e.stopPropagation()
         onMenu(e)
       }}
-      title={terminal.url || terminal.filePath || displayName}
+      title={terminal.url || terminal.filePath || rowTitle}
     >
       <span className={styles.agentStack}>
         {terminal.kind === 'web' ? (

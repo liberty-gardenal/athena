@@ -29,6 +29,7 @@ import {
   permissionModeFromArgs,
 } from '../../lib/claudeChat/protocol'
 import { installCousinBridge } from '../../lib/cousinBridge'
+import { isLinkableCousin } from '../../lib/cousinLink'
 import { type MessageKey, useT } from '../../lib/i18n'
 import {
   AGY_NOT_FOUND,
@@ -438,6 +439,7 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     agent,
     remoteHost: agent === 'hermes' ? hermesHost : undefined,
     remoteCwd: agent === 'hermes' ? hermesDir : undefined,
+    hermesProfile: agent === 'hermes' ? tab.hermesProfile : undefined,
     cwd,
     sessionId,
     model: tab.chat?.model ?? modelFromArgs(tab.extraArgs) ?? undefined,
@@ -453,7 +455,8 @@ export const ClaudeChatView = memo(function ClaudeChatView({
   optionsRef.current = optionsFor
 
   const cousinsFeature = useProjectsStore((s) => s.preferences.enabledFeatures.cousins)
-  // A Codex chat linked to a Claude chat that still exists shows the tasks Claude hands it.
+  // A Codex or Antigravity chat linked to a Claude chat that still exists shows the tasks Claude
+  // hands it.
   const linkedClaude = useProjectsStore((s) =>
     tab.cousinOf &&
     s.projects.some((p) => p.terminals.some((term) => term.tabs.some((x) => x.id === tab.cousinOf)))
@@ -993,8 +996,8 @@ export const ClaudeChatView = memo(function ClaudeChatView({
                 />
               ) : null}
               {native ? <UsageBanner accountId={tab.chat?.accountId} busy={chat.busy} /> : null}
-              {agent === 'codex' && cousinsFeature && linkedClaude ? (
-                <CousinTasks claudeTabId={linkedClaude} />
+              {isLinkableCousin(agent) && cousinsFeature && linkedClaude ? (
+                <CousinTasks claudeTabId={linkedClaude} agent={agent} />
               ) : null}
               <Composer
                 busy={chat.busy}
@@ -1031,14 +1034,19 @@ export const ClaudeChatView = memo(function ClaudeChatView({
                     : undefined
                 }
                 extraChips={
-                  agent === 'codex' && cousinsFeature ? (
+                  isLinkableCousin(agent) && cousinsFeature ? (
                     <>
                       <CousinLinkChip
                         codex={{ projectId, terminalId, tabId: tab.id }}
                         cousinOf={tab.cousinOf}
+                        agent={agent}
                       />
                       {linkedClaude ? (
-                        <SendToClaudeChip codexTabId={tab.id} claudeTabId={linkedClaude} />
+                        <SendToClaudeChip
+                          codexTabId={tab.id}
+                          claudeTabId={linkedClaude}
+                          agent={agent}
+                        />
                       ) : null}
                     </>
                   ) : undefined

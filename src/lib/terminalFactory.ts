@@ -2,6 +2,7 @@ import { nanoid } from 'nanoid'
 
 import { MAX_RECENT_PROJECT_TABS } from '../stores/projectsStore.constants'
 import { basename } from './paths'
+import { projectAcronym } from './projectAcronym'
 import type {
   AgentHandoffBootstrap,
   AgentRuntimeProfile,
@@ -196,16 +197,62 @@ export function touchTerminalUsage(terminal: Terminal, tabId = terminal.activeTa
   }
 }
 
+/** The project tag of an agent terminal: its acronym, and its place among same-agent panes. */
+export type TerminalTag = { acronym: string; ordinal: number }
+
+function activeTabOf(terminal: Terminal): SubTab | undefined {
+  return terminal.tabs.find((tab) => tab.id === terminal.activeTabId) ?? terminal.tabs[0]
+}
+
 /**
- * Sidebar rows prefer a live auto-derived title — Claude's own session title, or the active
- * sub-tab's agent-type name — over the terminal's own `name`. That makes sense for an
- * unrenamed pane, but it silently shadows an explicit rename forever, since the sub-tab name is
- * always truthy. `customName` (set only by the rename action) lets that explicit choice win.
+ * The tag for `terminal` inside `project`: "claude - ATHN" for the first Claude pane, "claude -
+ * ATHN 2" for the second. Content panes (web, file, plugin) get none.
  */
-export function sidebarTerminalDisplayName(terminal: Terminal, chatTitle: string | null): string {
+export function terminalTag(
+  project: Project,
+  terminal: Terminal,
+  tab: SubTab | undefined = activeTabOf(terminal),
+): TerminalTag | null {
+  if (terminal.kind && terminal.kind !== 'terminal') return null
+  const type = tab?.type
+  if (!type) return null
+  const peers = project.terminals.filter(
+    (other) =>
+      (!other.kind || other.kind === 'terminal') &&
+      (other.id === terminal.id || activeTabOf(other)?.type === type),
+  )
+  const ordinal = Math.max(1, peers.findIndex((other) => other.id === terminal.id) + 1)
+  return { acronym: projectAcronym(project), ordinal }
+}
+
+/** "claude - ATHN", or "claude - ATHN 2" for the second pane of the same agent. */
+export function taggedAgentName(agentName: string, tag: TerminalTag): string {
+  return `${agentName} - ${tag.acronym}${tag.ordinal > 1 ? ` ${tag.ordinal}` : ''}`
+}
+
+/**
+ * The name a sidebar row (and the phone) shows. An explicit rename (`customName`) always wins.
+ * An agent pane is named after its agent and project tag ("claude - ATHN"), so several projects
+ * stay apart at a glance; the live chat title is shown beside it, not instead of it. Without a
+ * tag the row falls back to the chat title, then the sub-tab name.
+ */
+export function sidebarTerminalDisplayName(
+  terminal: Terminal,
+  chatTitle: string | null,
+  tag?: TerminalTag | null,
+): string {
   if (terminal.customName) return terminal.name
-  const activeTab = terminal.tabs.find((tab) => tab.id === terminal.activeTabId) ?? terminal.tabs[0]
+  const activeTab = activeTabOf(terminal)
+  if (tag && activeTab) return taggedAgentName(activeTab.name || activeTab.type, tag)
   return chatTitle ?? activeTab?.name ?? terminal.name
+}
+
+/** A chat tab's name on the phone: the rename, or the agent with the project tag. */
+export function tabDisplayName(project: Project, terminal: Terminal, tab: SubTab): string {
+  if (terminal.customName) return terminal.name
+  const tag = terminalTag(project, terminal, tab)
+  const agentName = tab.name || tab.type
+  return tag ? taggedAgentName(agentName, tag) : agentName || terminal.name
 }
 
 export function pickMostRecentTab(terminal: Terminal, excludeTabId?: string): SubTab | null {

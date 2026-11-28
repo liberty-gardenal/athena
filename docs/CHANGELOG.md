@@ -10,6 +10,32 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Hermes with a team of agents.** The Hermes view lists its agents on the side, each one a Hermes
+  profile with its own model, memory, skills, instructions and history. *New agent* asks for a
+  name, what it does and how it should work, and starts it with the main agent's keys and skills.
+  Each agent keeps its own conversation, several can work at once, and the list shows which one is
+  working, waiting for you or has something unread. The phone lists them too.
+- **A faster Hermes Panel.** Athena opens the dashboard and its tunnel in the background when the
+  Hermes view opens, keeps the Panel loaded after the first visit, and reuses one SSH connection for
+  the quick calls to the server (about 0.1 s each instead of 2–3 s).
+- **Project acronyms.** Every project gets an acronym of up to four letters (older projects get one
+  on load), editable in *Edit project*. Agent panes are named after it, like *claude - ATHN*, in
+  the sidebar and on the phone; a second pane of the same agent is *claude - ATHN 2*, and a renamed
+  pane keeps its name. The chat title shows on hover.
+- **Antigravity as a cousin.** An Antigravity chat has the same *Cousin of Claude* button as Codex:
+  it folds into the Claude chat's wing, the tasks Claude hands it run live in that chat, and *Send
+  to Claude* reports what was done there directly.
+- **Organization opens the layout editor.** Clicking *Organization* in the sidebar (or the new
+  slider button beside the layouts) opens the editor with presets drawn as thumbnails, *All in one
+  row*, *All in one column* and fixed 2×2, 3×3 and 4×4 grids, and the free grid to drag and resize
+  panes on.
+- **A calmer Second Brain.** The graph takes the whole view: search folds to a slim rail (open it
+  with a click or `/`, the rail shows how many notes matched) and the note panel appears only once a
+  note is picked, and can be folded away too.
+- **`brain_explore`: the vault in one call.** Agents ask one question and get back the best sections
+  already read, the notes linked to them and what was left out, within a token budget (2,500 by
+  default), instead of a search, a read and a links call.
+
 ## [1.8.0] — 2026-11-13
 
 - **Updates for the people you share Athena with, from a private repository.** Athena asks the Athena

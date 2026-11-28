@@ -20,7 +20,7 @@ import {
 } from '../lib/tauri/cloudRelay'
 import { getProjectDefaultCwd } from '../lib/terminalFactory'
 import { AGENT_TYPE_LABELS, type BuiltinAgentType } from '../lib/types'
-import { ASSISTANT_CHAT_ID, CHAT_AGENTS, useClaudeChatStore } from '../stores/claudeChatStore'
+import { CHAT_AGENTS, hermesAgentOfChat, useClaudeChatStore } from '../stores/claudeChatStore'
 import { useCloudSyncStore } from '../stores/cloudSyncStore'
 import { useProjectsStore } from '../stores/projectsStore'
 
@@ -141,7 +141,12 @@ export function useCloudRelay(hydrated: boolean): void {
       if (!phonesConnected && !force) return
       const chats = useClaudeChatStore.getState().chats
       const projects = useProjectsStore.getState().projects
-      const list = chatSummaries(chats, projects, ASSISTANT_CHAT_ID)
+      const agents = useProjectsStore.getState().preferences.hermesAgents ?? {}
+      const list = chatSummaries(chats, projects, (id) => {
+        const agent = hermesAgentOfChat(id)
+        if (agent === null) return null
+        return agent === 'default' ? 'Hermes' : `Hermes · ${agents[agent]?.label || agent}`
+      })
       const listText = JSON.stringify(list)
       if (force || listText !== lastList) {
         lastList = listText

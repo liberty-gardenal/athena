@@ -68,6 +68,72 @@ fn remote_host(host: Option<String>) -> Result<Option<String>, String> {
     }
 }
 
+const MUX_PATH: &str = "~/.ssh/athena-mux-%C";
+
+/// Options that let the short SSH commands to the Hermes server reuse one background connection
+/// (see `ensure_ssh_master`), so a status check or the dashboard start costs ~0.1 s instead of a
+/// new 2–3 s handshake. `ControlMaster=no`: a command never becomes the master itself, because a
+/// master started from a command whose output is being read keeps that output open and the read
+/// never ends. Without a master the command simply connects on its own. Windows' OpenSSH has no
+/// multiplexing. Long-lived sessions (the ACP chat, the dashboard tunnel) keep their own connection.
+pub fn ssh_mux_args() -> Vec<String> {
+    if cfg!(windows) {
+        return Vec::new();
+    }
+    [
+        "-o",
+        "ControlMaster=no",
+        "-o",
+        &format!("ControlPath={MUX_PATH}"),
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect()
+}
+
+/// Opens the background connection to `host` when there is none: `ssh -M -N -f`, every stream
+/// closed, kept 10 minutes after its last use. Best effort; a failure only means slower commands.
+pub fn ensure_ssh_master(host: &str) {
+    if cfg!(windows) || !is_safe_ssh_host(host) {
+        return;
+    }
+    let Some(ssh) = cli_resolver::find_windows_cli_launcher("ssh") else {
+        return;
+    };
+    let path = format!("ControlPath={MUX_PATH}");
+    let alive = Command::new(&ssh)
+        .args(["-O", "check", "-o", &path, host])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success());
+    if alive {
+        return;
+    }
+    let _ = Command::new(&ssh)
+        .args([
+            "-M",
+            "-N",
+            "-f",
+            "-o",
+            &path,
+            "-o",
+            "ControlPersist=600",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=15",
+            "-o",
+            "ServerAliveInterval=30",
+            host,
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
 fn find(name: &str) -> Result<PathBuf, String> {
     cli_resolver::find_windows_cli_launcher(name).ok_or_else(|| format!("{name} is not installed"))
 }
@@ -256,7 +322,9 @@ pub async fn hermes_motor_set_key(
                  grep -v '^{variable}=' \"$f\" > \"$f.athena\"; read -r line; \
                  printf '%s\\n' \"$line\" >> \"$f.athena\"; mv \"$f.athena\" \"$f\""
             );
+            ensure_ssh_master(&host);
             let mut child = Command::new(find("ssh")?)
+                .args(ssh_mux_args())
                 .args([
                     "-T",
                     "-o",
@@ -332,6 +400,10 @@ pub async fn hermes_motor_status(host: Option<String>) -> Result<HashMap<String,
         );
         let output = match &host {
             Some(host) => Command::new(find("ssh")?)
+                .args({
+                    ensure_ssh_master(host);
+                    ssh_mux_args()
+                })
                 .args(["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", host, &script])
                 .stdin(Stdio::null())
                 .output(),
@@ -406,7 +478,7 @@ async fn wait_until_serving(port: u16) -> Result<(), String> {
         {
             return Ok(());
         }
-        tokio::time::sleep(Duration::from_millis(700)).await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
     }
     Err("the Hermes dashboard did not start in time".into())
 }
@@ -447,7 +519,9 @@ pub async fn hermes_dashboard_open(
             let host_for_start = host.clone();
             let ssh_for_start = ssh.clone();
             let started = tokio::task::spawn_blocking(move || {
+                ensure_ssh_master(&host_for_start);
                 Command::new(ssh_for_start)
+                    .args(ssh_mux_args())
                     .args([
                         "-T",
                         "-o",

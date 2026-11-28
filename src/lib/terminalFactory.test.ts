@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { sidebarTerminalDisplayName } from './terminalFactory'
-import type { Terminal } from './types'
+import { sidebarTerminalDisplayName, tabDisplayName, terminalTag } from './terminalFactory'
+import type { Project, Terminal } from './types'
 
 // A sidebar row prefers a live auto-derived title (Claude's session title, or the active
 // sub-tab's agent-type name) over Terminal.name — but an explicit rename (customName) has to
@@ -44,5 +44,47 @@ describe('sidebarTerminalDisplayName', () => {
   it('an explicit rename wins over the active sub-tab name', () => {
     const terminal = terminalWith({ name: 'tests', customName: true })
     expect(sidebarTerminalDisplayName(terminal, null)).toBe('tests')
+  })
+})
+
+describe('project tags', () => {
+  const project = (terminals: Terminal[]): Project => ({
+    id: 'p',
+    name: 'Athena',
+    acronym: 'ATHN',
+    groupId: null,
+    terminals,
+    layoutMode: 'auto',
+    collapsed: false,
+    createdAt: 0,
+  })
+
+  it('names an agent pane after its agent and the project acronym', () => {
+    const first = terminalWith({ id: 'a' })
+    const p = project([first])
+    expect(sidebarTerminalDisplayName(first, 'Fix the login bug', terminalTag(p, first))).toBe(
+      'claude - ATHN',
+    )
+  })
+
+  it('numbers the second pane of the same agent', () => {
+    const first = terminalWith({ id: 'a' })
+    const second = terminalWith({ id: 'b' })
+    const p = project([first, second])
+    expect(sidebarTerminalDisplayName(second, null, terminalTag(p, second))).toBe('claude - ATHN 2')
+  })
+
+  it('keeps a rename and leaves content panes untagged', () => {
+    const renamed = terminalWith({ id: 'a', name: 'tests', customName: true })
+    const web = terminalWith({ id: 'w', kind: 'web' })
+    const p = project([renamed, web])
+    expect(sidebarTerminalDisplayName(renamed, null, terminalTag(p, renamed))).toBe('tests')
+    expect(terminalTag(p, web)).toBeNull()
+  })
+
+  it('tags phone chat titles the same way', () => {
+    const first = terminalWith({ id: 'a' })
+    const p = project([first])
+    expect(tabDisplayName(p, first, first.tabs[0])).toBe('claude - ATHN')
   })
 })

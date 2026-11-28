@@ -17,7 +17,7 @@ vi.mock('./tauri', () => ({
 
 import { useClaudeChatStore } from '../stores/claudeChatStore'
 import { useProjectsStore } from '../stores/projectsStore'
-import { installCousinBridge, linkedCodexTabs } from './cousinBridge'
+import { installCousinBridge, linkedCousinTabs } from './cousinBridge'
 import { makeDefaultTerminal } from './terminalFactory'
 
 function setup() {
@@ -53,8 +53,8 @@ describe('cousin bridge', () => {
 
   it('finds the Codex tabs linked to a Claude chat', () => {
     const codexTab = setup()
-    expect(linkedCodexTabs('claude-tab')).toEqual([codexTab])
-    expect(linkedCodexTabs('other')).toEqual([])
+    expect(linkedCousinTabs('claude-tab')).toEqual([codexTab])
+    expect(linkedCousinTabs('other')).toEqual([])
   })
 
   it('runs the task in the linked Codex chat and answers with its outcome', async () => {

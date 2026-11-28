@@ -1,14 +1,24 @@
 /**
- * Linking a Codex chat to a Claude chat as its cousin: the Claude chat gets the `codex` cousin
- * (its athena-cousins tool) and Master mode, and the Codex tab remembers which chat leads it.
+ * Linking a Codex or Antigravity chat to a Claude chat as its cousin: the Claude chat gets that
+ * cousin (its athena-cousins tool) and Master mode, and the cousin tab remembers which chat leads
+ * it.
  */
 
 import { masterEnabled, useClaudeChatStore } from '../stores/claudeChatStore'
 import { useProjectsStore } from '../stores/projectsStore'
 import type { ChatItem } from './claudeChat/protocol'
+import { COUSIN_NAMES } from './cousins'
 import type { Project, SubTab, Terminal } from './types'
 
 export type TabRef = { projectId: string; terminalId: string; tabId: string }
+
+/** Chat agents that can be linked under a Claude chat and run its delegated tasks live. */
+export const LINKABLE_COUSINS = ['codex', 'antigravity'] as const
+export type LinkableCousin = (typeof LINKABLE_COUSINS)[number]
+
+export function isLinkableCousin(agent: string): agent is LinkableCousin {
+  return (LINKABLE_COUSINS as readonly string[]).includes(agent)
+}
 export type ClaudeChatRef = TabRef & { name: string; tab: SubTab }
 
 /** Claude tabs of a project that run as a chat (cousins reach chats only). */
@@ -75,39 +85,48 @@ function setClaudeCousins(claude: TabRef, cousins: string[]) {
   useClaudeChatStore.getState().setCousins(claude.tabId, cousins)
 }
 
-/** Whether another Codex tab still leads from this Claude chat. */
-function otherCodexLinked(claudeTabId: string, except: string): boolean {
+/** Whether another tab of the same agent still leads from this Claude chat. */
+function otherLinked(claudeTabId: string, agent: string, except: string): boolean {
   return useProjectsStore
     .getState()
     .projects.some((project) =>
       project.terminals.some((terminal) =>
-        terminal.tabs.some((tab) => tab.id !== except && tab.cousinOf === claudeTabId),
+        terminal.tabs.some(
+          (tab) => tab.id !== except && tab.type === agent && tab.cousinOf === claudeTabId,
+        ),
       ),
     )
 }
 
-export function unlinkCousin(codex: TabRef): void {
-  const current = findTab(codex.tabId)?.tab.cousinOf
+/** The cousin id a linked tab answers as (its agent); Codex for older callers. */
+function cousinAgent(ref: TabRef): string {
+  return findTab(ref.tabId)?.tab.type ?? 'codex'
+}
+
+export function unlinkCousin(cousin: TabRef): void {
+  const current = findTab(cousin.tabId)?.tab.cousinOf
+  const agent = cousinAgent(cousin)
   useProjectsStore
     .getState()
-    .setSubTabCousinOf(codex.projectId, codex.terminalId, codex.tabId, undefined)
-  if (!current || otherCodexLinked(current, codex.tabId)) return
+    .setSubTabCousinOf(cousin.projectId, cousin.terminalId, cousin.tabId, undefined)
+  if (!current || otherLinked(current, agent, cousin.tabId)) return
   const claude = findTab(current)
   if (!claude) return
   setClaudeCousins(
     claude,
-    (claude.tab.cousins ?? []).filter((id) => id !== 'codex'),
+    (claude.tab.cousins ?? []).filter((id) => id !== agent),
   )
 }
 
-export function linkCousin(codex: TabRef, claude: TabRef): void {
-  const current = findTab(codex.tabId)?.tab.cousinOf
-  if (current && current !== claude.tabId) unlinkCousin(codex)
+export function linkCousin(cousin: TabRef, claude: TabRef): void {
+  const current = findTab(cousin.tabId)?.tab.cousinOf
+  if (current && current !== claude.tabId) unlinkCousin(cousin)
+  const agent = cousinAgent(cousin)
   useProjectsStore
     .getState()
-    .setSubTabCousinOf(codex.projectId, codex.terminalId, codex.tabId, claude.tabId)
+    .setSubTabCousinOf(cousin.projectId, cousin.terminalId, cousin.tabId, claude.tabId)
   const cousins = findTab(claude.tabId)?.tab.cousins ?? []
-  if (!cousins.includes('codex')) setClaudeCousins(claude, [...cousins, 'codex'])
+  if (!cousins.includes(agent)) setClaudeCousins(claude, [...cousins, agent])
   // Claude leads: Master mode is what makes it delegate by weight, cousins included.
   if (!masterEnabled()) useClaudeChatStore.getState().setMaster(true)
 }
@@ -120,14 +139,16 @@ const clip = (text: string, limit: number) =>
   text.length > limit ? `${text.slice(0, limit).trimEnd()}…` : text
 
 /**
- * What the person did directly in a Codex chat since `afterId`, as a message for the Claude chat
- * leading it. Tasks Claude delegated are left out: Claude already has their results. Null when
- * there is nothing new.
+ * What the person did directly in a cousin chat (Codex, Antigravity) since `afterId`, as a message
+ * for the Claude chat leading it. Tasks Claude delegated are left out: Claude already has their
+ * results. Null when there is nothing new.
  */
 export function codexSummaryForClaude(
   items: readonly ChatItem[],
   afterId: string | null,
+  agent: LinkableCousin = 'codex',
 ): { text: string; lastId: string } | null {
+  const name = COUSIN_NAMES[agent]
   const start = afterId ? items.findIndex((item) => item.id === afterId) + 1 : 0
   const fresh = items.slice(start)
   if (!fresh.length) return null
@@ -161,13 +182,13 @@ export function codexSummaryForClaude(
   if (!turns.length) return null
   const lines = turns.map((turn, index) => {
     const parts = [`${index + 1}. Asked: ${clip(turn.asked.trim(), ASKED_LIMIT)}`]
-    if (turn.answer) parts.push(`   Codex answered: ${clip(turn.answer, ANSWER_LIMIT)}`)
+    if (turn.answer) parts.push(`   ${name} answered: ${clip(turn.answer, ANSWER_LIMIT)}`)
     if (turn.files.size) parts.push(`   Files edited: ${[...turn.files].join(', ')}`)
     if (turn.commands) parts.push(`   Commands run: ${turn.commands}`)
     return parts.join('\n')
   })
   const text = clip(
-    `[Codex chat update] Work done directly in the Codex chat linked to you, since the last update. Take it into account; check the files before building on them.\n\n${lines.join('\n\n')}`,
+    `[${name} chat update] Work done directly in the ${name} chat linked to you, since the last update. Take it into account; check the files before building on them.\n\n${lines.join('\n\n')}`,
     SUMMARY_LIMIT,
   )
   return { text, lastId: fresh[fresh.length - 1].id }

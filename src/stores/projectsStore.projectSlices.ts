@@ -2,6 +2,12 @@
 import { nanoid } from 'nanoid'
 
 import { getLocale, translate } from '../lib/i18n'
+import {
+  deriveAcronym,
+  normalizeAcronym,
+  projectAcronym,
+  uniqueAcronym,
+} from '../lib/projectAcronym'
 import { normalizeProjectGrids } from '../lib/projectGrids'
 import {
   clearTerminalPtyIds,
@@ -371,6 +377,7 @@ type ProjectsSlice = Pick<
   | 'unarchiveProject'
   | 'setProjectHidden'
   | 'setProjectColor'
+  | 'setProjectAcronym'
   | 'setProjectIconUrl'
   | 'setProjectDefaultCwd'
   | 'setProjectRunScript'
@@ -418,6 +425,10 @@ export function createProjectsSlice({
       const project: Project = normalizeProjectGrids({
         id: nanoid(),
         name,
+        acronym: uniqueAcronym(
+          deriveAcronym(name),
+          get().projects.map((other) => projectAcronym(other)),
+        ),
         mode,
         color,
         iconUrl,
@@ -502,6 +513,18 @@ export function createProjectsSlice({
     setProjectHidden: (id, hidden) => updateProject(id, (p) => ({ ...p, hidden })),
 
     setProjectColor: (id, color) => updateProject(id, (p) => ({ ...p, color })),
+
+    setProjectAcronym: (id, value) => {
+      const wanted = normalizeAcronym(value)
+      const project = get().projects.find((p) => p.id === id)
+      if (!project) return null
+      const taken = get()
+        .projects.filter((p) => p.id !== id)
+        .map((p) => projectAcronym(p))
+      const acronym = uniqueAcronym(wanted || deriveAcronym(project.name), taken)
+      updateProject(id, (p) => ({ ...p, acronym }))
+      return acronym
+    },
 
     setProjectDefaultCwd: (id, cwd) =>
       updateProject(id, (p) => ({ ...p, defaultCwd: cwd.trim() || undefined })),

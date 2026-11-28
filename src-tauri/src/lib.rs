@@ -47,6 +47,7 @@ mod graphify;
 mod handoff;
 mod health_probe;
 mod hermes_motor;
+mod hermes_profiles;
 mod jev;
 mod keychain;
 mod kimi_usage;
@@ -380,6 +381,11 @@ pub fn run() {
             hermes_motor::hermes_motor_set_key,
             hermes_motor::hermes_motor_status,
             hermes_motor::hermes_dashboard_open,
+            hermes_profiles::hermes_profiles,
+            hermes_profiles::hermes_profile_create,
+            hermes_profiles::hermes_profile_update,
+            hermes_profiles::hermes_profile_instructions,
+            hermes_profiles::hermes_profile_delete,
             cloud_relay::cloud_relay_start,
             cloud_relay::cloud_relay_stop,
             cloud_relay::cloud_relay_send,

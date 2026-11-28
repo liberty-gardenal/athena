@@ -2,6 +2,7 @@ import { Bot, GitBranch, GitMerge, Palette } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
+import { ACRONYM_MAX, normalizeAcronym, projectAcronym } from '../../lib/projectAcronym'
 import {
   detectProjectStack,
   gitListBranches,
@@ -12,8 +13,8 @@ import {
   worktreeRemove,
 } from '../../lib/tauri'
 import { type AgentType, GROUP_COLORS } from '../../lib/types'
-import { getProjectRepoRoot, useProjectsStore } from '../../stores/projectsStore'
 import { useMergeStore } from '../../stores/mergeStore'
+import { getProjectRepoRoot, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Dropdown } from '../ui/Dropdown'
 import { ColorPalettePopover } from './ColorPalettePopover'
@@ -32,6 +33,7 @@ export function EditProjectModal() {
 
   const renameProject = useProjectsStore((s) => s.renameProject)
   const setProjectColor = useProjectsStore((s) => s.setProjectColor)
+  const setProjectAcronym = useProjectsStore((s) => s.setProjectAcronym)
   const setProjectIconUrl = useProjectsStore((s) => s.setProjectIconUrl)
   const setWorktreeMode = useProjectsStore((s) => s.setWorktreeMode)
   const setValidationCommands = useProjectsStore((s) => s.setValidationCommands)
@@ -51,6 +53,7 @@ export function EditProjectModal() {
   )
 
   const [name, setName] = useState('')
+  const [acronym, setAcronym] = useState('')
   const [color, setColor] = useState<string>(GROUP_COLORS[0])
   const [isColorPopoverOpen, setIsColorPopoverOpen] = useState(false)
   const [iconUrl, setIconUrl] = useState('')
@@ -101,6 +104,7 @@ export function EditProjectModal() {
     seededForRef.current = project.id
 
     setName(project.name)
+    setAcronym(projectAcronym(project))
     setColor(project.color || GROUP_COLORS[0])
     setIconUrl(project.iconUrl ?? '')
     setWorktreeModeState(project.worktreeMode ?? 'gitWorktree')
@@ -214,6 +218,9 @@ export function EditProjectModal() {
     const trimmed = name.trim()
     if (trimmed && trimmed !== project.name) renameProject(project.id, trimmed)
     if (color !== project.color) setProjectColor(project.id, color)
+    if (acronym !== projectAcronym(project) || !project.acronym) {
+      setProjectAcronym(project.id, acronym)
+    }
     const trimmedUrl = iconUrl.trim()
     const newIconUrl = trimmedUrl || undefined
     if (newIconUrl !== project.iconUrl) setProjectIconUrl(project.id, newIconUrl)
@@ -329,6 +336,20 @@ export function EditProjectModal() {
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && submit()}
                 />
+              </div>
+
+              <div className={controls.field}>
+                <label className={controls.label}>{t('crud.acronymLabel')}</label>
+                <input
+                  className={controls.input}
+                  value={acronym}
+                  maxLength={ACRONYM_MAX}
+                  spellCheck={false}
+                  placeholder="ATHN"
+                  onChange={(e) => setAcronym(normalizeAcronym(e.target.value))}
+                  onKeyDown={(e) => e.key === 'Enter' && submit()}
+                />
+                <span className={controls.hint}>{t('crud.acronymHint')}</span>
               </div>
 
               <div className={controls.field}>

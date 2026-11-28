@@ -9,7 +9,11 @@ const projects = [
     id: 'p',
     name: 'Website Xandy',
     terminals: [
-      { id: 't', name: 'claude', tabs: [{ id: 'tab-1', name: 'Ajustes', cwd: '/code/site' }] },
+      {
+        id: 't',
+        name: 'claude',
+        tabs: [{ id: 'tab-1', type: 'claude', name: 'Ajustes', cwd: '/code/site' }],
+      },
     ],
   },
 ] as unknown as Project[]
@@ -52,11 +56,11 @@ describe('chatSummaries', () => {
         closed: chat({ generation: null, items: [] }),
       },
       projects,
-      'athena-hermes-assistant',
+      (id) => (id === 'athena-hermes-assistant' ? 'Hermes' : null),
     )
     expect(list.map((c) => c.id)).toEqual(['athena-hermes-assistant', 'tab-1'])
     expect(list[1]).toMatchObject({
-      title: 'Ajustes',
+      title: 'Ajustes - WX',
       project: 'Website Xandy',
       projectId: 'p',
       assistant: false,
@@ -209,7 +213,7 @@ describe('phone details', () => {
       {
         id: 'p',
         name: 'Site',
-        chats: [{ id: 'a', title: 'Ajustes', agent: 'claude', running: true, busy: true }],
+        chats: [{ id: 'a', title: 'Ajustes - SITE', agent: 'claude', running: true, busy: true }],
       },
     ])
   })

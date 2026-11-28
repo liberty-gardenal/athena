@@ -43,8 +43,8 @@ pub async fn cousins_available() -> Vec<CousinInfo> {
 }
 
 /// A `--mcp-config` file giving a Claude chat the cousins it connected; None when none of them is
-/// installed or the server binary is missing. With the chat's id, a Codex task runs inside the
-/// Codex chat linked to it when one is open in Athena.
+/// installed or the server binary is missing. With the chat's id, a Codex or Antigravity task runs
+/// inside the chat of that agent linked to it when one is open in Athena.
 #[tauri::command]
 pub async fn cousins_mcp_config_path(
     cousins: Vec<String>,

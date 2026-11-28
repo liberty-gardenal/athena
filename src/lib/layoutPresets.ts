@@ -1,7 +1,8 @@
 import { autoGridLayout } from './gridLayout'
 import type { GridCell, GridLayout } from './types'
 
-export type LayoutPresetId = 'balanced' | 'columns' | 'rows' | 'focus-left' | 'focus-top'
+export type LayoutPresetId =
+  'balanced' | 'columns' | 'rows' | 'focus-left' | 'focus-top' | 'grid-2' | 'grid-3' | 'grid-4'
 
 export type LayoutPresetLabel =
   | 'mod.layoutPresetBalanced'
@@ -9,11 +10,23 @@ export type LayoutPresetLabel =
   | 'mod.layoutPresetRows'
   | 'mod.layoutPresetFocusLeft'
   | 'mod.layoutPresetFocusTop'
+  | 'mod.layoutPresetGrid'
 
 export type LayoutPreset = {
   id: LayoutPresetId
   label: LayoutPresetLabel
+  /** Values for the label, such as the size of a fixed grid. */
+  params?: Record<string, string | number>
   layout: GridLayout
+}
+
+/**
+ * A fixed N×N grid: the panes fill it in reading order and the rest stays free, so a pane can be
+ * dragged anywhere on it. Grows by rows when there are more panes than cells.
+ */
+function fixedGrid(childIds: string[], size: number): GridLayout {
+  const auto = autoGridLayout(childIds, size)
+  return { ...auto, cols: size, rows: Math.max(size, auto.rows) }
 }
 
 export function createLayoutPresets(childIds: string[]): LayoutPreset[] {
@@ -61,5 +74,11 @@ export function createLayoutPresets(childIds: string[]): LayoutPreset[] {
       label: 'mod.layoutPresetFocusTop',
       layout: { cols: focusRows, rows: childIds.length > 1 ? 2 : 1, cells: focusTopCells },
     },
+    ...([2, 3, 4] as const).map((size) => ({
+      id: `grid-${size}` as const,
+      label: 'mod.layoutPresetGrid' as const,
+      params: { size: `${size}×${size}` },
+      layout: fixedGrid(childIds, size),
+    })),
   ]
 }

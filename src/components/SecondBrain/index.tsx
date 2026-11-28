@@ -1,4 +1,4 @@
-import { Brain, FolderOpen, RefreshCw, Search } from 'lucide-react'
+import { Brain, FileText, FolderOpen, PanelLeftClose, RefreshCw, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { pickDirectory } from '../../lib/dialog'
@@ -12,6 +12,25 @@ import styles from './SecondBrain.module.css'
 
 /** Waits for a pause in typing so every keystroke is not a query. */
 const SEARCH_DEBOUNCE_MS = 180
+
+/** Remembers whether the search panel was left open (this computer only). */
+const SEARCH_OPEN_KEY = 'athena.brain.searchOpen'
+
+function readSearchOpen(): boolean {
+  try {
+    return window.localStorage.getItem(SEARCH_OPEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeSearchOpen(open: boolean) {
+  try {
+    window.localStorage.setItem(SEARCH_OPEN_KEY, open ? '1' : '0')
+  } catch {
+    // Storage may be unavailable; the panel still works for this session.
+  }
+}
 
 function formatTokens(value: number): string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
@@ -60,7 +79,7 @@ function Setup() {
   )
 }
 
-function SearchColumn() {
+function SearchColumn({ onCollapse }: { onCollapse: () => void }) {
   const t = useT()
   const query = useBrainStore((s) => s.query)
   const results = useBrainStore((s) => s.results)
@@ -86,16 +105,30 @@ function SearchColumn() {
 
   return (
     <aside className={styles.searchColumn} aria-label={t('brain.searchLabel')}>
-      <label className={styles.searchBox}>
-        <Search size={14} />
-        <input
-          autoFocus
-          value={draft}
-          placeholder={t('brain.searchPlaceholder')}
-          onChange={(event) => onChange(event.target.value)}
-          aria-label={t('brain.searchLabel')}
-        />
-      </label>
+      <div className={styles.searchHead}>
+        <label className={styles.searchBox}>
+          <Search size={14} />
+          <input
+            autoFocus
+            value={draft}
+            placeholder={t('brain.searchPlaceholder')}
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !draft) onCollapse()
+            }}
+            aria-label={t('brain.searchLabel')}
+          />
+        </label>
+        <button
+          type="button"
+          className={styles.iconButton}
+          onClick={onCollapse}
+          title={t('brain.hideSearch')}
+          aria-label={t('brain.hideSearch')}
+        >
+          <PanelLeftClose size={14} />
+        </button>
+      </div>
       <div className={styles.results}>
         {draft.trim() && !searching && results.length === 0 ? (
           <span className={styles.muted}>{t('brain.noResults')}</span>
@@ -143,6 +176,32 @@ export function SecondBrain() {
   const enabled = useProjectsStore((s) => s.preferences.enabledFeatures.secondBrain)
   const chosenVault = useProjectsStore((s) => s.preferences.secondBrainVault)
   const [noteExpanded, setNoteExpanded] = useState(false)
+  const [searchOpen, setSearchOpenState] = useState(readSearchOpen)
+  const [noteHidden, setNoteHidden] = useState(false)
+  const setSearchOpen = (open: boolean) => {
+    setSearchOpenState(open)
+    writeSearchOpen(open)
+  }
+
+  // Picking a note (in the graph, a result or a link) shows it again.
+  useEffect(() => {
+    if (selected) setNoteHidden(false)
+  }, [selected])
+
+  // "/" opens the search from anywhere in the view, as in Obsidian and most docs sites.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, [contenteditable="true"]')) return
+      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault()
+        setSearchOpenState(true)
+        writeSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     if (enabled) void open()
@@ -256,8 +315,27 @@ export function SecondBrain() {
           />
         </div>
       )}
-      <div className={styles.body} data-note-expanded={noteExpanded}>
-        <SearchColumn />
+      <div
+        className={styles.body}
+        data-search={searchOpen ? 'open' : 'rail'}
+        data-note={!selected ? 'none' : noteHidden ? 'rail' : noteExpanded ? 'wide' : 'open'}
+      >
+        {searchOpen ? (
+          <SearchColumn onCollapse={() => setSearchOpen(false)} />
+        ) : (
+          <nav className={styles.rail} aria-label={t('brain.searchLabel')}>
+            <button
+              type="button"
+              className={styles.railButton}
+              onClick={() => setSearchOpen(true)}
+              title={`${t('brain.searchLabel')} (/)`}
+              aria-label={t('brain.searchLabel')}
+            >
+              <Search size={15} />
+              {results.length ? <span className={styles.railCount}>{results.length}</span> : null}
+            </button>
+          </nav>
+        )}
         <main className={styles.graphArea}>
           {graph && graph.nodes.length > 0 ? (
             <>
@@ -280,7 +358,25 @@ export function SecondBrain() {
             <StateNotice kind="empty" title={t('brain.emptyGraph')} />
           )}
         </main>
-        <BrainNote expanded={noteExpanded} onToggleExpand={() => setNoteExpanded((v) => !v)} />
+        {!selected ? null : noteHidden ? (
+          <nav className={`${styles.rail} ${styles.railRight}`} aria-label={t('brain.showNote')}>
+            <button
+              type="button"
+              className={styles.railButton}
+              onClick={() => setNoteHidden(false)}
+              title={t('brain.showNote')}
+              aria-label={t('brain.showNote')}
+            >
+              <FileText size={15} />
+            </button>
+          </nav>
+        ) : (
+          <BrainNote
+            expanded={noteExpanded}
+            onToggleExpand={() => setNoteExpanded((v) => !v)}
+            onHide={() => setNoteHidden(true)}
+          />
+        )}
       </div>
     </div>
   )

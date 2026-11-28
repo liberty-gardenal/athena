@@ -740,6 +740,18 @@
   letter-spacing: 0.06em;
 }
 
+.layoutLabelBtn {
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.layoutLabelBtn:hover {
+  color: var(--fg);
+}
+
 .layoutSwitch {
   display: flex;
   flex-shrink: 0;
