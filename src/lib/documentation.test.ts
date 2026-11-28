@@ -67,15 +67,18 @@ describe('security and privacy documentation', () => {
     const readmeText = normalize(readme)
     const overviewText = normalize(overview)
 
+    // The README is in Brazilian Portuguese; these are the same qualifications, in its words.
     expect(readmeText).toContain(
-      '“Local-first” describes workspace persistence, not an internet-free guarantee',
+      '“Local-first” fala de onde ficam os seus dados de trabalho, não é uma garantia de funcionar sem internet',
     )
-    expect(readmeText).toContain('update checks and provider usage polling are on by default')
-    expect(readmeText).toContain('Manual GitHub Gist Sync is already available')
-    expect(readmeText).toContain('Redaction is best effort')
-    expect(readmeText).toContain('unencrypted HTTP/WebSocket transport')
-    expect(readmeText).toContain('Clean profiles are read-only')
-    expect(readmeText).not.toContain('This is a false positive')
+    expect(readmeText).toContain(
+      'a busca por atualizações e a consulta de uso dos provedores vêm ligadas',
+    )
+    expect(readmeText).toContain('a sincronização manual por GitHub Gist já está disponível')
+    expect(readmeText).toContain('A limpeza é feita da melhor forma possível')
+    expect(readmeText).toContain('HTTP/WebSocket sem criptografia')
+    expect(readmeText).toContain('Perfis novos só leem')
+    expect(readmeText).not.toContain('é um alarme falso')
     expect(overviewText).toContain('root-level `logs/`')
     expect(overviewText).toContain('plaintext credential storage')
   })

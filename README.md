@@ -99,7 +99,8 @@ O passo a passo detalhado, explicando cada aviso, com uma tabela de problemas co
 [página da versão](https://github.com/liberty-gardenal/athena/releases/latest).
 
 > [!WARNING]
-> **Se o antivírus do Windows apagar o Athena** (`Trojan:Win32/Bearfoos.A!ml`): é um alarme falso. O
+> **Se o antivírus do Windows apagar o Athena** (`Trojan:Win32/Bearfoos.A!ml`): costuma ser um alarme
+> falso. O
 > `!ml` quer dizer que foi um palpite automático, e um app que abre terminais confunde esse palpite.
 > Para recuperar: **Segurança do Windows → Proteção contra vírus e ameaças → Histórico de proteção →
 > Ações → Restaurar**, depois adicione a pasta `%LOCALAPPDATA%\Athena` nas **Exclusões**. Só faça
@@ -129,8 +130,9 @@ compartilham: os programas (CLIs), os servidores MCP, as skills e as conversas q
 para o outro.
 
 Funciona no Windows, no macOS e no Linux, guarda tudo no seu computador primeiro, e é feito com
-Tauri, Rust, React e `xterm.js`. "Guardar tudo no computador primeiro" fala de onde ficam os seus
-dados de trabalho, não quer dizer que o app nunca usa a internet; o
+Tauri, Rust, React e `xterm.js`. “Local-first” fala de onde ficam os seus dados de trabalho, não é
+uma garantia de funcionar sem internet: a busca por atualizações e a consulta de uso dos provedores
+vêm ligadas, e a sincronização manual por GitHub Gist já está disponível. O
 [guia de privacidade](./docs/PRIVACY.md) explica o que vai para a rede.
 
 ## Agentes
@@ -254,7 +256,9 @@ JavaScript puro, sem etapa de build; o [guia de plugins](docs/PLUGINS.md) tem o 
 - **Ditado por voz** com um modelo que roda no computador, e **Conta Athena** que sincroniza suas
   preferências e projetos entre computadores. Os dois são opcionais.
 - **Celular:** acompanhe e responda os agentes pelo celular, pela nuvem ou pela rede local (pareado
-  por QR code). Vem desligado.
+  por QR code). Vem desligado. Pela rede local a conexão usa HTTP/WebSocket sem criptografia, então
+  ligue só numa rede confiável. Perfis novos só leem; responder aos agentes exige ligar a entrada à
+  parte.
 - **Spotify** tocando agora, com as credenciais do seu próprio app do Spotify em **Preferências →
   Spotify**.
 
