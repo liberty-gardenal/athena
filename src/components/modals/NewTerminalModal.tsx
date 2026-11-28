@@ -2,7 +2,6 @@ import {
   Folder,
   FolderSearch,
   Grid2X2,
-  ListChecks,
   ShieldCheck,
   SquareTerminal,
   Waypoints,
@@ -26,7 +25,6 @@ import { DEFAULT_GRID_ID } from '../../lib/projectGrids'
 import { router9SupportsAgent } from '../../lib/router9'
 import { isShellAgentType, type AgentRuntimeProfile, type AgentType } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
-import { enableOrchestratorFeature } from '../../lib/orchestratorUsageAccess'
 import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
 import { AgentIcon } from '../icons/AgentIcons'
@@ -36,12 +34,8 @@ import styles from './NewTerminalModal.module.css'
 import { RowSelect, type RowSelectOption } from './RowSelect'
 import { WslPathPicker } from './WslPathPicker'
 
-const PLANNER_AGENTS: AgentType[] = ['claude', 'codex']
-
 const BROWSE_OPTION = '__browse__'
 const UNGROUPED_GRID = '__ungrouped__'
-
-type SessionMode = 'terminal' | 'orchestration'
 
 function shortenPath(path: string): string {
   const segments = pathSegments(path)
@@ -63,8 +57,6 @@ export function NewTerminalModal() {
   } | null
   const closeModal = useUiStore((s) => s.closeModal)
   const createAgentTerminal = useProjectsStore((s) => s.createAgentTerminal)
-  const createOrchestratorPane = useProjectsStore((s) => s.createOrchestratorPane)
-  const groupPanes = useProjectsStore((s) => s.groupPanes)
   const alwaysStartUnrestricted = useProjectsStore((s) => s.preferences.alwaysStartUnrestricted)
   const setPreferences = useProjectsStore((s) => s.setPreferences)
   const project = useProjectsStore((s) =>
@@ -79,9 +71,7 @@ export function NewTerminalModal() {
 
   const router9 = useRouter9Runtime(open)
   const [useRouter9, setUseRouter9] = useState(false)
-  const [mode, setMode] = useState<SessionMode>('terminal')
   const [type, setType] = useState<AgentType>('claude')
-  const [goal, setGoal] = useState('')
   const [createMore, setCreateMore] = useState(false)
   const [runtimeProfile, setRuntimeProfile] = useState<AgentRuntimeProfile>('lean')
   const [cwd, setCwd] = useState('')
@@ -95,10 +85,6 @@ export function NewTerminalModal() {
   const visibleAgents = allAgents.filter(
     (agent) => isAgentEnabled(enabled, agent.type) && (!only || only.includes(agent.type)),
   )
-  const plannerAgents = visibleAgents.filter((a) => PLANNER_AGENTS.includes(a.type))
-  const canOrchestrate = !isPlannerContext && plannerAgents.length > 0
-  const orchestrating = canOrchestrate && mode === 'orchestration'
-  const modeAgents = orchestrating ? plannerAgents : visibleAgents
   const defaultType =
     visibleAgents.find((agent) => agent.type === 'claude')?.type ??
     visibleAgents[0]?.type ??
@@ -129,8 +115,6 @@ export function NewTerminalModal() {
     if (!open) return
     setCwd(inheritedCwd)
     setType(defaultType)
-    setMode('terminal')
-    setGoal('')
     setCreateMore(false)
     setRunAsAdmin(false)
     setUseRouter9(router9.config.defaultForNewAgents)
@@ -162,8 +146,6 @@ export function NewTerminalModal() {
 
   const reset = () => {
     setType(defaultType)
-    setMode('terminal')
-    setGoal('')
     setCreateMore(false)
     setRuntimeProfile('lean')
     setUseRouter9(false)
@@ -201,7 +183,6 @@ export function NewTerminalModal() {
     const finalCwd = cwd.trim() || inheritedCwd
     const flag = resolveUnrestrictedFlag(type)
     const extraArgs = unrestricted[type] && flag ? [flag] : undefined
-    const trimmedGoal = goal.trim()
     const creation = {
       name: finalName,
       cwd: finalCwd,
@@ -209,25 +190,17 @@ export function NewTerminalModal() {
         type,
         cwd: finalCwd,
         extraArgs,
-        runAsAdmin: type === 'shell' && !orchestrating && runAsAdmin,
+        runAsAdmin: type === 'shell' && runAsAdmin,
         runtimeProfile,
         useRouter9: routingAvailable && useRouter9,
-        initialInput: orchestrating && trimmedGoal ? trimmedGoal : undefined,
       },
     }
-    // The planner must receive the orchestration MCP config on its first mount. Update the feature
-    // before adding the terminal so no restart is needed.
-    if (orchestrating) enableOrchestratorFeature()
     setPreferences({ lastTerminalCreation: creation })
-    const terminal = await createAgentTerminal(context.projectId, {
+    await createAgentTerminal(context.projectId, {
       ...creation,
       gridId: selectedGridId === UNGROUPED_GRID ? undefined : selectedGridId,
     })
-    if (orchestrating) {
-      const canvas = createOrchestratorPane(context.projectId, finalCwd)
-      groupPanes(context.projectId, [terminal.id, canvas.id], { kind: 'orchestration' })
-    }
-    if (createMore && !orchestrating) return
+    if (createMore) return
     reset()
     closeModal()
   }
@@ -239,28 +212,7 @@ export function NewTerminalModal() {
     if (dir) setCwd(dir)
   }
 
-  const chooseMode = (next: SessionMode) => {
-    setMode(next)
-    const allowed = next === 'orchestration' ? plannerAgents : visibleAgents
-    if (!allowed.some((agent) => agent.type === type)) setType(allowed[0]?.type ?? defaultType)
-  }
-
-  const modeOptions: RowSelectOption[] = [
-    {
-      value: 'terminal',
-      title: t('term.openAsTerminal'),
-      description: t('term.openAsTerminalDesc'),
-      icon: <SquareTerminal size={15} />,
-    },
-    {
-      value: 'orchestration',
-      title: t('term.openAsOrchestration'),
-      description: t('term.openAsOrchestrationDesc'),
-      icon: <Workflow size={15} />,
-    },
-  ]
-
-  const agentOptions: RowSelectOption[] = modeAgents.map((agent) => ({
+  const agentOptions: RowSelectOption[] = visibleAgents.map((agent) => ({
     value: agent.type,
     title: agent.label,
     icon: <AgentIcon type={agent.type} size={17} theme={terminalTheme} />,
@@ -309,20 +261,18 @@ export function NewTerminalModal() {
       width={500}
       footer={
         <>
-          {!orchestrating ? (
-            <button
-              type="button"
-              className={styles.createMore}
-              aria-pressed={createMore}
-              onClick={() => setCreateMore((value) => !value)}
-            >
-              <span
-                className={`${styles.switchTrack} ${createMore ? styles.switchTrackOn : ''}`}
-                aria-hidden="true"
-              />
-              {t('term.createMore')}
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className={styles.createMore}
+            aria-pressed={createMore}
+            onClick={() => setCreateMore((value) => !value)}
+          >
+            <span
+              className={`${styles.switchTrack} ${createMore ? styles.switchTrackOn : ''}`}
+              aria-hidden="true"
+            />
+            {t('term.createMore')}
+          </button>
           <span className={styles.footerFill} />
           <button type="button" className={controls.btn} onClick={closeModal}>
             {t('term.cancel')}
@@ -333,9 +283,7 @@ export function NewTerminalModal() {
             onClick={() => void submit()}
             disabled={!context?.projectId}
           >
-            {orchestrating
-              ? t('term.createOrchestration')
-              : t('term.openAgent', { agent: selectedAgent.label })}
+            {t('term.openAgent', { agent: selectedAgent.label })}
             <span className={styles.shortcut}>{formatShortcut('Ctrl+↵')}</span>
           </button>
         </>
@@ -352,47 +300,25 @@ export function NewTerminalModal() {
             </div>
           ) : null}
 
-          {canOrchestrate ? (
-            <div className={styles.field}>
-              <span className={styles.fieldLabel}>
-                <span className={styles.fieldLabelText}>{t('term.openAs')}</span>
-              </span>
-              <RowSelect
-                field="mode"
-                autoFocus
-                ariaLabel={t('term.openAs')}
-                value={mode}
-                options={modeOptions}
-                onChange={(value) => chooseMode(value as SessionMode)}
-                icon={orchestrating ? <Workflow size={15} /> : <SquareTerminal size={15} />}
-                title={orchestrating ? t('term.openAsOrchestration') : t('term.openAsTerminal')}
-                side={
-                  orchestrating ? t('term.openAsOrchestrationSide') : t('term.openAsTerminalSide')
-                }
-              />
-            </div>
-          ) : null}
-
           <div className={styles.field}>
             <span className={styles.fieldLabel}>
               <span className={styles.fieldLabelText}>
-                {orchestrating || isPlannerContext ? t('term.plannerLabel') : t('term.agentLabel')}
+                {isPlannerContext ? t('term.plannerLabel') : t('term.agentLabel')}
               </span>
             </span>
             <RowSelect
               field="agent"
-              autoFocus={!canOrchestrate}
-              ariaLabel={orchestrating ? t('term.plannerLabel') : t('term.agentLabel')}
+              autoFocus
+              ariaLabel={t('term.agentLabel')}
               value={type}
               options={agentOptions}
               onChange={(value) => setType(value as AgentType)}
               icon={<AgentIcon type={type} size={17} theme={terminalTheme} />}
               title={selectedAgent.label}
-              side={orchestrating ? t('term.plannerSide') : undefined}
             />
           </div>
 
-          {isWindows() && type === 'shell' && !orchestrating ? (
+          {isWindows() && type === 'shell' ? (
             <button
               type="button"
               className={`${styles.permissionToggle} ${runAsAdmin ? styles.permissionToggleActive : ''}`}
@@ -416,9 +342,7 @@ export function NewTerminalModal() {
 
           <div className={styles.field}>
             <span className={styles.fieldLabel}>
-              <span className={styles.fieldLabelText}>
-                {orchestrating ? t('term.projectLabel') : t('term.folderLabel')}
-              </span>
+              <span className={styles.fieldLabelText}>{t('term.folderLabel')}</span>
               <button type="button" className={styles.fieldAction} onClick={() => void browse()}>
                 {t('term.chooseFolder')}
               </button>
@@ -426,7 +350,7 @@ export function NewTerminalModal() {
             </span>
             <RowSelect
               field="folder"
-              ariaLabel={orchestrating ? t('term.projectLabel') : t('term.folderLabel')}
+              ariaLabel={t('term.folderLabel')}
               value={cwd}
               options={folderOptions}
               onChange={(value) => {
@@ -443,26 +367,6 @@ export function NewTerminalModal() {
               </span>
             ) : null}
           </div>
-
-          {orchestrating ? (
-            <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="new-terminal-goal">
-                <span className={styles.fieldLabelText}>{t('term.goalLabel')}</span>
-                <span className={styles.fieldNote}>{t('term.optional')}</span>
-              </label>
-              <div className={styles.goalRow}>
-                <ListChecks size={15} className={styles.goalIcon} />
-                <textarea
-                  id="new-terminal-goal"
-                  className={styles.goalInput}
-                  rows={2}
-                  value={goal}
-                  onChange={(event) => setGoal(event.target.value)}
-                  placeholder={t('term.goalPlaceholder')}
-                />
-              </div>
-            </div>
-          ) : null}
         </div>
 
         <details className={styles.advanced}>

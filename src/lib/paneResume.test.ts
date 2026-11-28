@@ -8,7 +8,6 @@ vi.mock('./tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./tauri')>()),
   agentHooksSettingsPath: vi.fn(async () => 'C:\\Temp\\hooks.json'),
   restartPty: vi.fn(async ({ id }: { id: string }) => ({ id })),
-  orchestratorMcpConfigPath: vi.fn(async () => 'C:\\Temp\\orchestrator-mcp.json'),
   playwrightMcpConfigPath: vi.fn(async () => 'C:\\Temp\\playwright-mcp.json'),
   graphifyMcpConfigPath: vi.fn(async () => 'C:\\Temp\\graphify-mcp.json'),
   graphifyEnsureGraph: vi.fn(async () => undefined),
@@ -22,13 +21,13 @@ beforeEach(() => {
   useProjectsStore.setState({
     preferences: {
       ...preferences,
-      enabledFeatures: { ...preferences.enabledFeatures, orchestrator: true, playwright: true },
+      enabledFeatures: { ...preferences.enabledFeatures, playwright: true },
     },
   })
 })
 
-// Claude takes its MCP servers per launch; a resumed pane that drops them can no longer delegate
-// or reach its other tools (#248).
+// Claude takes its MCP servers per launch; a resumed pane that drops them can no longer reach its
+// tools (#248).
 describe('resumeSessionInPane', () => {
   it('relaunches Claude with its MCP servers', async () => {
     await resumeSessionInPane({
@@ -44,7 +43,6 @@ describe('resumeSessionInPane', () => {
     const args = vi.mocked(restartPty).mock.calls[0][0].extraArgs ?? []
     expect(args).toContain('--resume')
     const configs = args.flatMap((arg, index) => (args[index - 1] === '--mcp-config' ? [arg] : []))
-    expect(configs.join(' ')).toContain('C:\\Temp\\orchestrator-mcp.json')
     expect(configs.join(' ')).toContain('C:\\Temp\\playwright-mcp.json')
   })
 })

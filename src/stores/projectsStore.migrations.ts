@@ -7,7 +7,6 @@ import {
   legacyTodosFeatureFlag,
   normalizeEnabledFeatures,
 } from '../lib/features'
-import { normalizeOrchestrationSettings } from '../lib/orchestrationSettings'
 import { recordLegacyGitFlag, recordLegacyTodosFlag } from '../lib/plugins/legacyMigration'
 import { backfillAcronyms } from '../lib/projectAcronym'
 import { normalizeProjectGrids, projectGridContainer } from '../lib/projectGrids'
@@ -164,7 +163,6 @@ export function normalizePreferences(raw: LegacyPreferences | undefined): Prefer
     customAgents: sanitizeCustomAgents((raw as { customAgents?: unknown })?.customAgents ?? []),
     enabledFeatures: normalizeEnabledFeatures(raw),
     usageAccess: normalizeUsageAccess(raw?.usageAccess),
-    orchestration: normalizeOrchestrationSettings(preferences.orchestration),
     leftSidebarVisible: raw?.leftSidebarVisible ?? true,
     rightSidebarVisible: raw?.rightSidebarVisible ?? true,
     leftSidebarWidth: Math.min(380, Math.max(220, Math.round(raw?.leftSidebarWidth ?? 286))),
@@ -520,11 +518,32 @@ function migrateToV8(parsed: any): any {
   }
 }
 
+/**
+ * The orchestration board was removed: its panes (`kind: 'orchestrator'`) and the pane groups that
+ * paired a planner with its board leave saved projects, and the planner pane stays as a normal one.
+ */
+export function withoutOrchestration(project: Project): Project {
+  const gone = new Set(
+    project.terminals
+      .filter((terminal) => (terminal.kind as string | undefined) === 'orchestrator')
+      .map((terminal) => terminal.id),
+  )
+  const groups = project.paneGroups?.filter(
+    (group) => (group as { kind?: string }).kind !== 'orchestration',
+  )
+  if (!gone.size && groups?.length === project.paneGroups?.length) return project
+  return {
+    ...project,
+    terminals: project.terminals.filter((terminal) => !gone.has(terminal.id)),
+    ...(project.paneGroups ? { paneGroups: groups } : {}),
+  }
+}
+
 /** Migrates older files and normalizes restorable snapshots. */
 export function migrate(parsed: any): ProjectsFile {
   const base = migrateLegacy(parsed.version === 9 ? { ...parsed, version: 8 } : parsed)
   const projects = backfillAcronyms(
-    base.projects.map((project: Project) => normalizeProjectGrids(project)),
+    base.projects.map((project: Project) => normalizeProjectGrids(withoutOrchestration(project))),
   )
   const migrateSnapshot = (snapshot: WorkspaceTab['snapshot'], scoped: boolean) =>
     sanitizeWorkspaceSnapshot(

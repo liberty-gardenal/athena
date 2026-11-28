@@ -37,7 +37,6 @@ type TerminalsSlice = Pick<
   | 'createDiffPane'
   | 'createWebPane'
   | 'createGraphifyPane'
-  | 'createOrchestratorPane'
   | 'createPluginPane'
   | 'renameTerminal'
   | 'setBrowserEngine'
@@ -276,48 +275,6 @@ export function createTerminalsSlice({
         lastUsedAt: Date.now(),
         kind: 'plugin',
         pluginId,
-      }
-      update((state) => {
-        const projects = state.projects.map((p) =>
-          p.id === projectId ? { ...p, terminals: [...p.terminals, pane] } : p,
-        )
-        const project = projects.find((p) => p.id === projectId)
-        const layout = project?.layoutMode ?? 'auto'
-        const existing = state.workspace.containers.find((c) => c.projectId === projectId)
-        const containers = existing
-          ? state.workspace.containers.map((c) =>
-              c.projectId === projectId
-                ? { ...c, paneIds: [...c.paneIds, pane.id], lastUsedAt: Date.now() }
-                : c,
-            )
-          : [...state.workspace.containers, newContainer(projectId, [pane.id], layout)]
-        return {
-          projects,
-          workspace: {
-            ...state.workspace,
-            containers,
-            recentProjectIds: rememberProjectTab(state.workspace.recentProjectIds, projectId),
-            recentTabs: rememberWorkspaceTab(state.workspace.recentTabs, {
-              kind: 'project',
-              id: projectId,
-            }),
-          },
-        }
-      })
-      return pane
-    },
-
-    createOrchestratorPane: (projectId, cwd) => {
-      const pane: Terminal = {
-        id: `orchestrator-${nanoid()}`,
-        name: 'Orchestration',
-        cwd,
-        tabs: [],
-        activeTabId: '',
-        disabled: false,
-        laneVisible: true,
-        lastUsedAt: Date.now(),
-        kind: 'orchestrator',
       }
       update((state) => {
         const projects = state.projects.map((p) =>
@@ -918,7 +875,7 @@ export function createContainersSlice({ get, update, updateContainer }: SliceCtx
         return { ...c, paneIds: next }
       }),
 
-    groupPanes: (projectId, paneIds, options) =>
+    groupPanes: (projectId, paneIds) =>
       update((state) => {
         const project = state.projects.find((p) => p.id === projectId)
         const validIds = [...new Set(paneIds)].filter((id) =>
@@ -932,13 +889,9 @@ export function createContainersSlice({ get, update, updateContainer }: SliceCtx
           ...new Set(absorbed.flatMap((group) => group.paneIds).concat(validIds)),
         ]
         const remaining = groups.filter((group) => !absorbed.includes(group))
-        const kind = options?.kind ?? absorbed.find((group) => group.kind)?.kind
-        const plannerId = options?.plannerId ?? absorbed.find((group) => group.plannerId)?.plannerId
         remaining.push({
           id: `pane-group-${Date.now()}`,
           paneIds: expandedIds,
-          ...(kind ? { kind } : {}),
-          ...(plannerId ? { plannerId } : {}),
         })
         return {
           projects: state.projects.map((p) =>

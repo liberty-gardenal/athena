@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 const HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 9123;
@@ -401,10 +401,6 @@ fn ps_escape(value: &str) -> String {
     value.replace('\'', "''")
 }
 
-fn toml_string(value: &str) -> String {
-    toml_edit::Value::from(value).to_string()
-}
-
 /// Codex CLI hooks only run `command`/`commandWindows` handlers — there is no built-in http type
 /// like Claude Code's, so a PowerShell forwarder is piped Codex's hook JSON on stdin. One script
 /// per install, never per terminal or per port: Codex asks to trust .codex/config.toml again
@@ -426,105 +422,6 @@ fn write_codex_hook_forwarder(port: u16) -> Result<PathBuf, String> {
         std::env::temp_dir().join(format!("athena-codex-hook-forward-{}.ps1", install_tag()));
     std::fs::write(&path, script).map_err(|e| format!("write_failed:{e}"))?;
     Ok(path)
-}
-
-const CODEX_MCP_MARK_START: &str = "# athena-managed-mcp-start";
-const CODEX_MCP_MARK_END: &str = "# athena-managed-mcp-end";
-
-/// Codex's MCP client only declares servers via `command`/`args` (stdio), unlike Claude Code's
-/// remote `http` support — this script bridges stdin/stdout JSON-RPC to Athena's `/mcp` endpoint.
-fn write_codex_mcp_bridge(port: u16) -> Result<PathBuf, String> {
-    let endpoint = listener_endpoint(port);
-    let token = init_token();
-    let script = format!(
-        "$planner = $env:ATHENA_PLANNER\r\n\
-         while ($line = [Console]::In.ReadLine()) {{\r\n\
-         \x20\x20if ([string]::IsNullOrWhiteSpace($line)) {{ continue }}\r\n\
-         \x20\x20try {{\r\n\
-         \x20\x20\x20\x20$resp = Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri '{endpoint}/mcp' -Method Post -Body $line -ContentType 'application/json' -Headers @{{ 'X-Athena-Token' = '{token}'; 'X-Athena-Planner' = $planner }}\r\n\
-         \x20\x20\x20\x20if ($resp.Content) {{\r\n\
-         \x20\x20\x20\x20\x20\x20[Console]::Out.WriteLine($resp.Content)\r\n\
-         \x20\x20\x20\x20\x20\x20[Console]::Out.Flush()\r\n\
-         \x20\x20\x20\x20}}\r\n\
-         \x20\x20}} catch {{\r\n\
-         \x20\x20\x20\x20[Console]::Error.WriteLine('[athena-mcp] request failed: ' + $_.Exception.Message)\r\n\
-         \x20\x20}}\r\n\
-         }}\r\n",
-        endpoint = endpoint,
-        token = ps_escape(token),
-    );
-    let path = std::env::temp_dir().join(format!("athena-codex-mcp-bridge-{}.ps1", install_tag()));
-    std::fs::write(&path, script).map_err(|e| format!("write_failed:{e}"))?;
-    Ok(path)
-}
-
-fn codex_mcp_config_write_inner(repo: String, _planner_id: String) -> Result<(), String> {
-    let port = wait_for_listener_port()
-        .ok_or_else(|| "listener de agents ainda nao esta disponivel".to_string())?;
-    let script_path = write_codex_mcp_bridge(port)?;
-
-    let root = crate::git_control::repository_root(&repo)?;
-    let codex_dir = root.join(".codex");
-    std::fs::create_dir_all(&codex_dir).map_err(|e| format!("mkdir_failed:{e}"))?;
-    let path = codex_dir.join("config.toml");
-
-    let existing = if path.is_file() {
-        std::fs::read_to_string(&path).map_err(|e| format!("read_failed:{e}"))?
-    } else {
-        String::new()
-    };
-
-    let mut kept_lines: Vec<&str> = Vec::new();
-    let mut skipping = false;
-    for line in existing.lines() {
-        let trimmed = line.trim();
-        if trimmed == CODEX_MCP_MARK_START {
-            skipping = true;
-            continue;
-        }
-        if trimmed == CODEX_MCP_MARK_END {
-            skipping = false;
-            continue;
-        }
-        if !skipping {
-            kept_lines.push(line);
-        }
-    }
-    let mut body = kept_lines.join("\n");
-    if !body.is_empty() && !body.ends_with('\n') {
-        body.push('\n');
-    }
-
-    let script_toml = toml_string(&script_path.to_string_lossy());
-    body.push_str(&format!(
-        "\n{CODEX_MCP_MARK_START}\n[mcp_servers.athena]\ncommand = \"powershell.exe\"\nargs = [\"-NoProfile\", \"-ExecutionPolicy\", \"Bypass\", \"-File\", {script_toml}]\n{CODEX_MCP_MARK_END}\n",
-    ));
-
-    std::fs::write(&path, body).map_err(|e| format!("write_failed:{e}"))
-}
-
-/// Writes (idempotently, replacing its own prior block) the `[mcp_servers.athena]` section that
-/// registers this Codex terminal as an orchestrator planner — so a Codex-driven session can call
-/// `athena_delegate` too, same as a Claude terminal already can.
-#[tauri::command]
-pub async fn codex_mcp_config_write(
-    app: tauri::AppHandle,
-    repo: String,
-    planner_id: String,
-    planner_label: String,
-    planner_agent: String,
-) -> Result<(), String> {
-    let state = app.state::<crate::orchestrator::OrchestratorState>();
-    state
-        .core()
-        .register_planner(crate::orchestrator_core::Planner {
-            id: planner_id.clone(),
-            label: planner_label,
-            agent: planner_agent,
-        });
-    tokio::task::spawn_blocking(move || codex_mcp_config_write_inner(repo, planner_id))
-        .await
-        .map_err(|error| format!("codex_mcp_config_write: falha na task bloqueante: {error}"))?
 }
 
 fn codex_hooks_config_write_inner(repo: String, _planner_id: String) -> Result<(), String> {
@@ -652,37 +549,6 @@ pub fn start_listener(app: AppHandle) {
                     let _ = request.respond(
                         tiny_http::Response::from_string(outcome.to_string()).with_header(header),
                     );
-                });
-                continue;
-            }
-
-            if url.starts_with("/mcp") {
-                let planner = request
-                    .headers()
-                    .iter()
-                    .find(|h| h.field.equiv("X-Athena-Planner"))
-                    .map(|h| h.value.as_str().to_string());
-                let app = app.clone();
-                std::thread::spawn(move || {
-                    let state = app.state::<crate::orchestrator::OrchestratorState>();
-                    match crate::orchestrator::handle_mcp_body(
-                        Some(&app),
-                        &state,
-                        &body,
-                        planner.as_deref(),
-                    ) {
-                        Some(payload) => {
-                            let header =
-                                tiny_http::Header::from_bytes("Content-Type", "application/json")
-                                    .expect("static header");
-                            let _ = request.respond(
-                                tiny_http::Response::from_string(payload).with_header(header),
-                            );
-                        }
-                        None => {
-                            let _ = request.respond(tiny_http::Response::empty(202));
-                        }
-                    }
                 });
                 continue;
             }
@@ -833,7 +699,7 @@ pub fn start_listener(app: AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::{claude_hooks_settings, toml_string};
+    use super::claude_hooks_settings;
 
     const ENDPOINT: &str = "http://127.0.0.1:9123";
 
@@ -878,43 +744,5 @@ mod tests {
 
         assert!(!hooks.contains_key("SessionStart"));
         assert!(hooks.contains_key("UserPromptSubmit"));
-    }
-
-    #[test]
-    fn toml_string_escapes_windows_paths() {
-        let path = r#"C:\Users\kauam\AppData\Local\Temp\athena-\"bridge\".ps1"#;
-        let document = format!("path = {}", toml_string(path))
-            .parse::<toml_edit::DocumentMut>()
-            .expect("generated path should be valid TOML");
-
-        assert_eq!(document["path"].as_str(), Some(path));
-    }
-
-    #[test]
-    fn codex_mcp_bridge_script_requests_with_basic_parsing() {
-        // The file name comes from the test binary's own path, so this never touches the bridge
-        // a running app uses.
-        let path = super::write_codex_mcp_bridge(8123).expect("bridge script should be written");
-        let script = std::fs::read_to_string(&path).expect("bridge script should be readable");
-        let removed = std::fs::remove_file(&path);
-
-        assert!(
-            script.contains("Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri"),
-            "bridge script should pass -UseBasicParsing and -ErrorAction Stop to Invoke-WebRequest"
-        );
-        assert!(
-            !script.contains("Invoke-WebRequest -Uri"),
-            "bridge script should not call Invoke-WebRequest without -UseBasicParsing"
-        );
-        // Failures go to stderr; stdout stays reserved for JSON-RPC responses.
-        assert!(
-            !script.contains("catch {}"),
-            "bridge script should not swallow request failures"
-        );
-        assert!(
-            script.contains("[Console]::Error.WriteLine("),
-            "bridge script should report request failures on stderr"
-        );
-        removed.expect("generated bridge script should be removable");
     }
 }

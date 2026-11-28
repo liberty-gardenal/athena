@@ -87,16 +87,6 @@ export async function codexHooksConfigWrite(repo: string, plannerId: string): Pr
   await invoke('codex_hooks_config_write', { repo, plannerId })
 }
 
-/** Registers this Codex terminal as an orchestrator planner via a generated stdio-to-http bridge. */
-export async function codexMcpConfigWrite(
-  repo: string,
-  plannerId: string,
-  plannerLabel: string,
-  plannerAgent: string,
-): Promise<void> {
-  await invoke('codex_mcp_config_write', { repo, plannerId, plannerLabel, plannerAgent })
-}
-
 export type InstalledAgent = { name: string; from_athena: boolean }
 
 export async function listInstalledAgents(folder: string): Promise<InstalledAgent[]> {

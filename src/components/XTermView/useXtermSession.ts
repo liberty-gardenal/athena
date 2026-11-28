@@ -16,7 +16,6 @@ import { preparePtyRuntimeLaunch } from '../../lib/agentRuntimeAdapter'
 import {
   type ClaudeLaunchExtras,
   claudeLaunchExtras,
-  plannerLabelFor,
   recordClaudeLaunch,
 } from '../../lib/claudeMcpConfigs'
 import { claudeSessionFromHook, shortSessionId } from '../../lib/claudeSessionTracking'
@@ -26,7 +25,6 @@ import {
   onCodexSessionAdopted,
 } from '../../lib/codexSessionTracking'
 import { getLocale, translate } from '../../lib/i18n'
-import { isOrchestratorShellPty } from '../../lib/orchestratorShells'
 import { isWindows } from '../../lib/platform'
 import { ptyLaunchTarget } from '../../lib/ptyLaunchTarget'
 import { usePtyPanelVisible } from '../../lib/ptyVisibility'
@@ -54,8 +52,6 @@ import {
   attachPty,
   claudeSessionExists,
   clearPtyScrollback,
-  codexHooksConfigWrite,
-  codexMcpConfigWrite,
   createCursorChat,
   findCliLauncher,
   findWslCli,
@@ -1072,14 +1068,6 @@ export function useXtermSession(params: {
           return
         }
 
-        // Only the board starts an orchestrator shell. A view that outlived it, such as one left
-        // open across an app restart, must not spawn an empty shell under its id.
-        if (isOrchestratorShellPty(ptyId)) {
-          terminal.write(`\r\n${translate(getLocale(), 'orchestrator.shell.viewGone')}\r\n`)
-          setBootPhase('ready')
-          return
-        }
-
         let launcherOverride: string | undefined
         const wslTarget = wslTargetFor(
           cwd,
@@ -1313,22 +1301,6 @@ export function useXtermSession(params: {
           (command === 'codex' || command === 'opencode')
         ) {
           await secondBrainRepoConfigWrite(command === 'opencode' ? 'opencode' : 'codex', cwd)
-          if (disposed) return
-        }
-
-        const orchestratorEnabled =
-          useProjectsStore.getState().preferences.enabledFeatures.orchestrator
-
-        if (orchestratorEnabled && command === 'codex' && cwd) {
-          // Same idea for Codex: it has its own native subagents (SubagentStart/Stop), just no http
-          // hook handler — codexHooksConfigWrite points them at a generated forwarder instead.
-          await codexHooksConfigWrite(cwd, ptyId).catch(() => undefined)
-          if (disposed) return
-
-          // Registers this Codex terminal as a planner too, so it can call athena_delegate.
-          await codexMcpConfigWrite(cwd, ptyId, plannerLabelFor(ptyId, command), command).catch(
-            () => undefined,
-          )
           if (disposed) return
         }
 

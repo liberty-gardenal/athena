@@ -16,7 +16,6 @@ import {
   SmartphoneNfc,
   Trash2,
   Upload,
-  Workflow,
 } from 'lucide-react'
 
 import { relaunchAgentPty } from '../../lib/agentRelaunch'
@@ -50,7 +49,6 @@ type MenuActions = Pick<
   | 'setProjectHidden'
   | 'deleteProject'
   | 'createGraphifyPane'
-  | 'createOrchestratorPane'
   | 'openGroupWorkspace'
   | 'renameGroup'
   | 'moveGroupToParent'
@@ -75,7 +73,6 @@ type MenuActions = Pick<
 export type SidebarMenuDeps = {
   t: ReturnType<typeof useT>
   graphifyEnabled: boolean
-  orchestratorEnabled: boolean
   browserEnabled: boolean
   groups: Group[]
   openPaneSets: Record<string, Set<string>>
@@ -96,7 +93,6 @@ export function createSidebarMenus(deps: SidebarMenuDeps) {
   const {
     t,
     graphifyEnabled,
-    orchestratorEnabled,
     browserEnabled,
     groups,
     openPaneSets,
@@ -214,22 +210,6 @@ export function createSidebarMenus(deps: SidebarMenuDeps) {
             label: t('menu.addBrowser'),
             icon: <Globe2 size={14} />,
             onClick: () => openModal('addBrowser', { projectId: project.id }),
-          },
-        ]
-      : []),
-    ...(orchestratorEnabled
-      ? [
-          {
-            kind: 'item' as const,
-            label: t('menu.addOrchestrator'),
-            icon: <Workflow size={14} />,
-            onClick: () => {
-              actions.createOrchestratorPane(
-                project.id,
-                project.defaultCwd ?? project.terminals[0]?.cwd ?? '',
-              )
-              setActiveView('workspace')
-            },
           },
         ]
       : []),

@@ -255,7 +255,6 @@ export type ProjectsState = ProjectsFile & {
 
   createWebPane: (projectId: string, args: BrowserPaneOptions) => Terminal
   createGraphifyPane: (projectId: string, cwd: string) => Terminal
-  createOrchestratorPane: (projectId: string, cwd: string) => Terminal
   createPluginPane: (projectId: string, pluginId: string, name: string) => Terminal
   renameTerminal: (projectId: string, terminalId: string, name: string) => void
   setBrowserEngine: (projectId: string, terminalId: string, engine: BrowserEngine) => void
@@ -292,11 +291,7 @@ export type ProjectsState = ProjectsFile & {
   closeOtherContainers: (keepProjectId: string) => void
   reorderContainers: (fromIndex: number, toIndex: number) => void
   reorderPaneInContainer: (projectId: string, fromIndex: number, toIndex: number) => void
-  groupPanes: (
-    projectId: string,
-    paneIds: string[],
-    options?: { kind?: 'orchestration'; plannerId?: string },
-  ) => void
+  groupPanes: (projectId: string, paneIds: string[]) => void
   ungroupPanes: (projectId: string, groupId: string) => void
   setContainerCollapsed: (projectId: string, collapsed: boolean) => void
   setContainerInternalLayout: (projectId: string, layout: LayoutMode) => void

@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  KanbanSquare,
   AppWindow,
   Bot,
   Brain,
@@ -7,7 +8,6 @@ import {
   Camera,
   Users,
   GitPullRequest,
-  Network,
   Plug,
   Share2,
   Sparkles,
@@ -22,12 +22,12 @@ export const FEATURE_ICONS: Record<FeatureId, LucideIcon> = {
   browser: AppWindow,
   mcp: Plug,
   playwright: SquareMousePointer,
-  orchestrator: Network,
   graphify: Share2,
   aiMemory: BrainCircuit,
   secondBrain: Brain,
   screenCapture: Camera,
   cousins: Users,
+  kanban: KanbanSquare,
   gsdSync: Sparkles,
   prs: GitPullRequest,
   wsl: SquareTerminal,

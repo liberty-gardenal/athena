@@ -181,9 +181,9 @@ export type FeatureId =
   | 'secondBrain'
   | 'screenCapture'
   | 'cousins'
+  | 'kanban'
   | 'mcp'
   | 'playwright'
-  | 'orchestrator'
   | 'prs'
   | 'gsdSync'
   | 'wsl'
@@ -315,16 +315,7 @@ export const UNRESTRICTED_FLAG: Record<BuiltinAgentType, string | null> = {
 export type ExperimentalAgentPermissionMode = 'ask' | 'bypass'
 
 export type PaneKind =
-  | 'terminal'
-  | 'markdown'
-  | 'file'
-  | 'image'
-  | 'video'
-  | 'web'
-  | 'graphify'
-  | 'diff'
-  | 'orchestrator'
-  | 'plugin'
+  'terminal' | 'markdown' | 'file' | 'image' | 'video' | 'web' | 'graphify' | 'diff' | 'plugin'
 
 export type BrowserResourceMode = 'app-first' | 'balanced' | 'keep-alive'
 
@@ -424,13 +415,6 @@ export type Terminal = {
 export type PaneGroup = {
   id: string
   paneIds: string[]
-  /** Dedicated groups keep related panes together without changing the project's outer layout. */
-  kind?: 'orchestration'
-  /**
-   * The terminal an orchestration board was opened for. A terminal that was already grouped brings
-   * its group along, so it is not always the first pane.
-   */
-  plannerId?: string
 }
 
 export type OrphanWorktree = {
@@ -872,8 +856,6 @@ export type Preferences = {
   remoteUseTailscale: boolean
 
   enabledFeatures: Record<FeatureId, boolean>
-  /** Roles and limits for delegated workers, sent to the orchestrator. */
-  orchestration: OrchestrationSettings
   /** Playwright MCP: attach to the shared/pane browser, or launch its own. */
   playwrightBrowserMode: 'shared' | 'dedicated'
   /** Only used when playwrightBrowserMode is 'dedicated'. */
@@ -1103,27 +1085,13 @@ export const DEFAULT_PREFERENCES: Preferences = {
     secondBrain: false,
     screenCapture: true,
     cousins: true,
+    kanban: true,
     gsdSync: false,
     mcp: true,
     playwright: false,
-    orchestrator: false,
     prs: true,
     wsl: true,
     agentsPanel: true,
-  },
-  orchestration: {
-    roles: [],
-    maxConcurrent: 4,
-    defaultTimeoutSeconds: 900,
-    workerDisabledPlugins: [],
-    routing: DEFAULT_ROUTING_SETTINGS,
-    skill: {
-      backend: 'auto',
-      defaultStrategy: 'auto',
-      providerSwitch: 'ask',
-      conserveProvider: null,
-      preferredProvider: null,
-    },
   },
   playwrightBrowserMode: 'shared',
   playwrightDedicatedHeadless: false,

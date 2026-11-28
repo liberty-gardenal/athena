@@ -8,7 +8,6 @@ import {
   aiMemoryMcpConfigPath,
   graphifyEnsureGraph,
   graphifyMcpConfigPath,
-  orchestratorMcpConfigPath,
   playwrightMcpConfigPath,
 } from './tauri'
 import type { AgentType, Project } from './types'
@@ -103,18 +102,9 @@ export async function claudeLaunchExtras({
     if (path) mcpConfigPaths.push(path)
   }
 
-  const orchestratorPath = enabledFeatures.orchestrator
-    ? await orchestratorMcpConfigPath(ptyId, plannerLabelFor(ptyId, 'claude'), 'claude').catch(
-        () => undefined,
-      )
-    : undefined
-  if (orchestratorPath) mcpConfigPaths.push(orchestratorPath)
-
   // Tags the pane's hooks with its pty, so SessionStart/UserPromptSubmit keep it on the right
-  // conversation; with the orchestrator on, the same file carries the subagent and tool hooks.
-  const hooksSettingsPath = await agentHooksSettingsPath(ptyId, enabledFeatures.orchestrator).catch(
-    () => undefined,
-  )
+  // conversation.
+  const hooksSettingsPath = await agentHooksSettingsPath(ptyId, false).catch(() => undefined)
 
   if (wslTarget) {
     return {
@@ -122,10 +112,10 @@ export async function claudeLaunchExtras({
       hooksSettingsPath: hooksSettingsPath
         ? (toWslGuestPath(hooksSettingsPath) ?? undefined)
         : undefined,
-      orchestrator: Boolean(orchestratorPath),
+      orchestrator: false,
     }
   }
-  return { mcpConfigPaths, hooksSettingsPath, orchestrator: Boolean(orchestratorPath) }
+  return { mcpConfigPaths, hooksSettingsPath, orchestrator: false }
 }
 
 /** Ptys whose running Claude was launched with the orchestrator tools. */

@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { type AcpDriver, createAcpDriver } from '../lib/claudeChat/acp'
 import { antigravityUserMessage, createAntigravityTranslator } from '../lib/claudeChat/antigravity'
 import { type CousinTaskOutcome, createCodexDriver } from '../lib/claudeChat/codex'
+import { withKanbanPrompt } from '../lib/claudeChat/kanban'
 import { translateGrokEvent } from '../lib/claudeChat/grok'
 import { masterArgs } from '../lib/claudeChat/master'
 import {
@@ -171,11 +172,11 @@ export function masterEnabled(): boolean {
 
 /** Master mode flags, unless the tab already brings its own agents or system prompt. */
 function masterLaunchArgs(existing: readonly string[] = []): string[] {
-  if (!masterEnabled()) return []
   if (existing.some((arg) => arg === '--agents' || arg.startsWith('--append-system-prompt'))) {
     return []
   }
-  return masterArgs()
+  const kanban = useProjectsStore.getState().preferences.enabledFeatures.kanban
+  return withKanbanPrompt(masterEnabled() ? masterArgs() : [], kanban)
 }
 
 const listeners = new Map<string, UnlistenFn[]>()

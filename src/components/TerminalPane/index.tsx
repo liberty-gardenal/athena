@@ -1,5 +1,4 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { confirm } from '@tauri-apps/plugin-dialog'
 import {
   ArrowRightLeft,
   Clock,
@@ -7,7 +6,6 @@ import {
   Maximize2,
   MessageSquare,
   Minimize2,
-  Network,
   PanelLeftClose,
   PanelLeftOpen,
   Pin,
@@ -23,7 +21,6 @@ import { relaunchAgentPty } from '../../lib/agentRelaunch'
 import { graphifyRepoOf } from '../../lib/claudeMcpConfigs'
 import { buildGhosttyCommand } from '../../lib/ghosttyCommand'
 import { useT } from '../../lib/i18n'
-import { startOrchestrationOn } from '../../lib/orchestrationOnTerminal'
 import { shouldUseNativeBackend } from '../../lib/platform'
 import {
   conversationFields,
@@ -257,44 +254,6 @@ export const TerminalPane = memo(function TerminalPane({
     await openInVscode(target).catch((err) => {
       console.error('open vscode falhou', err)
     })
-  }
-
-  // Whether this terminal already has its orchestration board next to it.
-  const orchestrated = useProjectsStore(
-    (s) =>
-      s.projects
-        .find((p) => p.id === projectId)
-        ?.paneGroups?.some(
-          (group) => group.kind === 'orchestration' && group.paneIds.includes(terminal.id),
-        ) ?? false,
-  )
-
-  const [orchestrationPending, setOrchestrationPending] = useState(false)
-  const onOpenOrchestration = async () => {
-    if (activeTab?.type !== 'claude' || !activeTab.ptyId || orchestrationPending) return
-    setOrchestrationPending(true)
-    try {
-      const outcome = await startOrchestrationOn({
-        projectId,
-        terminalId: terminal.id,
-        ptyId: activeTab.ptyId,
-        cwd: activeTab.cwd || terminal.cwd || '',
-        confirmRestart: () =>
-          confirm(t('ui.terminal.orchestrationRestartBody'), {
-            title: t('ui.terminal.orchestrationRestartTitle'),
-            kind: 'info',
-          }),
-        restart: onRestart,
-      })
-      if (outcome === 'failed') {
-        pushToast({
-          title: t('ui.terminal.orchestrationStartFailed'),
-          body: t('ui.terminal.orchestrationStartFailedBody'),
-        })
-      }
-    } finally {
-      setOrchestrationPending(false)
-    }
   }
 
   /** Restarts the pane's agent, or resumes it when parked; false when that could not happen. */
@@ -679,23 +638,6 @@ export const TerminalPane = memo(function TerminalPane({
               >
                 {isFocusMode ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
               </button>
-              {/* A read-only viewer or a handoff tab is not a conversation to plan from. */}
-              {activeTab?.type === 'claude' &&
-              activeTab.ptyId &&
-              !orchestrated &&
-              !terminal.gsdSyncViewer &&
-              !activeTab.handoff ? (
-                <button
-                  type="button"
-                  className={styles.action}
-                  onClick={() => void onOpenOrchestration()}
-                  title={t('ui.terminal.openOrchestration')}
-                  aria-label={t('ui.terminal.openOrchestration')}
-                  disabled={terminal.disabled || orchestrationPending}
-                >
-                  <Network size={12} />
-                </button>
-              ) : null}
               {chatView && activeTab ? (
                 <button
                   type="button"

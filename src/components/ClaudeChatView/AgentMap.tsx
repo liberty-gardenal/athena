@@ -6,10 +6,11 @@ import { usePolling } from '../../hooks/usePolling'
 import type { ChatTask, ChatToolResult } from '../../lib/claudeChat/protocol'
 import { useT } from '../../lib/i18n'
 import styles from './AgentMap.module.css'
+import { AgentTree } from './AgentTree'
 import { elapsedOf, formatElapsed, formatTokens, modelShortName, orderedTasks } from './agentTasks'
 import { ChatMarkdown } from './ChatMarkdown'
 
-type Lead = { name: string; model: string | null; contextTokens: number }
+type Lead = { name: string; model: string | null; contextTokens: number; busy?: boolean }
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now())
@@ -183,7 +184,6 @@ export function AgentMapDialog({
   }, [selected, onClose])
 
   const current = selected ? tasks[selected] : null
-  const leadModel = modelShortName(lead.model)
   return createPortal(
     <div className={styles.backdrop} onMouseDown={onClose}>
       <div
@@ -219,61 +219,15 @@ export function AgentMapDialog({
             onBack={() => setSelected(null)}
           />
         ) : (
-          <div className={styles.map}>
-            <div className={styles.leadColumn}>
-              <div className={styles.node} data-lead>
-                <span className={styles.nodeTitle}>
-                  <span className={styles.dot} data-status={anyRunning ? 'running' : 'idle'} />
-                  {lead.name}
-                </span>
-                <span className={styles.nodeMeta}>
-                  {[
-                    leadModel,
-                    lead.contextTokens > 0
-                      ? t('agentMap.inContext', { count: formatTokens(lead.contextTokens) })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </div>
-            </div>
-            <ul className={styles.children}>
-              {rows.map(({ task, depth }) => (
-                <li
-                  key={task.id}
-                  className={styles.child}
-                  style={{ paddingLeft: depth * 22 }}
-                  data-nested={depth > 0}
-                >
-                  <button
-                    type="button"
-                    className={styles.node}
-                    onClick={() => setSelected(task.id)}
-                    data-status={task.status}
-                  >
-                    <span className={styles.nodeTitle}>
-                      <span className={styles.dot} data-status={task.status} />
-                      <span className={styles.nodeName}>{task.description || task.agentType}</span>
-                    </span>
-                    <span className={styles.nodeMeta}>
-                      {[
-                        modelShortName(task.model) ?? task.agentType,
-                        task.status === 'running' ? null : t(statusKey(task.status)),
-                        formatElapsed(elapsedOf(task, now)),
-                        // A background agent reports no usage until it ends; "0 tokens" read
-                        // as an agent that never did anything.
-                        task.tokens > 0
-                          ? t('agentMap.tokens', { count: formatTokens(task.tokens) })
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+          <div className={styles.treeScroll}>
+            <AgentTree
+              tasks={tasks}
+              order={order}
+              lead={{ ...lead, busy: lead.busy ?? anyRunning }}
+              now={now}
+              selected={selected}
+              onSelect={setSelected}
+            />
           </div>
         )}
       </div>

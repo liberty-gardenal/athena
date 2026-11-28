@@ -23,10 +23,4 @@ describe('cleanupPtys', () => {
     cleanupPtys(['a', 'b', 'a', null])
     expect(killPtys).toHaveBeenCalledWith(['a', 'b'])
   })
-
-  it('only detaches from an orchestrator shell, which keeps running', () => {
-    cleanupPtys(['orchestrator-shell-01', 'a'])
-    expect(killPtys).toHaveBeenCalledWith(['a'])
-    expect(ghosttyKill).not.toHaveBeenCalledWith('orchestrator-shell-01')
-  })
 })

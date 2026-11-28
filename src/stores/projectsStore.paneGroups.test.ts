@@ -18,13 +18,14 @@ const createTerminal = (projectId: string, name: string) =>
     firstTab: { type: 'shell', cwd: 'C:\\repo' },
   })
 
-/** What the new-terminal flow builds for an orchestration planner: the planner, then its board. */
+/** Two panes on screen, grouped: the first (`planner`) and the one beside it (`board`). */
 function orchestration() {
   const p = store().createProject({ name: 'App' })
   const planner = createTerminal(p.id, 'Planner')
   store().addTerminalToWorkspace(p.id, planner.id)
-  const board = store().createOrchestratorPane(p.id, 'C:\\repo')
-  store().groupPanes(p.id, [planner.id, board.id], { kind: 'orchestration' })
+  const board = createTerminal(p.id, 'Board')
+  store().addTerminalToWorkspace(p.id, board.id)
+  store().groupPanes(p.id, [planner.id, board.id])
   return { projectId: p.id, planner, board }
 }
 
@@ -36,7 +37,7 @@ beforeEach(() => {
 // A group is drawn through its first member, so a pane that only the group shows must leave the
 // group to disappear (#241).
 describe('closing a grouped pane', () => {
-  it('closes the orchestration pane and keeps its planner', () => {
+  it('closes the second pane of a group and keeps the first', () => {
     const { projectId, planner, board } = orchestration()
 
     store().closePane(projectId, board.id)
@@ -50,7 +51,7 @@ describe('closing a grouped pane', () => {
     const { projectId, planner, board } = orchestration()
     // The saved state from the report: only the group kept the board on screen.
     store().closePane(projectId, board.id)
-    store().groupPanes(projectId, [planner.id, board.id], { kind: 'orchestration' })
+    store().groupPanes(projectId, [planner.id, board.id])
     expect(paneIds(projectId)).toEqual([planner.id])
 
     store().closePane(projectId, board.id)
@@ -66,7 +67,7 @@ describe('closing a grouped pane', () => {
     store().closePane(projectId, planner.id)
 
     expect(groupsOf(projectId)).toEqual([
-      expect.objectContaining({ paneIds: [board.id, extra.id], kind: 'orchestration' }),
+      expect.objectContaining({ paneIds: [board.id, extra.id] }),
     ])
     expect(paneIds(projectId)).toContain(board.id)
     expect(paneIds(projectId)).not.toContain(planner.id)
@@ -75,7 +76,7 @@ describe('closing a grouped pane', () => {
   it('hands the first pane’s place to the next one when only the group showed it', () => {
     const { projectId, planner, board } = orchestration()
     store().closePane(projectId, board.id)
-    store().groupPanes(projectId, [planner.id, board.id], { kind: 'orchestration' })
+    store().groupPanes(projectId, [planner.id, board.id])
     expect(paneIds(projectId)).toEqual([planner.id])
 
     store().closePane(projectId, planner.id)

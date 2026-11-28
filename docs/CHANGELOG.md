@@ -10,6 +10,26 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Agents that start helpers.** In master mode the builder, architect and reviewer may hand the
+  mechanical part of their own work to a cheaper helper (Haiku for reading, Sonnet for a contained
+  edit), one level more and never a helper of a helper; the scout, already the cheapest, does not.
+  Claude Code 2.1.310 runs nested agents natively, and the chat already links each one to its
+  parent.
+- **A live tree of the agents.** The agent map and the *Agents* tab of the right sidebar draw the
+  team as a tree, lead at the top and helpers under the agent that started them, each node
+  colored by its model (Opus, Sonnet, Haiku, Fable) or by the cousin that took the task (Codex,
+  Antigravity, Kimi), with what it is doing now, time and tokens. The sidebar follows the chat in
+  focus.
+- **Start an agent by hand.** *Agent* in a Claude chat's composer (master mode) or in the Agents
+  tab: choose a Claude model or a cousin, write the instruction, and the lead starts exactly that
+  agent; it shows on the map.
+- **Kanban of the deliverables** (Preferences → Features, on by default). Claude chats keep each
+  deliverable in their plan, and *Kanban* in the composer shows the plan and the agents as To do,
+  Working and Done. Each card takes a comment, *Redo* or *Approve*, sent to the chat as a
+  *[Kanban]* message.
+- **Removed: the orchestration board.** The orchestration feature (board pane, detached window,
+  Preferences → Orchestration, worker rules and shortcuts, the `athena-orchestrator-mcp` server)
+  is gone; master mode covers it. Saved projects drop the board panes on load.
 - **⌘K finds a project.** ⌘K (and *Search* at the top of the sidebar) now searches projects only, by
   name, acronym or folder: Enter opens the project and unfolds it, and its group, in the sidebar
   with its chats, as a click there would. The search across chats and actions moved to ⌘P.

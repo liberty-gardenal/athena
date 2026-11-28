@@ -1,4 +1,3 @@
-import { isOrchestratorShellPty } from './orchestratorShells'
 import { releaseSessionClaim } from './sessionDiscovery'
 import { removeSession } from './sessionResume'
 import { ghosttyKill, killPtys } from './tauri'
@@ -12,9 +11,6 @@ export function cleanupPtys(ptyIds: Array<string | null | undefined>): void {
   const owned: string[] = []
   for (const ptyId of uniqueIds) {
     unregister(ptyId)
-    // The orchestrator owns these shells: closing a view of one only detaches it, and the service
-    // keeps running until it is stopped from the board.
-    if (isOrchestratorShellPty(ptyId)) continue
     removeSession(ptyId)
     releaseSessionClaim(ptyId)
     void ghosttyKill(ptyId).catch(() => {})

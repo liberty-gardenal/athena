@@ -71,11 +71,7 @@ function PaneGroupView({ projectId, group }: { projectId: string; group: PaneGro
   return (
     <section className={styles.paneGroup}>
       <header className={styles.paneGroupHeader}>
-        <span>
-          {group.kind === 'orchestration'
-            ? t('ws.paneGroup.orchestrationTitle')
-            : t('ws.paneGroup.title')}
-        </span>
+        <span>{t('ws.paneGroup.title')}</span>
         <button
           type="button"
           className={styles.paneGroupAction}
@@ -87,9 +83,7 @@ function PaneGroupView({ projectId, group }: { projectId: string; group: PaneGro
           <Ungroup size={14} />
         </button>
       </header>
-      <div
-        className={`${styles.paneGroupBody} ${group.kind === 'orchestration' ? styles.paneGroupBodyVertical : ''}`}
-      >
+      <div className={styles.paneGroupBody}>
         {terminals.map((terminal) => (
           <div key={terminal.id} className={styles.paneGroupItem}>
             <Pane projectId={projectId} terminal={terminal} grouped />

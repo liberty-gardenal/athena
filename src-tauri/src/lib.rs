@@ -63,9 +63,6 @@ mod merge_analyzer;
 mod opencode_bridge;
 mod opencode_gsd_plugin;
 mod opencode_sessions;
-pub mod orchestrator;
-pub mod orchestrator_core;
-mod orchestrator_shell_host;
 mod paths;
 mod planning;
 mod planning_gate;
@@ -234,7 +231,6 @@ pub fn run() {
         .manage(discord_presence::DiscordPresence::new())
         .manage(planning::PlanningWatchers::default())
         .manage(cli_launch::PendingOpen::default())
-        .manage(orchestrator::OrchestratorState::default())
         .manage(claude_chat::ClaudeChatSessions::default())
         .manage(claude_accounts::ClaudeLogins::default())
         .manage(agent_auth::AgentLogins::default())
@@ -346,7 +342,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             agent_events::agent_hooks_settings_path,
             agent_events::codex_hooks_config_write,
-            agent_events::codex_mcp_config_write,
             agent_events::agent_hooks_endpoint,
             agent_events::cousin_bridge_reply,
             agent_events::agent_hooks_token,
@@ -395,24 +390,6 @@ pub fn run() {
             claude_chat::claude_chat_stop,
             claude_chat::claude_chat_running,
             claude_chat::claude_chat_history,
-            orchestrator::orchestrator_mcp_config_path,
-            orchestrator::orchestrator_jobs,
-            orchestrator::orchestrator_set_concurrency,
-            orchestrator::orchestrator_apply_settings,
-            orchestrator::orchestrator_codex_models,
-            orchestrator::orchestrator_set_agent_fitness,
-            orchestrator::orchestrator_set_rule_sets,
-            orchestrator::orchestrator_default_rule_sets,
-            orchestrator::orchestrator_message,
-            orchestrator::orchestrator_restart,
-            orchestrator::open_orchestration_window,
-            orchestrator::orchestrator_answer,
-            orchestrator::orchestrator_job_diff,
-            orchestrator::orchestrator_cancel_job,
-            orchestrator::orchestrator_shell_output,
-            orchestrator::orchestrator_shell_stop,
-            orchestrator::orchestrator_shell_restart,
-            orchestrator::orchestrator_shell_remove,
             browser_session::browser_session_start,
             browser_session::browser_session_stop,
             browser_session::browser_session_status,

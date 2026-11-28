@@ -14,7 +14,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { backupNotes, exportProfileState } from '../../lib/backup'
 import { saveFile } from '../../lib/dialog'
 import { intlLocale, useT } from '../../lib/i18n'
-import { isOrchestratorShellPty } from '../../lib/orchestratorShells'
 import {
   DEFAULT_PROFILE_IMAGE_URL,
   getProfileAccountName,
@@ -142,9 +141,7 @@ export function ProfilesModal() {
   }
 
   const parkCurrentProfile = async () => {
-    // Parking must not reach a shell the orchestrator board owns (spec §12): it has no view of its
-    // own to ask before a suspend, which would hard-kill it with no chance for a graceful shutdown.
-    const ids = [...new Set(currentPtyIds)].filter((id) => !isOrchestratorShellPty(id))
+    const ids = [...new Set(currentPtyIds)]
     await Promise.allSettled(ids.map((id) => suspendPty(id)))
   }
 

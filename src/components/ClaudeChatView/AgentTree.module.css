@@ -1,0 +1,222 @@
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* One color per model or cousin, from the theme's agent colors. */
+[data-kind].node,
+.tree [data-kind] {
+  --kind: var(--agent-claude);
+}
+
+.tree [data-kind='sonnet'],
+.node[data-kind='sonnet'] {
+  --kind: var(--agent-freebuff);
+}
+
+.tree [data-kind='haiku'],
+.node[data-kind='haiku'] {
+  --kind: var(--agent-shell);
+}
+
+.tree [data-kind='fable'],
+.node[data-kind='fable'] {
+  --kind: var(--agent-hermes);
+}
+
+.tree [data-kind='codex'],
+.node[data-kind='codex'] {
+  --kind: var(--agent-codex);
+}
+
+.tree [data-kind='antigravity'],
+.node[data-kind='antigravity'] {
+  --kind: var(--agent-antigravity);
+}
+
+.tree [data-kind='kimi'],
+.node[data-kind='kimi'] {
+  --kind: var(--agent-kimi);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--fg-muted);
+  font: 10.5px var(--font-mono);
+}
+
+.legendItem::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: var(--kind);
+  border-radius: 2px;
+}
+
+.root,
+.children {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.children {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0 11px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+
+.item {
+  position: relative;
+}
+
+/* The elbow from the parent's line into each child. */
+.children > .item::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  left: -14px;
+  width: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.node {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px 7px 12px;
+  color: var(--fg);
+  text-align: left;
+  background: color-mix(in srgb, var(--kind) 7%, var(--bg-sunken));
+  border: 1px solid color-mix(in srgb, var(--kind) 28%, var(--border));
+  border-left: 3px solid var(--kind);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+button.node {
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.node:hover {
+    background: color-mix(in srgb, var(--kind) 13%, var(--bg-sunken));
+  }
+}
+
+.node[data-selected='true'] {
+  border-color: var(--kind);
+  box-shadow: 0 0 0 1px var(--kind);
+}
+
+.node[data-status='failed'],
+.node[data-status='stopped'] {
+  opacity: 0.75;
+}
+
+.nodeHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.nodeName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex: none;
+  padding: 0 6px;
+  color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 14%, transparent);
+  border-radius: 8px;
+  font: 600 10px/16px var(--font-mono);
+}
+
+.nodeMeta {
+  overflow: hidden;
+  color: var(--fg-faint);
+  font: 10.5px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity {
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulse {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--kind);
+  border-radius: 50%;
+  animation: treePulse 1.1s ease-in-out infinite;
+}
+
+@keyframes treePulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.done {
+  flex: none;
+  color: var(--kind);
+}
+
+.failed {
+  flex: none;
+  color: var(--status-offline);
+}
+
+.stopped {
+  flex: none;
+  color: var(--fg-faint);
+}
+
+.empty {
+  margin: 8px 0 0 25px;
+  color: var(--fg-faint);
+  font-size: 11.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+
+  button.node {
+    transition: none;
+  }
+}

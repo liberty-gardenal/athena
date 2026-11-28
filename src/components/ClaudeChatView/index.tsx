@@ -65,6 +65,8 @@ import { ChatVideos } from './ChatVideos'
 import styles from './ClaudeChatView.module.css'
 import { Composer, type ComposerMode } from './Composer'
 import { ConversationBar } from './ConversationBar'
+import { AgentLauncher } from './AgentLauncher'
+import { KanbanButton } from './KanbanBoard'
 import { CousinLinkChip, CousinTasks, SendToClaudeChip } from './CousinLink'
 import { ImageStrip, ImageViewer } from './ImageViewer'
 import { McpServersPanel } from './McpServersPanel'
@@ -455,6 +457,7 @@ export const ClaudeChatView = memo(function ClaudeChatView({
   optionsRef.current = optionsFor
 
   const cousinsFeature = useProjectsStore((s) => s.preferences.enabledFeatures.cousins)
+  const kanbanFeature = useProjectsStore((s) => s.preferences.enabledFeatures.kanban)
   // A Codex or Antigravity chat linked to a Claude chat that still exists shows the tasks Claude
   // hands it.
   const linkedClaude = useProjectsStore((s) =>
@@ -1034,7 +1037,12 @@ export const ClaudeChatView = memo(function ClaudeChatView({
                     : undefined
                 }
                 extraChips={
-                  isLinkableCousin(agent) && cousinsFeature ? (
+                  native && (masterOn || kanbanFeature) ? (
+                    <>
+                      {masterOn ? <AgentLauncher tabId={tab.id} up compact /> : null}
+                      {kanbanFeature ? <KanbanButton tabId={tab.id} /> : null}
+                    </>
+                  ) : isLinkableCousin(agent) && cousinsFeature ? (
                     <>
                       <CousinLinkChip
                         codex={{ projectId, terminalId, tabId: tab.id }}

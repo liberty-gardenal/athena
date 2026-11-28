@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react'
 
 import { type FeatureDefinition, FEATURES } from '../../../lib/features'
 import { type TFunction, useT } from '../../../lib/i18n'
-import { enableOrchestratorFeature } from '../../../lib/orchestratorUsageAccess'
 import type { FeatureId } from '../../../lib/types'
 import { useProjectsStore } from '../../../stores/projectsStore'
 import { FEATURE_ICONS } from '../../icons/featureIcons'
@@ -17,12 +16,12 @@ const GROUP_OF: Record<FeatureId, GroupId> = {
   browser: 'workspace',
   mcp: 'agents',
   playwright: 'agents',
-  orchestrator: 'agents',
   graphify: 'others',
   aiMemory: 'others',
   secondBrain: 'agents',
   screenCapture: 'agents',
   cousins: 'agents',
+  kanban: 'agents',
   gsdSync: 'agents',
   prs: 'workspace',
   wsl: 'workspace',
@@ -91,10 +90,6 @@ export function FeaturesStep({
 
   const toggle = (feature: FeatureDefinition) => {
     const active = enabledFeatures[feature.id]
-    if (feature.id === 'orchestrator' && !active) {
-      enableOrchestratorFeature()
-      return
-    }
     setPreferences({
       enabledFeatures: { ...enabledFeatures, [feature.id]: !active },
     })
@@ -151,14 +146,7 @@ export function FeaturesStep({
                       <Icon size={15} />
                     </span>
                     <span className={styles.rowCopy}>
-                      <span className={styles.rowTitle}>
-                        {t(feature.titleKey)}
-                        {feature.id === 'orchestrator' ? (
-                          <span className={styles.tagExperimental}>
-                            {t('onboarding.featuresExperimental')}
-                          </span>
-                        ) : null}
-                      </span>
+                      <span className={styles.rowTitle}>{t(feature.titleKey)}</span>
                       <span className={styles.rowDesc}>{t(feature.descriptionKey)}</span>
                     </span>
                     <span className={styles.track} aria-hidden>

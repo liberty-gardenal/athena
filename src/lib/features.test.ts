@@ -11,9 +11,9 @@ describe('normalizeEnabledFeatures', () => {
       secondBrain: false,
       screenCapture: true,
       cousins: true,
+      kanban: true,
       mcp: true,
       playwright: false,
-      orchestrator: false,
       gsdSync: false,
       prs: true,
       wsl: true,
@@ -29,9 +29,9 @@ describe('normalizeEnabledFeatures', () => {
       secondBrain: false,
       screenCapture: true,
       cousins: true,
+      kanban: true,
       mcp: true,
       playwright: false,
-      orchestrator: false,
       gsdSync: false,
       prs: true,
       wsl: true,
@@ -47,9 +47,9 @@ describe('normalizeEnabledFeatures', () => {
       secondBrain: false,
       screenCapture: true,
       cousins: true,
+      kanban: true,
       mcp: true,
       playwright: false,
-      orchestrator: false,
       gsdSync: false,
       prs: true,
       wsl: true,
@@ -65,9 +65,9 @@ describe('normalizeEnabledFeatures', () => {
       secondBrain: false,
       screenCapture: true,
       cousins: true,
+      kanban: true,
       mcp: true,
       playwright: false,
-      orchestrator: false,
       gsdSync: false,
       prs: true,
       wsl: true,
@@ -101,16 +101,6 @@ describe('normalizeEnabledFeatures', () => {
   it('keeps GSD Sync off unless explicitly enabled', () => {
     expect(normalizeEnabledFeatures(undefined).gsdSync, 'OpenCode-only, and it polls').toBe(false)
     expect(normalizeEnabledFeatures({ enabledFeatures: { gsdSync: true } }).gsdSync).toBe(true)
-  })
-
-  it('keeps orchestration off unless explicitly enabled', () => {
-    expect(
-      normalizeEnabledFeatures(undefined).orchestrator,
-      'it lets the lead agent spawn workers that write to disk',
-    ).toBe(false)
-    expect(normalizeEnabledFeatures({ enabledFeatures: { orchestrator: true } }).orchestrator).toBe(
-      true,
-    )
   })
 
   it('preserves an explicit Graphify preference', () => {

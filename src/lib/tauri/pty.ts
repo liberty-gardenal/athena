@@ -1,8 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
-import { isOrchestratorShellPty, shellIdOfPty } from '../orchestratorShells'
-
 export type SpawnPtyArgs = {
   cols: number
   rows: number
@@ -118,13 +116,6 @@ export async function killLeftoverProcess(pid: number, startedAtSecs: number): P
 }
 
 export async function restartPty(args: SpawnPtyArgs & { id: string }): Promise<{ id: string }> {
-  // A view of an orchestrator shell restarts the service itself, so its command runs again rather
-  // than an empty interactive shell taking over its id.
-  if (isOrchestratorShellPty(args.id)) {
-    await invoke('orchestrator_shell_restart', { shellId: shellIdOfPty(args.id) })
-    return { id: args.id }
-  }
-
   return invoke<{ id: string }>('restart_pty', {
     id: args.id,
     command: args.command,

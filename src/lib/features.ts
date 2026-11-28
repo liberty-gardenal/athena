@@ -44,12 +44,6 @@ export const FEATURES: readonly FeatureDefinition[] = [
     keywordsKey: 'features.wsl.keywords',
   },
   {
-    id: 'orchestrator',
-    titleKey: 'features.orchestrator.title',
-    descriptionKey: 'features.orchestrator.description',
-    keywordsKey: 'features.orchestrator.keywords',
-  },
-  {
     id: 'gsdSync',
     titleKey: 'features.gsdSync.title',
     descriptionKey: 'features.gsdSync.description',
@@ -74,6 +68,12 @@ export const FEATURES: readonly FeatureDefinition[] = [
     titleKey: 'features.cousins.title',
     descriptionKey: 'features.cousins.description',
     keywordsKey: 'features.cousins.keywords',
+  },
+  {
+    id: 'kanban',
+    titleKey: 'features.kanban.title',
+    descriptionKey: 'features.kanban.description',
+    keywordsKey: 'features.kanban.keywords',
   },
   {
     id: 'screenCapture',
@@ -138,10 +138,10 @@ export function normalizeEnabledFeatures(
       screenCapture: raw.enabledFeatures.screenCapture ?? true,
       // On by default: nothing runs until a chat connects a cousin from its composer.
       cousins: raw.enabledFeatures.cousins ?? true,
+      // On by default: it only adds a short line to Claude chats and a board button.
+      kanban: raw.enabledFeatures.kanban ?? true,
       // Opt-in: it launches a real browser process, so it must never start on its own.
       playwright: raw.enabledFeatures.playwright ?? false,
-      // Opt-in: it lets the lead agent spawn worker agents that write to disk.
-      orchestrator: raw.enabledFeatures.orchestrator ?? false,
       // Opt-in: OpenCode-only, and it polls the worktrees of every watched project.
       gsdSync: raw.enabledFeatures.gsdSync ?? false,
       prs: raw.enabledFeatures.prs ?? true,
@@ -157,9 +157,9 @@ export function normalizeEnabledFeatures(
     secondBrain: false,
     screenCapture: true,
     cousins: true,
+    kanban: true,
     mcp: true,
     playwright: false,
-    orchestrator: false,
     gsdSync: false,
     prs: true,
     wsl: true,

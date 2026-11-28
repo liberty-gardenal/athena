@@ -34,4 +34,17 @@ describe('master mode', () => {
     expect(MASTER_PROMPT).toMatch(/Never pick fable/)
     expect(MASTER_PROMPT).toMatch(/in parallel/)
   })
+
+  it('lets agents above Haiku start cheaper helpers, one level more at most', () => {
+    expect(MASTER_AGENTS.scout.prompt).toMatch(/Do not start other agents/)
+    for (const name of ['builder', 'architect', 'reviewer']) {
+      expect(MASTER_AGENTS[name].prompt).toMatch(
+        /start a helper with the Agent tool on a cheaper model/,
+      )
+      expect(MASTER_AGENTS[name].prompt).toMatch(/not to start agents of their own/)
+    }
+    expect(MASTER_AGENTS.builder.prompt).toMatch(/\(haiku\)/)
+    expect(MASTER_PROMPT).toMatch(/The team is a tree/)
+    expect(MASTER_PROMPT).toMatch(/never a helper of a helper/)
+  })
 })

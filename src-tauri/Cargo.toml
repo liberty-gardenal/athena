@@ -5,7 +5,7 @@ description = "Athena — terminal multiplexer GUI"
 authors = ["liberty-gardenal", "Kauã Miguel (original Alethe author)"]
 license = "AGPL-3.0-or-later"
 edition = "2021"
-# Two binaries in this crate (athena + athena-orchestrator-mcp). Without
+# Several binaries in this crate (athena and its helper servers). Without
 # default-run, the bare `cargo run` that `tauri dev` issues cannot pick one and
 # aborts before the app ever starts.
 default-run = "athena"
