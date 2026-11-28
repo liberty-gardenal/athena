@@ -36,20 +36,20 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
-- `pending` · `contract` · feat(hermes): Hermes agents (profiles) in a side list, a faster Panel and shared SSH connections
+- `pending` · `contract` · `e746249d` feat(hermes): Hermes agents (profiles) in a side list, a faster Panel and shared SSH connections
   - Files: `src-tauri/src/hermes_profiles.rs`, `src-tauri/src/hermes_motor.rs` (`ensure_ssh_master`, `ssh_mux_args`), `src-tauri/src/claude_chat.rs` (`hermes_profile_args`), `src/components/HermesAssistant/HermesAgents.tsx`, `src/components/HermesAssistant/index.tsx`, `src/stores/claudeChatStore.ts` (`hermesAgentChatId`)
   - Contract: chat start arg `hermesProfile` → `hermes -p <name> acp` (name `[a-z0-9][a-z0-9_-]{0,39}`, `default` = none); chat ids `athena-hermes-assistant` (main) and `athena-hermes:<profile>`; preferences `hermesAgents: {[profile]: {label, emoji, color, sessionId, model}}` and `hermesActiveAgent`; profiles read from `~/.hermes/profiles/*/config.yaml` (`model.default`) and `profile.yaml` (`description`, `display_name`); create = `hermes profile create <name> --clone --no-alias` then `hermes profile describe <name> --text` and `SOUL.md`; delete = `hermes profile delete <name> --yes`; SSH master `ssh -M -N -f -o ControlPath=~/.ssh/athena-mux-%C -o ControlPersist=600`, short calls `ControlMaster=no` (never Windows)
-- `pending` · `contract` · feat(projects): project acronyms and agent panes named "claude - ATHN"
+- `pending` · `contract` · `e746249d` feat(projects): project acronyms and agent panes named "claude - ATHN"
   - Files: `src/lib/projectAcronym.ts`, `src/lib/terminalFactory.ts` (`terminalTag`, `tabDisplayName`), `src/stores/projectsStore.migrations.ts` (`backfillAcronyms`), `src/components/modals/EditProjectModal.tsx`, `src/lib/remoteRelay.ts`
   - Contract: `Project.acronym` (≤4 of `A-Z0-9`, unique, digit suffix on clashes); derived from initials of several words or first letter + consonants of one; backfilled on load; phone chat titles use the same tag
-- `pending` · `contract` · feat(chat): Antigravity chats as linkable cousins
+- `pending` · `contract` · `e746249d` feat(chat): Antigravity chats as linkable cousins
   - Files: `src/lib/cousinLink.ts` (`LINKABLE_COUSINS`), `src/lib/cousinBridge.ts` (`linkedCousinTabs`), `src/stores/claudeChatStore.ts` (`runTaskInChat`), `src-tauri/src/bin/athena-cousins.rs`
   - Contract: the cousin bridge also serves `agent: "antigravity"`; a task runs as a normal turn in the linked Antigravity chat (read-only tasks carry "do not change files"), outcome = last answer when the turn's `result` arrives, 15 min limit
-- `pending` · `ui` · feat(layout): Organization opens the layout editor; one row, one column and 2×2–4×4 presets with thumbnails
+- `pending` · `ui` · `e746249d` feat(layout): Organization opens the layout editor; one row, one column and 2×2–4×4 presets with thumbnails
   - Files: `src/components/ProjectSidebar/LayoutFooter.tsx`, `src/lib/layoutPresets.ts`, `src/components/modals/LayoutDesignerModal.tsx`
-- `pending` · `ui` · feat(brain): Second Brain search and note fold to rails; `/` opens search
+- `pending` · `ui` · `e746249d` feat(brain): Second Brain search and note fold to rails; `/` opens search
   - Files: `src/components/SecondBrain/index.tsx`, `src/components/SecondBrain/BrainNote.tsx`, `src/components/SecondBrain/SecondBrain.module.css`
-- `pending` · `contract` · feat(brain): `brain_explore` MCP tool
+- `pending` · `contract` · `e746249d` feat(brain): `brain_explore` MCP tool
   - Files: `src-tauri/src/brain_core.rs` (`explore`, `linked_paths`)
   - Contract: `brain_explore {query, folder?, budget? (500–8000, default 2500)}` → `{query, sections: [{path, title, heading, lines, text, truncated}], related: [path], more: [{path, heading, lines}], tokens}`; logged as `brain_explore` in usage stats
 
