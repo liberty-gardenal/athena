@@ -4078,6 +4078,7 @@ export const en = {
   'widget.claudeAccountActive': 'active',
   'widget.claudeAccountSwitchTo': 'Switch to {name}',
   'widget.claudeAccountSignedOut': 'signed out',
+  'widget.claudeAccountUse': 'use',
   'devServer.run': 'Run project (right-click to pick the script)',
   'devServer.starting': 'Starting {script}… click to see the terminal',
   'devServer.openPreview': 'Open {url}',

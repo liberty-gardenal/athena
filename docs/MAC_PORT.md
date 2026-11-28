@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(updates): the update window opens by itself for a new version; Claude accounts as rows with their own usage
+  - Files: `src/App.tsx` (`promptedVersion`), `src/components/HomeView/UsageStrip.tsx` (`ClaudeAccountTabs`, `MiniMeter`), `src/components/HomeView/HomeView.module.css`
 - `pending` · `contract` · `e746249d` feat(hermes): Hermes agents (profiles) in a side list, a faster Panel and shared SSH connections
   - Files: `src-tauri/src/hermes_profiles.rs`, `src-tauri/src/hermes_motor.rs` (`ensure_ssh_master`, `ssh_mux_args`), `src-tauri/src/claude_chat.rs` (`hermes_profile_args`), `src/components/HermesAssistant/HermesAgents.tsx`, `src/components/HermesAssistant/index.tsx`, `src/stores/claudeChatStore.ts` (`hermesAgentChatId`)
   - Contract: chat start arg `hermesProfile` → `hermes -p <name> acp` (name `[a-z0-9][a-z0-9_-]{0,39}`, `default` = none); chat ids `athena-hermes-assistant` (main) and `athena-hermes:<profile>`; preferences `hermesAgents: {[profile]: {label, emoji, color, sessionId, model}}` and `hermesActiveAgent`; profiles read from `~/.hermes/profiles/*/config.yaml` (`model.default`) and `profile.yaml` (`description`, `display_name`); create = `hermes profile create <name> --clone --no-alias` then `hermes profile describe <name> --text` and `SOUL.md`; delete = `hermes profile delete <name> --yes`; SSH master `ssh -M -N -f -o ControlPath=~/.ssh/athena-mux-%C -o ControlPersist=600`, short calls `ControlMaster=no` (never Windows)

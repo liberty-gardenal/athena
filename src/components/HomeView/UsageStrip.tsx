@@ -178,7 +178,28 @@ function claudeAccountName(account: ClaudeAccount, t: TFunction): string {
   return account.email || t('claudeAccounts.unnamed')
 }
 
-/** One tab per Claude account; the framed one is active and a click switches to another. */
+/** A thin bar for one limit of an account row. */
+function MiniMeter({ label, value }: { label: string; value: number | undefined }) {
+  const pct = value === undefined ? null : pctNum(value)
+  return (
+    <span className={styles.accountMeter} data-empty={pct === null}>
+      <span className={styles.accountMeterLabel}>{label}</span>
+      <span className={styles.accountMeterTrack} aria-hidden="true">
+        <span
+          className={styles.accountMeterFill}
+          data-high={pct !== null && pct >= 80}
+          style={{ transform: `scaleX(${Math.min(100, pct ?? 0) / 100})` }}
+        />
+      </span>
+      <span className={styles.accountMeterValue}>{pct === null ? '—' : `${pct}%`}</span>
+    </span>
+  )
+}
+
+/**
+ * Every connected Claude account, one row each with its own 5h and weekly use, so the ones not in
+ * use are readable at a glance; a click on another row makes it the active account.
+ */
 function ClaudeAccountTabs({ accounts }: { accounts: ClaudeAccount[] }) {
   const t = useT()
   const usage = useClaudeAccountsStore((s) => s.usage)
@@ -202,7 +223,7 @@ function ClaudeAccountTabs({ accounts }: { accounts: ClaudeAccount[] }) {
     <div className={styles.accountTabs} role="radiogroup" aria-label={t('widget.claudeAccounts')}>
       {accounts.map((account) => {
         const name = claudeAccountName(account, t)
-        const fiveHour = usage[account.id]?.five_hour.utilization
+        const reading = usage[account.id]
         return (
           <button
             key={account.id}
@@ -216,16 +237,29 @@ function ClaudeAccountTabs({ accounts }: { accounts: ClaudeAccount[] }) {
             title={account.active ? name : t('widget.claudeAccountSwitchTo', { name })}
             onClick={() => void pick(account)}
           >
-            <span className={styles.accountTabName}>{name}</span>
-            <span className={styles.accountTabMeta}>
-              {!account.loggedIn
-                ? t('widget.claudeAccountSignedOut')
-                : [account.subscription, fiveHour === undefined ? null : `5h ${pctNum(fiveHour)}%`]
-                    .filter(Boolean)
-                    .join(' · ') || (account.active ? t('widget.claudeAccountActive') : '—')}
+            <span className={styles.accountTabHead}>
+              <span className={styles.accountTabDot} aria-hidden="true" />
+              <span className={styles.accountTabName}>{name}</span>
+              {account.subscription ? (
+                <span className={styles.accountTabPlan}>{account.subscription}</span>
+              ) : null}
+              <span className={styles.accountTabState}>
+                {switching === account.id ? (
+                  <RefreshCw size={10} className={styles.iconBtnSpin} />
+                ) : !account.loggedIn ? (
+                  t('widget.claudeAccountSignedOut')
+                ) : account.active ? (
+                  t('widget.claudeAccountActive')
+                ) : (
+                  t('widget.claudeAccountUse')
+                )}
+              </span>
             </span>
-            {switching === account.id ? (
-              <RefreshCw size={10} className={`${styles.accountTabSpin} ${styles.iconBtnSpin}`} />
+            {account.loggedIn ? (
+              <span className={styles.accountTabMeters}>
+                <MiniMeter label="5h" value={reading?.five_hour.utilization} />
+                <MiniMeter label={t('widget.week')} value={reading?.seven_day.utilization} />
+              </span>
             ) : null}
           </button>
         )

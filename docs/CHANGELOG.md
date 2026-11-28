@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **A new version asks to be installed.** When Athena finds a newer version (at start and every six
+  hours), the update window opens by itself once per run, with *Install now* and a progress bar;
+  *Later* leaves the *Update* button in the sidebar.
+- **Every Claude account at a glance.** The Claude usage card lists the connected accounts as rows,
+  each with its plan and its own 5-hour and weekly meters, so the accounts not in use are readable
+  without switching; a click on a row makes it the active account. Long names no longer get cut.
 - **Hermes with a team of agents.** The Hermes view lists its agents on the side, each one a Hermes
   profile with its own model, memory, skills, instructions and history. *New agent* asks for a
   name, what it does and how it should work, and starts it with the main agent's keys and skills.

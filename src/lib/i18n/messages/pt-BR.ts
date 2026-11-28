@@ -4119,6 +4119,7 @@ export const ptBR: Record<MessageKey, string> = {
   'widget.claudeAccountActive': 'ativa',
   'widget.claudeAccountSwitchTo': 'Trocar para {name}',
   'widget.claudeAccountSignedOut': 'sem login',
+  'widget.claudeAccountUse': 'usar',
   'devServer.run': 'Rodar projeto (botão direito escolhe o script)',
   'devServer.starting': 'Iniciando {script}… clique para ver o terminal',
   'devServer.openPreview': 'Abrir {url}',

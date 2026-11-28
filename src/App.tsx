@@ -83,6 +83,8 @@ import { useUiStore } from './stores/uiStore'
 
 /** How often an open app asks for a new version. */
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000
+/** The version the update window already opened for in this app run. */
+let promptedVersion: string | null = null
 
 const HermesAssistant = lazy(() =>
   import('./components/HermesAssistant').then((module) => ({ default: module.HermesAssistant })),
@@ -492,7 +494,15 @@ export default function App() {
     const checkNow = () =>
       void checkForUpdate()
         .then((info) => {
-          if (!cancelled) useUiStore.getState().setUpdateInfo(info)
+          if (cancelled) return
+          const ui = useUiStore.getState()
+          ui.setUpdateInfo(info)
+          // A new version asks once per app run: the update window opens by itself (unless
+          // another window is open); "Later" leaves the sidebar's Update button.
+          if (info && promptedVersion !== info.version && ui.openModal === null) {
+            promptedVersion = info.version
+            ui.openModal_('updateAvailable')
+          }
         })
         .catch((error) => {
           // Not signed in, or not on the update list: About says so when asked.

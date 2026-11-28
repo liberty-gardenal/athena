@@ -3830,6 +3830,7 @@ export const zhCN: Record<MessageKey, string> = {
   'widget.claudeAccountActive': '当前',
   'widget.claudeAccountSwitchTo': '切换到 {name}',
   'widget.claudeAccountSignedOut': '未登录',
+  'widget.claudeAccountUse': '使用',
   'devServer.run': '运行项目（右键选择脚本）',
   'devServer.starting': '正在启动 {script}… 点击查看终端',
   'devServer.openPreview': '打开 {url}',

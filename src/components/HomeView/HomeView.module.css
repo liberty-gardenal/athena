@@ -1496,20 +1496,18 @@
 
 .accountTabs {
   display: flex;
+  flex-direction: column;
   gap: 4px;
   margin: -6px 0 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .accountTab {
-  position: relative;
   display: flex;
-  flex: 1 1 0;
   flex-direction: column;
-  gap: 1px;
+  gap: 5px;
+  width: 100%;
   min-width: 0;
-  padding: 5px 8px;
+  padding: 7px 9px;
   color: var(--fg-muted);
   background: var(--bg-sunken);
   border: 1px solid var(--border-subtle);
@@ -1532,7 +1530,6 @@
   color: var(--fg);
   background: color-mix(in srgb, var(--accent) 9%, var(--bg-sunken));
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
   cursor: default;
 }
 
@@ -1544,30 +1541,99 @@
   cursor: progress;
 }
 
+.accountTabHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.accountTabDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--border-strong);
+  border-radius: 50%;
+}
+
+.accountTab[data-active='true'] .accountTabDot {
+  background: var(--accent);
+}
+
 .accountTabName {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.accountTabMeta {
-  overflow: hidden;
+.accountTabPlan {
+  flex: none;
+  padding: 0 5px;
   color: var(--fg-faint);
-  font: 10px var(--font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font: 10px/16px var(--font-mono);
 }
 
-.accountTab[data-active='true'] .accountTabMeta {
+.accountTabState {
+  flex: none;
+  color: var(--fg-faint);
+  font: 10px var(--font-mono);
+}
+
+.accountTab[data-active='true'] .accountTabState {
   color: var(--accent);
 }
 
-.accountTabSpin {
-  position: absolute;
-  top: 5px;
-  right: 6px;
+.accountTab:hover:not([data-active='true']) .accountTabState {
+  color: var(--fg);
+}
+
+.accountTabMeters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-left: 13px;
+}
+
+.accountMeter {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--fg-faint);
+  font: 10px var(--font-mono);
+}
+
+.accountMeterTrack {
+  height: 3px;
+  overflow: hidden;
+  background: var(--border-subtle);
+  border-radius: 2px;
+}
+
+.accountMeterFill {
+  display: block;
+  height: 100%;
+  background: var(--fg-muted);
+  transform-origin: left;
+}
+
+.accountTab[data-active='true'] .accountMeterFill {
+  background: var(--accent);
+}
+
+.accountMeterFill[data-high='true'] {
+  background: var(--status-waiting);
+}
+
+.accountMeterValue {
+  color: var(--fg-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
