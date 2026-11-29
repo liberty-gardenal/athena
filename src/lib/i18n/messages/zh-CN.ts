@@ -1221,6 +1221,18 @@ export const zhCN: Record<MessageKey, string> = {
   'whatsNew.close': '明白了',
   'whatsNew.update': '查看更新',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v190.note1':
+    'Hermes 智能体团队：每个 Hermes 配置都是一个拥有独立模型、记忆和历史的智能体，在侧边栏列出并显示其状态；面板即开即用。',
+  'whatsNew.v190.note2': '⌘K 查找项目并在侧边栏展开打开；⌘P 搜索聊天和操作。',
+  'whatsNew.v190.note3': '项目拥有简短缩写，智能体窗格在侧边栏和手机上显示为“claude - ATHN”。',
+  'whatsNew.v190.note4':
+    '智能体可以启动更便宜的助手（Haiku 阅读，Sonnet 小改动），以按模型着色的实时树显示，Codex 和 Antigravity 使用各自颜色。',
+  'whatsNew.v190.note5':
+    '用“智能体”手动启动一个智能体，并在看板上跟踪交付：待办、进行中、完成，支持评论、重做和批准。',
+  'whatsNew.v190.note6': 'Antigravity 可以像 Codex 一样作为协作智能体关联到 Claude 聊天。',
+  'whatsNew.v190.note7':
+    '更简洁的 Second Brain（按 / 打开搜索）、供智能体使用的 brain_explore、“组织”打开布局编辑器，每个 Claude 账户显示各自用量。',
+  'whatsNew.v190.note8': '新版本现在会提示安装。编排面板已移除。',
   'whatsNew.v180.note1':
     '所有智能体都能用聊天：Claude、Codex、Kimi、Grok、Antigravity 和 Hermes 在同一聊天中打开，带步骤时间线、真实的审批提示、差异、模型与推理强度选择和上下文用量。',
   'whatsNew.v180.note2':

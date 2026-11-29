@@ -511,71 +511,72 @@ pub async fn claude_account_code_login_start(
     if let Some(previous) = previous {
         previous.stop();
     }
-    let (login, url) = tokio::task::spawn_blocking(move || -> Result<(CodeLogin, String), String> {
-        let mut command = claude_command(
-            config_dir.as_deref(),
-            &[
-                "-p",
-                "--input-format",
-                "stream-json",
-                "--output-format",
-                "stream-json",
-                "--verbose",
-            ],
-        )?;
-        command
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null());
-        let mut child = command
-            .spawn()
-            .map_err(|e| format!("could not start Claude: {e}"))?;
-        let stdin = child.stdin.take().ok_or("no stdin")?;
-        let stdout = child.stdout.take().ok_or("no stdout")?;
-        let (sender, replies) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-                let Ok(message) = serde_json::from_str::<Value>(&line) else {
-                    continue;
-                };
-                if message.get("type").and_then(Value::as_str) == Some("control_response") {
-                    if let Some(response) = message.get("response") {
-                        if sender.send(response.clone()).is_err() {
-                            break;
+    let (login, url) =
+        tokio::task::spawn_blocking(move || -> Result<(CodeLogin, String), String> {
+            let mut command = claude_command(
+                config_dir.as_deref(),
+                &[
+                    "-p",
+                    "--input-format",
+                    "stream-json",
+                    "--output-format",
+                    "stream-json",
+                    "--verbose",
+                ],
+            )?;
+            command
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null());
+            let mut child = command
+                .spawn()
+                .map_err(|e| format!("could not start Claude: {e}"))?;
+            let stdin = child.stdin.take().ok_or("no stdin")?;
+            let stdout = child.stdout.take().ok_or("no stdout")?;
+            let (sender, replies) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                    let Ok(message) = serde_json::from_str::<Value>(&line) else {
+                        continue;
+                    };
+                    if message.get("type").and_then(Value::as_str) == Some("control_response") {
+                        if let Some(response) = message.get("response") {
+                            if sender.send(response.clone()).is_err() {
+                                break;
+                            }
                         }
                     }
                 }
-            }
-        });
-        let mut login = CodeLogin {
-            child,
-            stdin,
-            replies,
-        };
-        let started = (|| {
-            login.send("init", serde_json::json!({ "subtype": "initialize" }))?;
-            login.reply("init", std::time::Duration::from_secs(60))?;
-            login.send(
+            });
+            let mut login = CodeLogin {
+                child,
+                stdin,
+                replies,
+            };
+            let started = (|| {
+                login.send("init", serde_json::json!({ "subtype": "initialize" }))?;
+                login.reply("init", std::time::Duration::from_secs(60))?;
+                login.send(
                 "auth",
                 serde_json::json!({ "subtype": "claude_authenticate", "loginWithClaudeAi": true }),
             )?;
-            let urls = login.reply("auth", std::time::Duration::from_secs(60))?;
-            urls.get("manualUrl")
-                .and_then(Value::as_str)
-                .filter(|url| url.starts_with("https://"))
-                .map(str::to_string)
-                .ok_or_else(|| "Claude did not give a sign-in link.".to_string())
-        })();
-        match started {
-            Ok(url) => Ok((login, url)),
-            Err(error) => {
-                login.stop();
-                Err(error)
+                let urls = login.reply("auth", std::time::Duration::from_secs(60))?;
+                urls.get("manualUrl")
+                    .and_then(Value::as_str)
+                    .filter(|url| url.starts_with("https://"))
+                    .map(str::to_string)
+                    .ok_or_else(|| "Claude did not give a sign-in link.".to_string())
+            })();
+            match started {
+                Ok(url) => Ok((login, url)),
+                Err(error) => {
+                    login.stop();
+                    Err(error)
+                }
             }
-        }
-    })
-    .await
-    .map_err(|e| format!("claude_account_code_login_start: {e}"))??;
+        })
+        .await
+        .map_err(|e| format!("claude_account_code_login_start: {e}"))??;
     logins.by_code.lock().map_err(|_| "lock")?.insert(id, login);
     Ok(url)
 }
@@ -622,7 +623,11 @@ pub async fn claude_account_code_login_finish(
 
 #[tauri::command]
 pub fn claude_account_code_login_cancel(logins: State<'_, ClaudeLogins>, id: String) {
-    let login = logins.by_code.lock().ok().and_then(|mut map| map.remove(&id));
+    let login = logins
+        .by_code
+        .lock()
+        .ok()
+        .and_then(|mut map| map.remove(&id));
     if let Some(login) = login {
         login.stop();
     }

@@ -1478,6 +1478,21 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v190.note1':
+    'Hermes com um time de agentes: cada perfil do Hermes é um agente com modelo, memória e histórico próprios, listado na lateral com o que está fazendo; o Painel abre na hora.',
+  'whatsNew.v190.note2':
+    '⌘K busca um projeto e abre ele expandido na lateral; ⌘P busca chats e ações.',
+  'whatsNew.v190.note3':
+    'Projetos ganham uma sigla curta, e as abas dos agentes viram “claude - ATHN” na lateral e no celular.',
+  'whatsNew.v190.note4':
+    'Agentes podem chamar ajudantes mais baratos (Haiku para ler, Sonnet para uma edição pequena), numa árvore ao vivo colorida por modelo, com Codex e Antigravity nas cores deles.',
+  'whatsNew.v190.note5':
+    'Crie um agente na mão com Agente e acompanhe as entregas num Kanban: A fazer, Trabalhando e Feito, com comentários, Refazer e Aprovar.',
+  'whatsNew.v190.note6': 'O Antigravity se vincula a um chat do Claude como primo, igual ao Codex.',
+  'whatsNew.v190.note7':
+    'Second Brain mais limpo (a busca abre com /), brain_explore para os agentes, Organização abre o editor de layout e cada conta do Claude mostra o próprio uso.',
+  'whatsNew.v190.note8':
+    'Uma versão nova agora pede para ser instalada. O quadro de Orquestração foi removido.',
   'whatsNew.v180.note1':
     'Todo agente em chat: Claude, Codex, Kimi, Grok, Antigravity e Hermes abrem no mesmo chat, com linha do tempo dos passos, pedidos de aprovação de verdade, diffs, seletor de modelo e esforço e o medidor de contexto.',
   'whatsNew.v180.note2':

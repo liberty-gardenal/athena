@@ -1451,6 +1451,21 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v190.note1':
+    'Hermes with a team of agents: each Hermes profile is an agent with its own model, memory and history, listed on the side with what it is doing; the Panel opens at once.',
+  'whatsNew.v190.note2':
+    '⌘K finds a project and opens it unfolded in the sidebar; ⌘P searches chats and actions.',
+  'whatsNew.v190.note3':
+    'Projects get a short acronym, and agent panes read “claude - ATHN” in the sidebar and on the phone.',
+  'whatsNew.v190.note4':
+    'Agents can start cheaper helpers (Haiku to read, Sonnet for a small edit), drawn as a live tree colored by model, with Codex and Antigravity in their own colors.',
+  'whatsNew.v190.note5':
+    'Start an agent by hand with Agent, and follow the deliverables on a Kanban: To do, Working and Done, with comments, Redo and Approve.',
+  'whatsNew.v190.note6': 'Antigravity links to a Claude chat as a cousin, like Codex.',
+  'whatsNew.v190.note7':
+    'A calmer Second Brain (search opens with /), brain_explore for agents, Organization opens the layout editor, and each Claude account shows its own usage.',
+  'whatsNew.v190.note8':
+    'A new version now asks to be installed. The orchestration board was removed.',
   'whatsNew.v180.note1':
     'Every agent in a chat: Claude, Codex, Kimi, Grok, Antigravity and Hermes open in the same chat, with a timeline of steps, real approval prompts, diffs, the model and effort picker and the context meter.',
   'whatsNew.v180.note2':

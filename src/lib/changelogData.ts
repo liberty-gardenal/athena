@@ -11,6 +11,20 @@ export type ChangelogRelease = {
  * here, so the notes for a release are written before it, not after. */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: '1.9.0',
+    date: '2026-11-28',
+    noteKeys: [
+      'whatsNew.v190.note1',
+      'whatsNew.v190.note2',
+      'whatsNew.v190.note3',
+      'whatsNew.v190.note4',
+      'whatsNew.v190.note5',
+      'whatsNew.v190.note6',
+      'whatsNew.v190.note7',
+      'whatsNew.v190.note8',
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-11-13',
     noteKeys: [
