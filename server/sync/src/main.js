@@ -8,6 +8,13 @@ const port = Number(process.env.PORT ?? 8787)
 const host = process.env.HOST ?? '0.0.0.0'
 const store = openDatabase(process.env.DATABASE_PATH ?? '/data/athena-sync.db')
 
+/** A comma-separated environment value as lowercase names. */
+const list = (value) =>
+  (value ?? '')
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
+
 const relay = createRelay({ store })
 const app = createApp({
   store,
@@ -25,6 +32,10 @@ const app = createApp({
       .split(',')
       .map((login) => login.trim().toLowerCase())
       .filter(Boolean),
+    hermesUrl: process.env.HERMES_API_URL || null,
+    hermesKey: process.env.HERMES_API_KEY || null,
+    hermesLogins: list(process.env.HERMES_LOGINS),
+    hermesAgents: list(process.env.HERMES_AGENTS),
   },
 })
 

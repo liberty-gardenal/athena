@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Hermes on the phone, with the computer off.** The phone web app has a *Hermes* tab of its own,
+  apart from the projects: the Hermes agents on the server, the conversations started from the
+  phone and a chat with each one. It talks to Hermes on the server directly, so it works while the
+  desktop is off, and only the GitHub accounts on the server's Hermes list can open it.
+- **Updates from the public repository.** The update server no longer needs a token, and can give
+  updates to every signed-in account.
 ## [1.9.0] — 2026-11-28
 
 - **Fixed: blurry text after moving the window to another screen.** Moving Athena between a Retina

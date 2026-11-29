@@ -9,6 +9,7 @@ import {
   newSessionToken,
   verifyPassword,
 } from './auth.js'
+import { createHermes, isHermesAgent, isHermesSession } from './hermes.js'
 import { PHONE_COOKIE, phoneCookie } from './relay.js'
 import { createUpdates } from './updates.js'
 
@@ -30,6 +31,13 @@ export const DEFAULT_CONFIG = {
   releasesToken: null,
   /** GitHub logins that get app updates. Empty: nobody. */
   updateLogins: [],
+  /** Hermes on this server, for the phone: its API address and key. Null turns the area off. */
+  hermesUrl: null,
+  hermesKey: null,
+  /** GitHub logins that may use Hermes from the phone. Empty: nobody. */
+  hermesLogins: [],
+  /** Other Hermes profiles to list besides the main one. */
+  hermesAgents: [],
 }
 
 class HttpError extends Error {
@@ -150,6 +158,90 @@ export function createApp({
         api: cfg.githubApi,
       })
     : null
+
+  const hermes =
+    cfg.hermesUrl && cfg.hermesKey
+      ? createHermes({
+          fetchImpl,
+          url: cfg.hermesUrl,
+          key: cfg.hermesKey,
+          agents: cfg.hermesAgents,
+        })
+      : null
+
+  /** Hermes runs commands on this server, so only the GitHub accounts on its list reach it. */
+  function hermesAllowed(user) {
+    return Boolean(
+      hermes && user.github_id && cfg.hermesLogins.includes(String(user.login).toLowerCase()),
+    )
+  }
+
+  /** The phone signs in with its bearer token or with the cookie set when it was paired. */
+  function authenticatePhone(req) {
+    if (req.headers.authorization) return authenticate(req).user
+    const token = phoneCookie(req.headers.cookie)
+    if (!token) throw new HttpError(401, 'unauthorized')
+    const session = store.sessionByHash(hashToken(token))
+    if (!session || session.expires_at < now()) throw new HttpError(401, 'unauthorized')
+    const user = store.userById(session.user_id)
+    if (!user) throw new HttpError(401, 'unauthorized')
+    return user
+  }
+
+  async function hermesRoute(req, res, method, path, query) {
+    const user = authenticatePhone(req)
+    if (method === 'GET' && path === '/hermes/status') {
+      return send(res, 200, { available: hermesAllowed(user) })
+    }
+    if (!hermesAllowed(user)) throw new HttpError(403, 'hermes_not_allowed')
+    const agent = query.get('agent') || 'default'
+    if (!isHermesAgent(agent) || !hermes.agents().includes(agent)) {
+      throw new HttpError(404, 'not_found')
+    }
+    try {
+      if (method === 'GET' && path === '/hermes/agents') {
+        return send(res, 200, { agents: hermes.agents() })
+      }
+      if (method === 'GET' && path === '/hermes/sessions') {
+        return send(res, 200, { sessions: await hermes.sessions(agent) })
+      }
+      if (method === 'POST' && path === '/hermes/sessions') {
+        const body = await readJson(req, 4 * 1024)
+        return send(res, 201, { session: await hermes.create(agent, body.title) })
+      }
+      const match = /^\/hermes\/sessions\/([^/]+)(\/messages|\/chat)?$/.exec(path)
+      if (!match || !isHermesSession(match[1])) throw new HttpError(404, 'not_found')
+      const [, id, tail] = match
+      if (method === 'GET' && tail === '/messages') {
+        return send(res, 200, { messages: await hermes.messages(agent, id) })
+      }
+      if (method === 'DELETE' && !tail) {
+        await hermes.remove(agent, id)
+        return send(res, 204)
+      }
+      if (method === 'POST' && tail === '/chat') {
+        const body = await readJson(req, 64 * 1024)
+        const message = typeof body.message === 'string' ? body.message.trim() : ''
+        if (!message) throw new HttpError(400, 'empty_message')
+        const abort = new AbortController()
+        res.on('close', () => abort.abort())
+        const upstream = await hermes.chat(agent, id, message, abort.signal)
+        if (!upstream.ok || !upstream.body) throw new HttpError(502, 'hermes_unavailable')
+        res.writeHead(200, {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-store',
+          'x-accel-buffering': 'no',
+        })
+        for await (const chunk of upstream.body) res.write(chunk)
+        return res.end()
+      }
+      throw new HttpError(404, 'not_found')
+    } catch (error) {
+      if (error instanceof HttpError) throw error
+      if (res.headersSent) return res.end()
+      throw new HttpError(502, 'hermes_unavailable')
+    }
+  }
 
   /** Updates go to the GitHub accounts on the list, or to every signed-in account with `*`. */
   function allowUpdates(user) {
@@ -309,6 +401,10 @@ export function createApp({
     if (method === 'POST' && path === '/auth/github') return send(res, 200, await githubLogin(req))
     if (method === 'POST' && path === '/auth/register') return send(res, 201, await register(req))
     if (method === 'POST' && path === '/auth/login') return send(res, 200, await login(req))
+
+    if (path.startsWith('/hermes/')) {
+      return hermesRoute(req, res, method, path, url.searchParams)
+    }
 
     const { user, hash } = authenticate(req)
 

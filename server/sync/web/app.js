@@ -37,6 +37,19 @@ const state = {
   expanded: new Set(),
   /** The chat's settings sheet is open. */
   sheet: false,
+  /**
+   * Hermes on the server, reached without the desktop: whether this account may use it, its
+   * agents, the agent and conversation in view, and the answer being waited for.
+   */
+  hermes: {
+    available: false,
+    agents: ['default'],
+    agent: null,
+    sessions: [],
+    loading: false,
+    open: null, // { id, title, messages: [{ role, text }], busy, error }
+    error: '',
+  },
 }
 
 const MODE_LABELS = {
@@ -435,7 +448,8 @@ function newChat(project, agent) {
 
 function renderList() {
   const children = [header({ title: 'Athena', sub: state.desktopOnline ? 'Athena conectado' : '' })]
-  if (!state.desktopOnline) {
+  // Hermes lives on the server: its tab works with the computer off.
+  if (!state.desktopOnline && state.view !== 'hermes') {
     children.push(
       el('div', {
         class: 'banner',
@@ -463,10 +477,24 @@ function renderList() {
         },
         text: 'Projetos',
       }),
+      state.hermes.available
+        ? el('button', {
+            role: 'tab',
+            class: 'tab-hermes',
+            'aria-selected': String(state.view === 'hermes'),
+            onclick: () => {
+              state.view = 'hermes'
+              render()
+            },
+            text: 'Hermes',
+          })
+        : null,
     ]),
   )
   const list = el('div', { class: 'chats' })
-  if (state.view === 'projects') {
+  if (state.view === 'hermes') {
+    renderHermes(list)
+  } else if (state.view === 'projects') {
     renderProjects(list)
   } else if (!state.chats.length) {
     list.append(
@@ -854,6 +882,7 @@ function renderChat() {
 function render() {
   if (state.scanner) return
   if (!signedIn()) return renderPair()
+  if (state.hermes.open) return renderHermesChat()
   if (state.open) return renderChat()
   return renderList()
 }
@@ -900,6 +929,8 @@ function onMessage(message) {
       state.error = ''
       state.replaced = false
       if (!state.token) state.viaCookie = true
+      // Signed in for sure now (token or pairing cookie): see whether Hermes is offered.
+      if (!state.hermes.available) void loadHermes()
       send({ type: 'list' })
       if (state.open) send({ type: 'open', chat: state.open.id })
       break
@@ -1038,9 +1069,266 @@ window.addEventListener('online', () => {
   if (signedIn() && !state.socket) connect()
 })
 
+// ---- Hermes: on the server, with no desktop in between ----
+
+const HERMES_NAMES = { default: 'Hermes' }
+
+function hermesName(agent) {
+  return HERMES_NAMES[agent] ?? agent.charAt(0).toUpperCase() + agent.slice(1).replace(/[-_]/g, ' ')
+}
+
+async function hermesApi(path, init = {}) {
+  const response = await fetch(path, {
+    ...init,
+    credentials: 'same-origin',
+    headers: {
+      ...(state.token ? { authorization: `Bearer ${state.token}` } : {}),
+      ...(init.body ? { 'content-type': 'application/json' } : {}),
+    },
+  })
+  if (!response.ok) throw new Error(String(response.status))
+  return response
+}
+
+const agentQuery = () => `agent=${encodeURIComponent(state.hermes.agent ?? 'default')}`
+
+async function loadHermes() {
+  try {
+    const status = await (await hermesApi('/hermes/status')).json()
+    state.hermes.available = Boolean(status.available)
+    if (state.hermes.available) {
+      state.hermes.agents = (await (await hermesApi('/hermes/agents')).json()).agents
+    }
+  } catch {
+    state.hermes.available = false
+  }
+  render()
+}
+
+async function openHermesAgent(agent) {
+  const hermes = state.hermes
+  hermes.agent = agent
+  hermes.sessions = []
+  hermes.loading = true
+  hermes.error = ''
+  render()
+  try {
+    hermes.sessions = (await (await hermesApi(`/hermes/sessions?${agentQuery()}`)).json()).sessions
+  } catch {
+    hermes.error = 'Não consegui falar com o Hermes agora. Tente de novo em instantes.'
+  }
+  hermes.loading = false
+  render()
+}
+
+async function openHermesSession(session) {
+  const hermes = state.hermes
+  hermes.open = { id: session.id, title: session.title || 'Conversa', messages: [], busy: false }
+  render()
+  try {
+    const path = `/hermes/sessions/${session.id}/messages?${agentQuery()}`
+    hermes.open.messages = (await (await hermesApi(path)).json()).messages
+  } catch {
+    hermes.open.error = 'Não consegui carregar esta conversa.'
+  }
+  render()
+}
+
+async function newHermesSession() {
+  const hermes = state.hermes
+  try {
+    const response = await hermesApi(`/hermes/sessions?${agentQuery()}`, {
+      method: 'POST',
+      body: JSON.stringify({ title: 'Conversa do celular' }),
+    })
+    const { session } = await response.json()
+    hermes.sessions = [session, ...hermes.sessions]
+    hermes.open = { id: session.id, title: 'Nova conversa', messages: [], busy: false }
+  } catch {
+    hermes.error = 'Não consegui começar uma conversa no Hermes.'
+  }
+  render()
+}
+
+/** One block of Hermes' event stream: its event name and its JSON data. */
+function parseHermesEvent(block) {
+  let event = ''
+  let data = ''
+  for (const line of block.split('\n')) {
+    if (line.startsWith('event:')) event = line.slice(6).trim()
+    else if (line.startsWith('data:')) data += line.slice(5).trim()
+  }
+  try {
+    return { event, data: data ? JSON.parse(data) : {} }
+  } catch {
+    return { event, data: {} }
+  }
+}
+
+async function sendHermes(text) {
+  const chat = state.hermes.open
+  if (!chat || chat.busy || !text.trim()) return
+  chat.messages.push({ role: 'user', text: text.trim() })
+  chat.busy = true
+  chat.error = ''
+  render()
+  try {
+    const response = await hermesApi(`/hermes/sessions/${chat.id}/chat?${agentQuery()}`, {
+      method: 'POST',
+      body: JSON.stringify({ message: text.trim() }),
+    })
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let cut
+      while ((cut = buffer.indexOf('\n\n')) >= 0) {
+        const { event, data } = parseHermesEvent(buffer.slice(0, cut))
+        buffer = buffer.slice(cut + 2)
+        if (event === 'assistant.completed' && typeof data.content === 'string') {
+          chat.messages.push({ role: 'assistant', text: data.content })
+          render()
+        } else if (event === 'error') {
+          chat.error = 'O Hermes parou com um erro. Tente de novo.'
+        }
+      }
+    }
+  } catch {
+    chat.error = 'A conexão com o Hermes caiu antes da resposta. A conversa foi guardada lá.'
+  }
+  chat.busy = false
+  render()
+}
+
+function hermesAvatar(agent) {
+  return el('span', { class: 'hermes-avatar', 'aria-hidden': 'true' }, [
+    agent === 'default'
+      ? el('img', { src: '/m/agents/hermes.png', alt: '' })
+      : hermesName(agent).charAt(0),
+  ])
+}
+
+function renderHermes(list) {
+  const hermes = state.hermes
+  list.classList.add('hermes')
+  if (!hermes.agent) {
+    list.append(
+      el('div', { class: 'hermes-hero' }, [
+        el('strong', { text: 'Hermes' }),
+        el('span', { text: 'Roda no servidor: funciona com o computador desligado.' }),
+      ]),
+      el('p', { class: 'hermes-label', text: 'Agentes' }),
+    )
+    for (const agent of hermes.agents) {
+      list.append(
+        el('button', { class: 'hermes-agent', onclick: () => void openHermesAgent(agent) }, [
+          hermesAvatar(agent),
+          el('div', { class: 'chat-meta' }, [
+            el('strong', { text: hermesName(agent) }),
+            el('span', { text: agent === 'default' ? 'Agente principal' : `Perfil ${agent}` }),
+          ]),
+          el('span', { class: 'hermes-chevron', text: '›' }),
+        ]),
+      )
+    }
+    return
+  }
+  list.append(
+    el('button', {
+      class: 'hermes-back',
+      onclick: () => {
+        hermes.agent = null
+        render()
+      },
+      text: '‹ Agentes',
+    }),
+    el('div', { class: 'hermes-agent hermes-agent-head' }, [
+      hermesAvatar(hermes.agent),
+      el('div', { class: 'chat-meta' }, [
+        el('strong', { text: hermesName(hermes.agent) }),
+        el('span', {
+          text: hermes.loading ? 'Carregando…' : `${hermes.sessions.length} conversas do celular`,
+        }),
+      ]),
+    ]),
+    el('button', {
+      class: 'hermes-new',
+      onclick: () => void newHermesSession(),
+      text: '+ Nova conversa',
+    }),
+  )
+  if (hermes.error) list.append(el('div', { class: 'banner', text: hermes.error }))
+  for (const session of hermes.sessions) {
+    list.append(
+      el('button', { class: 'chat-row', onclick: () => void openHermesSession(session) }, [
+        el('div', { class: 'chat-meta' }, [
+          el('strong', { text: session.title || 'Conversa' }),
+          el('span', {
+            text: [
+              session.startedAt ? new Date(session.startedAt * 1000).toLocaleString('pt-BR') : '',
+              session.messages ? `${session.messages} mensagens` : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          }),
+        ]),
+      ]),
+    )
+  }
+}
+
+function renderHermesChat() {
+  const hermes = state.hermes
+  const chat = hermes.open
+  const scroll = el('div', { class: 'scroll hermes-thread' })
+  if (!chat.messages.length && !chat.busy) {
+    scroll.append(
+      el('div', { class: 'center' }, [
+        el('p', { text: `Peça algo ao ${hermesName(hermes.agent ?? 'default')}.` }),
+      ]),
+    )
+  }
+  for (const message of chat.messages) {
+    const bubble = el('div', { class: 'hermes-msg', 'data-role': message.role })
+    bubble.append(message.role === 'assistant' ? markdownNode(message.text) : message.text)
+    scroll.append(bubble)
+  }
+  if (chat.busy) scroll.append(el('div', { class: 'hermes-msg hermes-wait', text: 'Trabalhando…' }))
+  if (chat.error) scroll.append(el('div', { class: 'banner', text: chat.error }))
+  const input = el('textarea', {
+    rows: '1',
+    placeholder: `Mensagem para ${hermesName(hermes.agent ?? 'default')}`,
+  })
+  const submit = () => {
+    const text = input.value
+    input.value = ''
+    void sendHermes(text)
+  }
+  app.replaceChildren(
+    header({
+      title: chat.title,
+      sub: `${hermesName(hermes.agent ?? 'default')} · no servidor`,
+      back: () => {
+        hermes.open = null
+        void openHermesAgent(hermes.agent ?? 'default')
+      },
+    }),
+    scroll,
+    el('div', { class: 'composer hermes-composer' }, [
+      input,
+      el('button', { onclick: submit, disabled: chat.busy, text: 'Enviar' }),
+    ]),
+  )
+  scroll.scrollTop = scroll.scrollHeight
+}
+
 ;(async () => {
   state.token = loadToken()
   await pairFromHash()
   render()
   connect()
+  void loadHermes()
 })()
