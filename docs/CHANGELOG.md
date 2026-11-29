@@ -10,6 +10,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-11-28
+
+- **Fixed: blurry text after moving the window to another screen.** Moving Athena between a Retina
+  screen and an external monitor left the page drawn at the old scale; it now redraws at the new
+  one as soon as the window lands.
 - **Agents that start helpers.** In master mode the builder, architect and reviewer may hand the
   mechanical part of their own work to a cheaper helper (Haiku for reading, Sonnet for a contained
   edit), one level more and never a helper of a helper; the scout, already the cheapest, does not.

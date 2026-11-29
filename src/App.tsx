@@ -335,6 +335,32 @@ export default function App() {
       })
   }, [hydrated, uiZoom])
 
+  // Moving the window to a screen of another density (Retina ↔ an external monitor) leaves WebKit
+  // drawing the page at the old scale, so text looks blurry until something repaints it. When
+  // the pixel ratio changes, the page zoom is applied again (nudged, then restored), which makes
+  // the webview redraw everything at the new scale.
+  useEffect(() => {
+    if (!hydrated) return
+    let query: MediaQueryList | null = null
+    const watch = () => {
+      query?.removeEventListener('change', onChange)
+      query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+      query.addEventListener('change', onChange)
+    }
+    const onChange = () => {
+      const webview = getCurrentWebview()
+      void webview
+        .setZoom(uiZoom + 0.001)
+        .then(() => webview.setZoom(uiZoom))
+        .catch(() => {
+          /* Browser tests may not expose the Tauri permission. */
+        })
+      watch()
+    }
+    watch()
+    return () => query?.removeEventListener('change', onChange)
+  }, [hydrated, uiZoom])
+
   useEffect(() => {
     if (!hydrated) return
     void setWindowOpacity(windowOpacity).catch(() => {

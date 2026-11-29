@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(window): redraw at the new scale when the window moves to a screen of another density
+  - Files: `src/App.tsx` (matchMedia `resolution` listener re-applies the webview zoom)
 - `pending` · `contract` · `c6af8ee6` feat(agents): helpers of helpers in master mode, the agent tree, manual agents and the Kanban
   - Files: `src/lib/claudeChat/master.ts`, `src/components/ClaudeChatView/AgentTree.tsx`, `src/components/ClaudeChatView/AgentLauncher.tsx`, `src/lib/claudeChat/manualAgent.ts`, `src/lib/claudeChat/kanban.ts`, `src/components/ClaudeChatView/KanbanBoard.tsx`, `src/components/RightSidebar/AgentsPanel.tsx`
   - Contract: feature flag `kanban` (default on) appends `KANBAN_PROMPT` to the Claude chat's `--append-system-prompt` (after master mode's); card actions send `[Kanban] About "<title>": …`, `[Kanban] Redo "<title>": …`, `[Kanban] "<title>" is approved.`; manual agents send a `[Manual agent]` request (Agent tool with `model`, or `cousin_run` with `agent` and `mode`); master agents above Haiku may start one level of cheaper helpers
