@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ships server/sync to the VPS, rebuilds the container and wires nginx + TLS.
-# Usage: server/sync/deploy/deploy.sh   (VPS Neki, SSH alias "vps-neki" = 169.58.51.112, path /opt/athena-sync)
+# Usage: server/sync/deploy/deploy.sh   (VPS Neki, SSH alias "vps-neki" = 203.0.113.10, path /opt/athena-sync)
 # Server-only settings live in /opt/athena-sync/.env (see .env.example). Data lives in ./data there.
 set -euo pipefail
 HOST="${DEPLOY_HOST:-vps-neki}"

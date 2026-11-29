@@ -141,20 +141,20 @@ export function createApp({
   const pairLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 })
   const authLimiter = createRateLimiter({ limit: 10, windowMs: 15 * 60 * 1000 })
   const registerLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 })
-  const updates =
-    cfg.releasesRepo && cfg.releasesToken
-      ? createUpdates({
-          fetchImpl,
-          now,
-          token: cfg.releasesToken,
-          repo: cfg.releasesRepo,
-          api: cfg.githubApi,
-        })
-      : null
+  const updates = cfg.releasesRepo
+    ? createUpdates({
+        fetchImpl,
+        now,
+        token: cfg.releasesToken,
+        repo: cfg.releasesRepo,
+        api: cfg.githubApi,
+      })
+    : null
 
-  /** Updates go to GitHub accounts on the list only. */
+  /** Updates go to the GitHub accounts on the list, or to every signed-in account with `*`. */
   function allowUpdates(user) {
     if (!updates) throw new HttpError(503, 'updates_unavailable')
+    if (cfg.updateLogins.includes('*')) return
     if (!user.github_id || !cfg.updateLogins.includes(String(user.login).toLowerCase())) {
       throw new HttpError(403, 'updates_not_allowed')
     }

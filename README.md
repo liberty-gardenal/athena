@@ -48,10 +48,9 @@ Versão atual: **1.9.0** — [ver o que mudou e o guia completo](https://github.
 
 <!-- download:end -->
 
-> [!IMPORTANT]
-> **O acesso é por convite.** Para baixar, aceite o convite do repositório (chega por e-mail ou em
-> <https://github.com/notifications>) e esteja logado no GitHub com essa conta. Sem isso, os links
-> dão "404 – Page not found".
+> [!TIP]
+> **É grátis e aberto.** Baixe direto pelos links acima. Para receber as atualizações automáticas,
+> entre na sua Conta Athena depois de instalar (passo 1 de "Depois de instalar").
 
 **Não sabe qual Mac você tem?** Menu  → **Sobre Este Mac**. "Chip Apple M…" é o Mac Apple;
 "Processador Intel" é o Mac Intel.
@@ -111,9 +110,6 @@ O passo a passo detalhado, explicando cada aviso, com uma tabela de problemas co
 Com a Conta Athena conectada pelo GitHub, o Athena procura versões novas ao abrir e a cada 6 horas e
 avisa em **Novidades**. A atualização baixa, instala e reabre o app sozinha. Para conferir na hora, ou
 ver qual versão está instalada: **Preferências → Sobre & atualizações**.
-
-Se aparecer "esta conta ainda não está na lista de atualizações", mande seu usuário do GitHub para o
-Felipe.
 
 ---
 

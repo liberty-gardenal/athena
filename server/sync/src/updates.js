@@ -1,7 +1,7 @@
-// App updates from a private GitHub repository, for the accounts allowed to have them. The app
-// asks with its Athena session; the release, its `latest.json` and its installers are read with
-// a token that stays on this server. Installers are not proxied: the app is redirected to the
-// short-lived download address GitHub issues for each one.
+// App updates from the GitHub repository, for the accounts allowed to have them. The app asks with
+// its Athena session. A private repository is read with a token that stays on this server; a
+// public one needs none and its files are served from their public addresses. Installers are not
+// proxied: the app is redirected to the address GitHub serves each one from.
 
 const CACHE_MS = 5 * 60 * 1000
 
@@ -9,7 +9,7 @@ export function createUpdates({ fetchImpl = fetch, now = () => Date.now(), token
   let cached = null // { at, release, manifest }
 
   const headers = (accept) => ({
-    authorization: `Bearer ${token}`,
+    ...(token ? { authorization: `Bearer ${token}` } : {}),
     accept,
     'user-agent': 'athena-sync',
     'x-github-api-version': '2022-11-28',
@@ -30,9 +30,12 @@ export function createUpdates({ fetchImpl = fetch, now = () => Date.now(), token
     const manifestAsset = assets.find((asset) => asset.name === 'latest.json')
     let manifest = null
     if (manifestAsset) {
-      const file = await fetchImpl(manifestAsset.url, {
-        headers: headers('application/octet-stream'),
-      })
+      // A public file is fetched like any download, which costs none of the API rate limit.
+      const file = token
+        ? await fetchImpl(manifestAsset.url, { headers: headers('application/octet-stream') })
+        : await fetchImpl(manifestAsset.browser_download_url, {
+            headers: { 'user-agent': 'athena-sync' },
+          })
       if (!file.ok) throw new Error(`github_${file.status}`)
       manifest = await file.json()
     }
@@ -68,6 +71,7 @@ export function createUpdates({ fetchImpl = fetch, now = () => Date.now(), token
       const { release } = await latestRelease()
       const asset = release?.assets.find((item) => String(item.id) === String(assetId))
       if (!asset) return null
+      if (!token) return asset.browser_download_url ?? null
       const response = await fetchImpl(asset.url, {
         headers: headers('application/octet-stream'),
         redirect: 'manual',

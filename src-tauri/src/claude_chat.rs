@@ -1163,7 +1163,7 @@ pub async fn claude_chat_history(cwd: String, session_id: String) -> Result<Vec<
 mod tests {
     #[test]
     fn lists_ssh_config_hosts_without_wildcards() {
-        let config = "Host vps-neki abacate\n  HostName 169.58.51.112\nhost argos higrow-vps\nHost *\n  ServerAliveInterval 30\nHost !bad web-*\n";
+        let config = "Host vps-neki abacate\n  HostName 203.0.113.10\nhost argos higrow-vps\nHost *\n  ServerAliveInterval 30\nHost !bad web-*\n";
         assert_eq!(
             super::ssh_config_hosts(config),
             ["vps-neki", "abacate", "argos", "higrow-vps"]

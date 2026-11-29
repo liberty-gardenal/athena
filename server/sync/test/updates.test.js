@@ -174,4 +174,55 @@ describe('app updates', () => {
     fresh.close()
     releaseMissing = false
   })
+
+  it('serves a public repository without a token, to every signed-in account with *', async () => {
+    const publicRelease = {
+      ...release,
+      assets: release.assets.map((asset) => ({
+        ...asset,
+        browser_download_url: `https://github.test/download/${asset.name}`,
+      })),
+    }
+    const requests = []
+    const publicFetch = async (url, init = {}) => {
+      const auth = init.headers?.authorization ?? ''
+      if (url === `${API}/user`) return fakeFetch(url, init)
+      requests.push({ url, auth })
+      if (url === `${API}/repos/o/r/releases/latest`) {
+        return new Response(JSON.stringify(publicRelease), { status: 200 })
+      }
+      if (url === 'https://github.test/download/latest.json') {
+        return new Response(JSON.stringify(manifest), { status: 200 })
+      }
+      return new Response('', { status: 404 })
+    }
+    const open = createServer(
+      createApp({
+        store,
+        fetchImpl: publicFetch,
+        config: { githubApi: API, releasesRepo: 'o/r', releasesToken: null, updateLogins: ['*'] },
+      }),
+    )
+    await new Promise((resolve) => open.listen(0, '127.0.0.1', resolve))
+    const at = `http://127.0.0.1:${open.address().port}`
+    const get = (path, token) =>
+      fetch(`${at}${path}`, {
+        headers: token ? { authorization: `Bearer ${token}` } : {},
+        redirect: 'manual',
+      })
+    // Still a signed-in app only, but any account (Eve is on no list).
+    assert.equal((await get('/updates/latest.json')).status, 401)
+    const latest = await get('/updates/latest.json', tokens['gh-eve'])
+    assert.equal(latest.status, 200)
+    assert.equal((await latest.json()).version, '1.8.0')
+    const download = await get('/updates/download/13', tokens['gh-eve'])
+    assert.equal(download.status, 302)
+    assert.equal(
+      download.headers.get('location'),
+      'https://github.test/download/Athena_1.8.0_x64-setup.exe',
+    )
+    // No token went anywhere.
+    assert.ok(requests.every((request) => request.auth === ''))
+    open.close()
+  })
 })
