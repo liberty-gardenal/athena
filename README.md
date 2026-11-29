@@ -35,16 +35,16 @@
 
 <!-- download:start -->
 
-Versão atual: **1.8.0** — [ver o que mudou e o guia completo](https://github.com/liberty-gardenal/athena/releases/tag/v1.8.0)
+Versão atual: **1.9.0** — [ver o que mudou e o guia completo](https://github.com/liberty-gardenal/athena/releases/tag/v1.9.0)
 
 | Sistema | Download |
 | --- | --- |
-| 🪟 **Windows** 10 ou 11 (64 bits) | [**Baixar para Windows** (`.exe`)](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_x64-setup.exe) |
-| 🍎 **Mac com chip Apple** (M1, M2, M3, M4) | [**Baixar para Mac Apple** (`.dmg`)](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_aarch64.dmg) |
-| 🍎 **Mac com processador Intel** | [**Baixar para Mac Intel** (`.dmg`)](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_x64.dmg) |
-| 🐧 **Linux** Ubuntu / Debian | [**Baixar `.deb`**](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_amd64.deb) |
-| 🐧 **Linux** Fedora | [**Baixar `.rpm`**](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena-1.8.0-1.x86_64.rpm) |
-| 🐧 **Linux** qualquer distribuição | [**Baixar `.AppImage`**](https://github.com/liberty-gardenal/athena/releases/download/v1.8.0/Athena_1.8.0_amd64.AppImage) |
+| 🪟 **Windows** 10 ou 11 (64 bits) | [**Baixar para Windows** (`.exe`)](https://github.com/liberty-gardenal/athena/releases/download/v1.9.0/Athena_1.9.0_x64-setup.exe) |
+| 🍎 **Mac com chip Apple** (M1, M2, M3, M4) | [**Baixar para Mac Apple** (`.dmg`)](https://github.com/liberty-gardenal/athena/releases/download/v1.9.0/Athena_1.9.0_aarch64.dmg) |
+| 🍎 **Mac com processador Intel** | [**Baixar para Mac Intel** (`.dmg`)](https://github.com/liberty-gardenal/athena/releases/download/v1.9.0/Athena_1.9.0_x64.dmg) |
+| 🐧 **Linux** Ubuntu / Debian | [**Baixar `.deb`**](https://github.com/liberty-gardenal/athena/releases/download/v1.9.0/Athena_1.9.0_amd64.deb) |
+| 🐧 **Linux** Fedora | [**Baixar `.rpm`**](https://github.com/liberty-gardenal/athena/releases/download/v1.9.0/Athena-1.9.0-1.x86_64.rpm) |
+| 🐧 **Linux** qualquer distribuição | [**Baixar `.AppImage`**](https://github.com/liberty-gardenal/athena/releases/download/v1.9.0/Athena_1.9.0_amd64.AppImage) |
 
 <!-- download:end -->
 
