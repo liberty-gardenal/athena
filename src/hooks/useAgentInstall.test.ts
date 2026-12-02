@@ -16,6 +16,7 @@ const tauri = vi.hoisted(() => ({
 vi.mock('../lib/tauri', () => tauri)
 vi.mock('../lib/agentProviders', () => ({ resolveAgentCliCommand: () => 'freebuff' }))
 
+import { resetInstallJobsForTest } from '../lib/installJobs'
 import { acquireAgentOperation, releaseAgentOperation, useAgentInstall } from './useAgentInstall'
 
 const NODE_WINGET: InstallMethod = {
@@ -46,6 +47,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  resetInstallJobsForTest()
   vi.useRealTimers()
   vi.clearAllMocks()
 })

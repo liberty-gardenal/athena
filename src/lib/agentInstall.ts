@@ -153,9 +153,14 @@ export const AGENT_INSTALL_CATALOG: Partial<Record<AgentType, AgentInstallCatalo
     methods: [
       {
         id: 'native',
-        command: 'iex (irm https://hermes-agent.nousresearch.com/install.ps1)',
         // The official installer brings its own Python, Node and uv, then puts `hermes` on PATH.
-        unixCommand: 'curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash',
+        // Non-interactive on purpose: by default it ends by running `hermes setup`, a wizard that
+        // waits for answers this read-only log cannot give, so the install never finished. Athena
+        // sets the provider up itself, on the Hermes screen.
+        command:
+          '& ([scriptblock]::Create((irm https://hermes-agent.nousresearch.com/install.ps1))) -NonInteractive',
+        unixCommand:
+          'curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash -s -- --non-interactive',
       },
     ],
   },

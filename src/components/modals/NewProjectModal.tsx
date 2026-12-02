@@ -1,10 +1,17 @@
-import { Folder, Network, Palette, Terminal } from 'lucide-react'
+import { Folder, FolderOpen, Network, Palette, Terminal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { pickDirectory } from '../../lib/dialog'
 import { AGENT_SANDBOX_ENABLED } from '../../lib/featureFlags'
 import { useT } from '../../lib/i18n'
-import { cloneGithubRepo, githubLinkFolder, readProjectMarker } from '../../lib/tauri'
+import { agentLabel, resolveAgentCliCommand } from '../../lib/agentProviders'
+import { folderProjectName, QUICK_START_AGENTS } from '../../lib/quickStartProject'
+import {
+  cloneGithubRepo,
+  githubLinkFolder,
+  readProjectMarker,
+  refreshCliLauncher,
+} from '../../lib/tauri'
 import { GROUP_COLORS, type Project } from '../../lib/types'
 import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
@@ -12,6 +19,7 @@ import { useUiStore } from '../../stores/uiStore'
 import { Dropdown } from '../ui/Dropdown'
 import { ColorPalettePopover } from './ColorPalettePopover'
 import controls from './controls.module.css'
+import quick from './NewProjectModal.module.css'
 import { GithubRepoField, type RepoLinkMode } from './GithubRepoField'
 import { ImageInput } from './ImageInput'
 import { Modal } from './Modal'
@@ -32,6 +40,9 @@ export function NewProjectModal() {
   const setActiveView = useUiStore((s) => s.setActiveView)
   const pushToast = useUiStore((s) => s.pushToast)
   const groups = useProjectsStore((s) => s.groups)
+  const createAgentTerminal = useProjectsStore((s) => s.createAgentTerminal)
+  const enabledAgents = useProjectsStore((s) => s.preferences.enabledAgents)
+  const [quickBusy, setQuickBusy] = useState(false)
 
   const [name, setName] = useState('')
   const [color, setColor] = useState<string>(GROUP_COLORS[0])
@@ -85,7 +96,53 @@ export function NewProjectModal() {
     const directory = await pickDirectory({ defaultPath: defaultCwd || undefined })
     if (!directory) return
     setDefaultCwd(directory)
+    // The folder's own name is what most projects are called.
+    if (!name.trim()) setName(folderProjectName(directory))
     void checkForDetectedConfig(directory)
+  }
+
+  /**
+   * The short way in: pick the folder and get a project named after it with a chat already open,
+   * on the first of the main agents that is installed. With none installed, the agent picker
+   * opens instead, which offers to install one.
+   */
+  const quickStart = async () => {
+    const directory = await pickDirectory({ defaultPath: defaultCwd || undefined })
+    if (!directory) return
+    setQuickBusy(true)
+    try {
+      const project = createProject({
+        name: folderProjectName(directory),
+        mode: 'standard',
+        color,
+        groupId,
+        defaultCwd: directory,
+      })
+      setActiveProject(project.id)
+      let agent: (typeof QUICK_START_AGENTS)[number] | null = null
+      for (const candidate of QUICK_START_AGENTS) {
+        if (enabledAgents[candidate] === false) continue
+        const command = resolveAgentCliCommand(candidate)
+        const found = command ? await refreshCliLauncher(command).catch(() => null) : null
+        if (found) {
+          agent = candidate
+          break
+        }
+      }
+      reset()
+      if (!agent) {
+        openModal('newTerminal', { projectId: project.id })
+        return
+      }
+      await createAgentTerminal(project.id, {
+        name: agentLabel(agent),
+        cwd: directory,
+        firstTab: { type: agent, cwd: directory },
+      })
+      closeModal()
+    } finally {
+      setQuickBusy(false)
+    }
   }
 
   const pickDistroPath = (path: string) => {
@@ -225,6 +282,23 @@ export function NewProjectModal() {
         </>
       }
     >
+      <div className={quick.quick}>
+        <span className={quick.quickCopy}>
+          <strong>{t('crud.quickStartTitle')}</strong>
+          <small>{t('crud.quickStartHint')}</small>
+        </span>
+        <button
+          type="button"
+          className={`${controls.btn} ${controls.btnPrimary}`}
+          disabled={quickBusy}
+          onClick={() => void quickStart()}
+        >
+          <FolderOpen size={14} aria-hidden="true" />
+          {t('crud.quickStartAction')}
+        </button>
+      </div>
+      <div className={quick.divider}>{t('crud.quickStartOr')}</div>
+
       <div className={controls.field}>
         <label className={controls.label}>{t('crud.nameLabel')}</label>
         <input

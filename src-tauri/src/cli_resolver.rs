@@ -543,6 +543,14 @@ pub fn agent_search_dirs() -> Vec<PathBuf> {
         // Cursor's installer drops its shims at the root of this folder, not in a `bin` subdir,
         // and only puts it on PATH for shells started afterwards.
         dirs.push(profile.join("AppData").join("Local").join("cursor-agent"));
+        // Hermes publishes its launcher here and only adds it to PATH for later shells.
+        dirs.push(
+            profile
+                .join("AppData")
+                .join("Local")
+                .join("hermes")
+                .join("bin"),
+        );
     }
     if let Some(app_data) = env::var_os("APPDATA").map(PathBuf::from) {
         dirs.push(app_data.join("npm"));

@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · feat(install): installs run in the background with a floating dock; Hermes installs non-interactively; quick start in New project
+  - Files: `src/lib/installJobs.ts` (`startInstallJob`, `startEssentialsInstall`, `useInstallJobs`), `src/hooks/useAgentInstall.ts`, `src/components/AgentInstall/InstallDock.tsx`, `src/components/AgentInstall/EssentialsInstaller.tsx`, `src/lib/agentInstall.ts` (Hermes `--non-interactive`), `src/components/modals/NewProjectModal.tsx` (`quickStart`), `src/lib/quickStartProject.ts`
 - `pending` · `ui` · `b947056c` fix(install): elapsed time on a running install, a quiet package manager with its CLI in place counts as done, the install window names the agent
   - Files: `src/hooks/useAgentInstall.ts` (`INSTALL_QUIET_MS`, `startedAt`), `src/components/AgentInstall/InstallProgress.tsx`, `src/components/AgentInstall/AgentInstallModal.tsx`, `src/components/AgentInstall/EssentialsInstaller.tsx`
 - `pending` · `ui` · `731aa12a` fix(install): agent installers run as a one-shot command with a 10 minute limit; essentials install from onboarding; New terminal flags a missing CLI

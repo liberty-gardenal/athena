@@ -39,17 +39,24 @@ afterEach(() => {
 
 describe('AgentInstallModal', () => {
   // An installer stuck on a prompt must not hold the modal and the app-wide lock forever (#235).
-  it('cancels a running install instead of trapping the user in the modal', () => {
+  it('stops a running install from the modal', () => {
     const onClose = vi.fn()
     render(<AgentInstallModal agent="copilot" label="Copilot" open onClose={onClose} />)
 
-    // Opening the modal already resets once; only the reset done by Cancel counts.
-    install.reset.mockClear()
-    const cancel = screen.getByRole('button', { name: 'Cancel' })
-    expect(cancel).toBeEnabled()
-    fireEvent.click(cancel)
+    // A run already going is shown as it is: opening must not restart it.
+    expect(install.reset).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
 
     expect(install.reset).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves a running install going in the background when the modal closes', () => {
+    const onClose = vi.fn()
+    render(<AgentInstallModal agent="copilot" label="Copilot" open onClose={onClose} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue in the background' }))
+
+    expect(install.reset).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalled()
   })
 })

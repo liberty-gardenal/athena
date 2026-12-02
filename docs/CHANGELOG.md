@@ -10,6 +10,18 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Installs run in the background.** Installing, updating or removing an agent no longer holds a
+  window open: close it and the run keeps going. A floating button at the bottom right shows what is
+  being installed and for how long, and opens **Installs and downloads**, with each run, what the
+  installer wrote, *Stop* and *Try again*. The welcome screen's agents keep installing after it
+  closes.
+- **Fixed: installing Hermes never finished.** Its installer ended by opening a setup wizard that
+  waited for answers the install window could not give. It now installs without the wizard; the
+  provider is set up on the Hermes screen.
+- **Quick start for a project.** *New project* opens with *Choose folder*: the project takes the
+  folder's name and a chat opens on the first installed agent, with nothing else to fill in. Picking
+  a folder also fills the name in the full form.
+
 - **An install shows how long it has been running.** The install window and the welcome screen show
   the time since the installer started, how long it usually takes and that it stops by itself after
   10 minutes; the log follows the newest line.

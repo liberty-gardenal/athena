@@ -1,56 +1,22 @@
 import { Check, Download, LoaderCircle, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
-import { useAgentInstall } from '../../hooks/useAgentInstall'
-import {
-  ESSENTIAL_AGENTS,
-  type InstallMethod,
-  installMethodsFor,
-  needsNodeToolchain,
-  nodeInstallMethods,
-  stripInstallLogAnsi,
-} from '../../lib/agentInstall'
+import { ESSENTIAL_AGENTS, stripInstallLogAnsi } from '../../lib/agentInstall'
 import { useT } from '../../lib/i18n'
-import { probeInstallToolchain } from '../../lib/tauri'
+import {
+  startEssentialsInstall,
+  stopEssentialsInstall,
+  useInstallJobs,
+} from '../../lib/installJobs'
 import type { AgentType } from '../../lib/types'
 import styles from './agentActions.module.css'
 import { InstallProgress } from './InstallProgress'
 
-type StepState = 'pending' | 'running' | 'done' | 'failed'
-type Job = {
-  key: string
-  agent: AgentType
-  lockKey: string
-  method: InstallMethod
-  startedAt: number
-  finish: (ok: boolean) => void
-}
-
-/** Runs one installer and reports how it ended; mounted for the length of that run only. */
-function Runner({ job, onLog }: { job: Job; onLog: (line: string) => void }) {
-  const { status, log, install } = useAgentInstall(job.agent, job.lockKey)
-  const started = useRef(false)
-  useEffect(() => {
-    if (started.current) return
-    started.current = true
-    void install(job.method)
-  }, [install, job.method])
-  useEffect(() => {
-    const lines = stripInstallLogAnsi(log).trim().split('\n')
-    onLog(lines[lines.length - 1]?.slice(0, 120) ?? '')
-  }, [log, onLog])
-  useEffect(() => {
-    if (status === 'success') job.finish(true)
-    else if (status === 'failed') job.finish(false)
-  }, [status, job])
-  return null
-}
-
 /**
  * Installs the essential agents that are missing (Claude, Codex, Antigravity, Kimi), one after the
- * other, each with the first method that works on this machine and the next one when it fails.
- * Node is installed first when an agent needs npm and there is none. The agents cannot ship inside
- * Athena's own installer (most are not redistributable), so this is the one-click equivalent.
+ * other. The agents cannot ship inside Athena's own installer (most are not redistributable), so
+ * this is the one-click equivalent. The queue belongs to the app (`lib/installJobs`): it keeps
+ * going when this screen closes, and the install dock shows it meanwhile.
  */
 export function EssentialsInstaller({
   missing,
@@ -66,75 +32,32 @@ export function EssentialsInstaller({
   onInstalled: (agent: AgentType) => void
 }) {
   const t = useT()
-  const [steps, setSteps] = useState<Partial<Record<AgentType, StepState>>>({})
-  const [job, setJob] = useState<Job | null>(null)
-  const [line, setLine] = useState('')
-  const [running, setRunning] = useState(false)
-  const cancelled = useRef(false)
+  const steps = useInstallJobs((state) => state.essentials.steps)
+  const running = useInstallJobs((state) => state.essentials.running)
+  const current = useInstallJobs((state) => state.jobs.find((job) => job.status === 'running'))
   const autoStarted = useRef(false)
-
-  useEffect(
-    () => () => {
-      cancelled.current = true
-    },
-    [],
-  )
-
-  const runOne = (agent: AgentType, lockKey: string, method: InstallMethod) =>
-    new Promise<boolean>((resolve) => {
-      setJob({
-        key: `${lockKey}:${method.id}:${Date.now()}`,
-        agent,
-        lockKey,
-        method,
-        startedAt: Date.now(),
-        finish: (ok) => {
-          setJob(null)
-          resolve(ok)
-        },
-      })
-    })
-
-  const start = async (agents: AgentType[]) => {
-    if (running || agents.length === 0) return
-    cancelled.current = false
-    setRunning(true)
-    setSteps(Object.fromEntries(agents.map((agent) => [agent, 'pending'])))
-    for (const agent of agents) {
-      if (cancelled.current) break
-      setSteps((current) => ({ ...current, [agent]: 'running' }))
-      let toolchain = await probeInstallToolchain().catch(() => null)
-      if (needsNodeToolchain(agent, toolchain)) {
-        const nodeMethod = nodeInstallMethods(toolchain)[0]
-        if (nodeMethod) {
-          await runOne(agent, 'node-toolchain', nodeMethod)
-          toolchain = await probeInstallToolchain().catch(() => null)
-        }
-      }
-      let ok = false
-      for (const method of installMethodsFor(agent, toolchain)) {
-        if (cancelled.current) break
-        ok = await runOne(agent, agent, method)
-        if (ok) break
-      }
-      if (cancelled.current) break
-      setSteps((current) => ({ ...current, [agent]: ok ? 'done' : 'failed' }))
-      if (ok) onInstalled(agent)
-    }
-    setRunning(false)
-    setLine('')
-  }
+  const reported = useRef(new Set<AgentType>())
 
   useEffect(() => {
     if (!autoStart || autoStarted.current || missing.length === 0) return
     autoStarted.current = true
-    void start(missing)
+    void startEssentialsInstall(missing)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart, missing.length])
+
+  useEffect(() => {
+    for (const agent of ESSENTIAL_AGENTS) {
+      if (steps[agent] !== 'done' || reported.current.has(agent)) continue
+      reported.current.add(agent)
+      onInstalled(agent)
+    }
+  }, [steps, onInstalled])
 
   const shown = ESSENTIAL_AGENTS.filter((agent) => steps[agent] || missing.includes(agent))
   if (shown.length === 0) return null
   const failed = shown.filter((agent) => steps[agent] === 'failed')
+  const lines = running && current ? stripInstallLogAnsi(current.log).trim().split('\n') : []
+  const line = lines[lines.length - 1]?.slice(0, 120) ?? ''
 
   return (
     <div className={styles.essentials} role="status">
@@ -143,22 +66,14 @@ export function EssentialsInstaller({
           {running ? t('agentInstall.essentialsRunning') : t('agentInstall.essentialsTitle')}
         </span>
         {running ? (
-          <button
-            type="button"
-            className={styles.installBtn}
-            onClick={() => {
-              cancelled.current = true
-              job?.finish(false)
-              setRunning(false)
-            }}
-          >
+          <button type="button" className={styles.installBtn} onClick={stopEssentialsInstall}>
             {t('agentInstall.essentialsStop')}
           </button>
         ) : (
           <button
             type="button"
             className={styles.installBtn}
-            onClick={() => void start(failed.length ? failed : missing)}
+            onClick={() => void startEssentialsInstall(failed.length ? failed : missing)}
             disabled={missing.length === 0}
           >
             <Download size={13} />
@@ -187,12 +102,12 @@ export function EssentialsInstaller({
           )
         })}
       </ul>
-      {running && job ? <InstallProgress startedAt={job.startedAt} /> : null}
+      {running && current ? <InstallProgress startedAt={current.startedAt} /> : null}
+      {running ? <p className={styles.essentialsLine}>{t('agentInstall.background')}</p> : null}
       {running && line ? <p className={styles.essentialsLine}>{line}</p> : null}
       {!running && failed.length ? (
         <p className={styles.essentialsLine}>{t('agentInstall.essentialsFailed')}</p>
       ) : null}
-      {job ? <Runner key={job.key} job={job} onLog={setLine} /> : null}
     </div>
   )
 }

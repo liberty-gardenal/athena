@@ -14,6 +14,8 @@ import controls from '../modals/controls.module.css'
 import { Modal } from '../modals/Modal'
 import styles from './agentActions.module.css'
 
+const UNINSTALL_SCOPE = { scope: 'uninstall' } as const
+
 type Props = {
   agent: AgentType
   label: string
@@ -25,7 +27,7 @@ export function AgentUninstallButton({ agent, label, onUninstalled, nested }: Pr
   const t = useT()
   const [toolchain, setToolchain] = useState<InstallToolchain | null>(null)
   const [open, setOpen] = useState(false)
-  const { status, log, install, reset } = useAgentInstall(agent)
+  const { status, log, install, reset } = useAgentInstall(agent, agent, UNINSTALL_SCOPE)
   const busyAgent = useAgentOperationBusy()
   const notifiedRef = useRef(false)
 

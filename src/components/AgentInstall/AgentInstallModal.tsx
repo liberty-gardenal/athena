@@ -73,7 +73,8 @@ export function AgentInstallModal({
   useEffect(() => {
     if (!open) return
     notifiedRef.current = false
-    reset()
+    // A run already going in the background is shown, not restarted.
+    if (status !== 'running') reset()
     void probe()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -112,25 +113,29 @@ export function AgentInstallModal({
     if (el) el.scrollTop = el.scrollHeight
   }, [cleanLog])
 
-  // Closing kills a running installer: one stuck on a prompt the read-only log cannot answer would
-  // otherwise hold this modal and the app-wide install lock until the app restarts.
-  const cancel = () => {
+  // Closing leaves a running installer going in the background, where the install dock shows it;
+  // only Stop kills it.
+  const stop = () => {
     if (running) reset()
     if (nodeRunning) nodeInstall.reset()
-    onClose()
   }
 
   return (
     <Modal
       open={open}
-      onClose={cancel}
+      onClose={onClose}
       title={t('agentInstall.installTitle', { agent: label })}
       width={480}
       nested={nested}
       footer={
         <>
-          <button type="button" className={controls.btn} onClick={cancel}>
-            {t('agentInstall.cancel')}
+          {running || nodeRunning ? (
+            <button type="button" className={controls.btn} onClick={stop}>
+              {t('agentInstall.essentialsStop')}
+            </button>
+          ) : null}
+          <button type="button" className={controls.btn} onClick={onClose}>
+            {running || nodeRunning ? t('agentInstall.toBackground') : t('agentInstall.cancel')}
           </button>
           {chosen ? (
             <button
@@ -220,6 +225,9 @@ export function AgentInstallModal({
       ) : null}
 
       {running ? <InstallProgress startedAt={startedAt} /> : null}
+      {running || nodeRunning ? (
+        <p className={styles.modalText}>{t('agentInstall.background')}</p>
+      ) : null}
 
       {cleanLog.trim() ? (
         <pre ref={logRef} className={styles.log}>

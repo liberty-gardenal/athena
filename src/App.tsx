@@ -11,6 +11,7 @@ import { DictationButton } from './components/DictationButton'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { FocusOverlay } from './components/FocusOverlay'
 import { GsdSyncActivityView } from './components/GsdSyncActivityView'
+import { InstallDock } from './components/AgentInstall/InstallDock'
 import { InAppNotifications } from './components/InAppNotifications'
 import { LinkViewerOverlay } from './components/LinkViewerOverlay'
 import { MainMenu } from './components/MainMenu'
@@ -832,6 +833,7 @@ export default function App() {
         ) : null}
       </ErrorBoundary>
       <InAppNotifications />
+      <InstallDock />
       {activeView === 'agentCanvas' ? <TokenHud /> : null}
     </>
   )

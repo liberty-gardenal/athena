@@ -9,6 +9,8 @@ import type { AgentType } from '../../lib/types'
 import { useUiStore } from '../../stores/uiStore'
 import styles from './agentActions.module.css'
 
+const UPDATE_SCOPE = { scope: 'update' } as const
+
 type Props = {
   agent: AgentType
   label: string
@@ -22,7 +24,7 @@ type Props = {
 export function AgentUpdateButton({ agent, label, onUpdated }: Props) {
   const t = useT()
   const [toolchain, setToolchain] = useState<InstallToolchain | null>(null)
-  const { status, shadowConflict, install } = useAgentInstall(agent)
+  const { status, shadowConflict, install } = useAgentInstall(agent, agent, UPDATE_SCOPE)
   const busyAgent = useAgentOperationBusy()
   const pushToast = useUiStore((s) => s.pushToast)
   const notifiedRef = useRef<'success' | 'failed' | null>(null)
