@@ -10,6 +10,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.9.2] — 2026-12-02
+
 - **Installs run in the background.** Installing, updating or removing an agent no longer holds a
   window open: close it and the run keeps going. A floating button at the bottom right shows what is
   being installed and for how long, and opens **Installs and downloads**, with each run, what the

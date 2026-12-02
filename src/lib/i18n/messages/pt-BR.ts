@@ -1506,6 +1506,14 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v192.note1':
+    'Instalações em segundo plano: feche a janela e continue usando o app; um botão flutuante no canto inferior direito mostra o andamento e abre Instalações e downloads.',
+  'whatsNew.v192.note2':
+    'Instalar o Hermes não trava mais: ele instala sem o assistente de configuração, que ficava esperando respostas que ninguém conseguia digitar.',
+  'whatsNew.v192.note3':
+    'Uma instalação em andamento mostra há quanto tempo está rodando e termina assim que o agente está no computador.',
+  'whatsNew.v192.note4':
+    'Novo projeto tem o Começar rápido: escolha a pasta e o chat já abre, sem mais nada para preencher.',
   'whatsNew.v191.note1':
     'Instalar um agente não trava mais: o instalador termina sozinho, e o que não dá resultado em 10 minutos para com uma mensagem.',
   'whatsNew.v191.note2':

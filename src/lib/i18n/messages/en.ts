@@ -1479,6 +1479,14 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v192.note1':
+    'Installs run in the background: close the window and keep working, a floating button at the bottom right shows the progress and opens Installs and downloads.',
+  'whatsNew.v192.note2':
+    'Installing Hermes no longer hangs: it installs without the setup wizard that waited for answers nobody could type.',
+  'whatsNew.v192.note3':
+    'A running install shows how long it has taken, and ends as soon as the agent is on the computer.',
+  'whatsNew.v192.note4':
+    'New project has a quick start: choose the folder and a chat opens, with nothing else to fill in.',
   'whatsNew.v191.note1':
     'Installing an agent no longer hangs: the installer ends by itself, and one that gives no result in 10 minutes stops with a message.',
   'whatsNew.v191.note2':

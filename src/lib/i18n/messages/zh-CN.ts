@@ -1246,6 +1246,11 @@ export const zhCN: Record<MessageKey, string> = {
   'whatsNew.close': '明白了',
   'whatsNew.update': '查看更新',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v192.note1':
+    '安装在后台运行：关闭窗口后可继续使用应用，右下角的浮动按钮显示进度并打开“安装与下载”。',
+  'whatsNew.v192.note2': '安装 Hermes 不再卡住：安装时跳过了等待输入的设置向导。',
+  'whatsNew.v192.note3': '正在进行的安装会显示已用时间，并在智能体就绪后立即结束。',
+  'whatsNew.v192.note4': '新建项目提供快速开始：选择文件夹即可打开聊天，无需填写其他内容。',
   'whatsNew.v191.note1': '安装智能体不再卡住：安装程序会自行结束，10 分钟内没有结果则停止并提示。',
   'whatsNew.v191.note2':
     '在 Windows 上，智能体优先通过 winget 或 npm 安装；会被杀毒软件拦截的下载运行脚本改为最后手段。',
