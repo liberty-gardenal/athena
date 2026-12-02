@@ -10,9 +10,36 @@ jobs:
   quality:
     uses: ./.github/workflows/ci.yml
 
+  # The four builds finish at different times and each one asks tauri-action for "the draft of
+  # this tag, or a new one". Two that ask at the same moment each create a draft, the bundles end
+  # up split between them and the updater manifest loses platforms. Creating the draft once, before
+  # any build, leaves them all a single release to find.
+  draft:
+    name: Open the draft release
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create the draft when there is none
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists"
+          else
+            gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --draft \
+              --title "Athena $VERSION" \
+              --notes "Free desktop build of Athena for Windows, macOS and Linux."
+          fi
+
   build:
     name: Build ${{ matrix.label }}
-    needs: quality
+    needs: draft
     permissions:
       contents: write
     strategy:
