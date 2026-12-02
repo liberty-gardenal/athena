@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(install): agent installers run as a one-shot command with a 10 minute limit; essentials install from onboarding; New terminal flags a missing CLI
+  - Files: `src/hooks/useAgentInstall.ts`, `src/lib/agentInstall.ts` (`WINDOWS_METHOD_ORDER`, `ESSENTIAL_AGENTS`), `src/components/AgentInstall/EssentialsInstaller.tsx`, `src/components/modals/NewTerminalModal.tsx`
 - `pending` · `ui` · fix(window): redraw at the new scale when the window moves to a screen of another density
   - Files: `src/App.tsx` (matchMedia `resolution` listener re-applies the webview zoom)
 - `pending` · `contract` · `c6af8ee6` feat(agents): helpers of helpers in master mode, the agent tree, manual agents and the Kanban

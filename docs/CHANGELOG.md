@@ -10,6 +10,18 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Fixed: an agent install that never ended.** Installing an agent typed the command into a hidden
+  shell and waited for that shell to close, which the app never heard about, so the install sat on
+  *installing* until Athena was restarted. Installers now run as one command that ends with them,
+  and one that gives no result in 10 minutes stops with a message.
+- **Windows installs agents through winget or npm first.** The download-and-run scripts
+  (`irm … | iex`) are what Windows Defender blocks when they come from an app that is not
+  code-signed; they are now the last resort.
+- **The main agents install by themselves.** The welcome screen installs the missing ones among
+  Claude, Codex, Antigravity and Kimi one after the other (Node first when one needs it), showing
+  each as it lands, with *Stop* and *Try again*.
+- **New terminal says when an agent is missing.** An agent whose CLI is not on the computer shows
+  *not installed* in the list, with an *Install* button, instead of opening a terminal that fails.
 - **Hermes on the phone, with the computer off.** The phone web app has a *Hermes* tab of its own,
   apart from the projects: the Hermes agents on the server, the conversations started from the
   phone and a chat with each one. It talks to Hermes on the server directly, so it works while the

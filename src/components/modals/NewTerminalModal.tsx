@@ -14,11 +14,13 @@ import { useRouter9Runtime } from '../../hooks/useRouter9Runtime'
 import {
   agentLabel,
   isAgentEnabled,
+  resolveAgentCliCommand,
   resolveUnrestrictedFlag,
   useAgentTypes,
 } from '../../lib/agentProviders'
 import { pickDirectory } from '../../lib/dialog'
 import { useT } from '../../lib/i18n'
+import { refreshCliLauncher } from '../../lib/tauri'
 import { basename, pathSegments } from '../../lib/paths'
 import { formatShortcut, isWindows } from '../../lib/platform'
 import { DEFAULT_GRID_ID } from '../../lib/projectGrids'
@@ -27,6 +29,7 @@ import { isShellAgentType, type AgentRuntimeProfile, type AgentType } from '../.
 import { wslTargetFor } from '../../lib/wsl'
 import { getProjectDefaultCwd, useProjectsStore } from '../../stores/projectsStore'
 import { useUiStore } from '../../stores/uiStore'
+import { AgentInstallButton } from '../AgentInstall/AgentInstallButton'
 import { AgentIcon } from '../icons/AgentIcons'
 import controls from './controls.module.css'
 import { Modal } from './Modal'
@@ -78,6 +81,28 @@ export function NewTerminalModal() {
   const [unrestricted, setUnrestricted] = useState<Partial<Record<AgentType, boolean>>>({})
   const [runAsAdmin, setRunAsAdmin] = useState(false)
   const [selectedGridId, setSelectedGridId] = useState(UNGROUPED_GRID)
+
+  // Whether each agent's CLI is on this machine: an agent that is missing says so in the list and
+  // offers to install it, instead of opening a terminal that fails with "not installed".
+  const [installed, setInstalled] = useState<Partial<Record<AgentType, boolean>>>({})
+  const agentTypes = useAgentTypes()
+  useEffect(() => {
+    if (!open) return
+    let alive = true
+    for (const agent of agentTypes) {
+      const command = isShellAgentType(agent) ? undefined : resolveAgentCliCommand(agent)
+      if (!command) continue
+      void refreshCliLauncher(command)
+        .then((found) => {
+          if (alive) setInstalled((current) => ({ ...current, [agent]: Boolean(found) }))
+        })
+        .catch(() => undefined)
+    }
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   const only = context?.only
   const isPlannerContext = context?.titleKey === 'term.newPlannerTitle'
@@ -215,8 +240,11 @@ export function NewTerminalModal() {
   const agentOptions: RowSelectOption[] = visibleAgents.map((agent) => ({
     value: agent.type,
     title: agent.label,
+    description: installed[agent.type] === false ? t('term.agentNotInstalled') : undefined,
     icon: <AgentIcon type={agent.type} size={17} theme={terminalTheme} />,
   }))
+  // Inside WSL the CLI lives in the distro, which this check does not look at.
+  const missingCli = !wslTarget && installed[type] === false
 
   const folderPaths = [inheritedCwd, ...recentFolders.map((folder) => folder.path)].filter(
     (path, index, list) =>
@@ -281,7 +309,7 @@ export function NewTerminalModal() {
             type="button"
             className={`${controls.btn} ${controls.btnPrimary} ${styles.submitButton}`}
             onClick={() => void submit()}
-            disabled={!context?.projectId}
+            disabled={!context?.projectId || missingCli}
           >
             {t('term.openAgent', { agent: selectedAgent.label })}
             <span className={styles.shortcut}>{formatShortcut('Ctrl+↵')}</span>
@@ -316,6 +344,17 @@ export function NewTerminalModal() {
               icon={<AgentIcon type={type} size={17} theme={terminalTheme} />}
               title={selectedAgent.label}
             />
+            {missingCli ? (
+              <div className={styles.missingCli} role="status">
+                <span>{t('term.agentMissing', { agent: selectedAgent.label })}</span>
+                <AgentInstallButton
+                  nested
+                  agent={type}
+                  label={selectedAgent.label}
+                  onInstalled={() => setInstalled((current) => ({ ...current, [type]: true }))}
+                />
+              </div>
+            ) : null}
           </div>
 
           {isWindows() && type === 'shell' ? (

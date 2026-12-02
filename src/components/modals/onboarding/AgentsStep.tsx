@@ -2,9 +2,11 @@ import { Check } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { isOutdated } from '../../../lib/agentVersions'
+import { ESSENTIAL_AGENTS } from '../../../lib/agentInstall'
 import { useT } from '../../../lib/i18n'
 import type { AgentType, Theme } from '../../../lib/types'
 import { AgentInstallButton } from '../../AgentInstall/AgentInstallButton'
+import { EssentialsInstaller } from '../../AgentInstall/EssentialsInstaller'
 import { AgentUpdateButton } from '../../AgentInstall/AgentUpdateButton'
 import { AgentIcon } from '../../icons/AgentIcons'
 import styles from './AgentsStep.module.css'
@@ -74,6 +76,17 @@ export function AgentsStep({
             : t('onboarding.agentsFound', { count: detected })}
         </p>
       </div>
+
+      {detecting ? null : (
+        <EssentialsInstaller
+          missing={ESSENTIAL_AGENTS.filter((id) =>
+            rows.some((row) => row.agent.id === id && !row.installed),
+          )}
+          labels={Object.fromEntries(rows.map((row) => [row.agent.id, row.agent.label]))}
+          autoStart
+          onInstalled={(id) => onInstalled(id as AgentRow['id'])}
+        />
+      )}
 
       <div className={styles.grid}>
         {rows.map((row) => {

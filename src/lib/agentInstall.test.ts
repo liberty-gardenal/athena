@@ -40,10 +40,11 @@ const BARE: InstallToolchain = {
 }
 
 describe('installMethodsFor', () => {
-  it('offers the native installer first even when npm is available', () => {
+  // On Windows a download-and-run script from an unsigned app trips Defender, so it goes last.
+  it('offers a package manager before the native script on Windows', () => {
     const methods = installMethodsFor('claude', { ...BARE, node: 'v22.3.0', npm: true })
-    expect(methods.map((method) => method.id)).toEqual(['native', 'npm'])
-    expect(methods[0].command).toContain('claude.ai/install.ps1')
+    expect(methods.map((method) => method.id)).toEqual(['npm', 'native'])
+    expect(methods[1].command).toContain('claude.ai/install.ps1')
   })
 
   it('hides npm when the machine has no npm', () => {
@@ -54,17 +55,17 @@ describe('installMethodsFor', () => {
   it('surfaces winget for Claude only when winget exists', () => {
     expect(installMethodsFor('claude', BARE).map((m) => m.id)).toEqual(['native'])
     expect(installMethodsFor('claude', { ...BARE, winget: true }).map((m) => m.id)).toEqual([
-      'native',
       'winget',
+      'native',
     ])
   })
 
   it('offers the official Copilot CLI packages available on the machine', () => {
     const methods = installMethodsFor('copilot', { ...BARE, winget: true, npm: true })
-    expect(methods.map((method) => method.id)).toEqual(['npm', 'winget'])
+    expect(methods.map((method) => method.id)).toEqual(['winget', 'npm'])
     expect(methods.map((method) => method.command)).toEqual([
-      'npm install -g @github/copilot',
       'winget install --accept-source-agreements --accept-package-agreements GitHub.Copilot',
+      'npm install -g @github/copilot',
     ])
   })
 
@@ -97,10 +98,10 @@ describe('installMethodsFor', () => {
   it('installs Grok Build via native or npm, and Codewhale via npm', () => {
     expect(installMethodsFor('grok', BARE).map((method) => method.id)).toEqual(['native'])
     expect(installMethodsFor('grok', { ...BARE, npm: true }).map((method) => method.id)).toEqual([
-      'native',
       'npm',
+      'native',
     ])
-    expect(installMethodsFor('grok', { ...BARE, npm: true })[1].command).toBe(
+    expect(installMethodsFor('grok', { ...BARE, npm: true })[0].command).toBe(
       'npm install -g @xai-official/grok',
     )
     expect(installMethodsFor('codewhale', { ...BARE, npm: true })[0].command).toBe(

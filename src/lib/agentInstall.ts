@@ -36,6 +36,16 @@ export type AgentInstallCatalogEntry = {
 }
 
 const METHOD_ORDER: InstallMethodId[] = ['native', 'npm', 'winget', 'scoop', 'choco']
+/**
+ * On Windows a package manager comes first: a native installer there is a script downloaded and
+ * run in one line (`irm … | iex`), which Windows Defender treats as suspect when it comes from an
+ * app that is not code-signed, and can block or leave hanging. winget and npm fetch signed or
+ * checksummed packages instead. The native script stays as the last resort.
+ */
+const WINDOWS_METHOD_ORDER: InstallMethodId[] = ['winget', 'npm', 'scoop', 'choco', 'native']
+
+/** Agents worth having from the first minute; onboarding installs the missing ones in one go. */
+export const ESSENTIAL_AGENTS: AgentType[] = ['claude', 'codex', 'antigravity', 'kimi']
 
 // Commands are fixed literals, never user input: they are handed straight to a
 // shell PTY. Verified against each vendor's official install documentation.
@@ -172,7 +182,10 @@ export function installMethodsFor(
       if (!toolchain) return false
       return Boolean(toolchain[method.requires])
     })
-    .sort((a, b) => METHOD_ORDER.indexOf(a.id) - METHOD_ORDER.indexOf(b.id))
+    .sort((a, b) => {
+      const order = isWindows() ? WINDOWS_METHOD_ORDER : METHOD_ORDER
+      return order.indexOf(a.id) - order.indexOf(b.id)
+    })
 }
 
 // Official package identifiers for the Node.js LTS line, in the same order of preference used for

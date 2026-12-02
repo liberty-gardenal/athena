@@ -193,3 +193,89 @@
 .docsLink:hover {
   text-decoration: underline;
 }
+
+/* ---- one-click install of the essential agents ---- */
+
+.essentials {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.essentialsHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.essentialsTitle {
+  flex: 1;
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.essentialsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.essentialsItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.essentialsItem[data-state='done'] {
+  color: var(--status-active);
+}
+
+.essentialsItem[data-state='failed'] {
+  color: var(--status-offline);
+}
+
+.essentialsItem[data-state='running'] {
+  color: var(--fg);
+}
+
+.essentialsDot {
+  width: 6px;
+  height: 6px;
+  background: var(--border-strong);
+  border-radius: 50%;
+}
+
+.essentialsSpin {
+  animation: essentialsSpin 0.9s linear infinite;
+}
+
+@keyframes essentialsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.essentialsLine {
+  margin: 0;
+  overflow: hidden;
+  color: var(--fg-faint);
+  font: 11px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .essentialsSpin {
+    animation: none;
+  }
+}

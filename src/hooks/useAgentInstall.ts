@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import {
   INSTALL_SHELL_ENV,
   installArgv,
-  installShellLine,
+  installCommandLine,
   type InstallMethod,
 } from '../lib/agentInstall'
 import {
@@ -14,7 +14,6 @@ import {
   listenPtyExit,
   refreshCliLauncher,
   spawnPty,
-  writePty,
 } from '../lib/tauri'
 import { resolveAgentCliCommand } from '../lib/agentProviders'
 import type { AgentType } from '../lib/types'
@@ -32,7 +31,6 @@ export type AgentInstallStatus = 'idle' | 'running' | 'success' | 'failed'
 export type AgentInstallShadowConflict = { path: string }
 
 const MAX_LOG_CHARS = 12_000
-const PROMPT_SETTLE_MS = 400
 /**
  * A native script that only edits PATH may never hand its shell back, so waiting for the PTY to
  * exit is not enough to notice it finished: the resolver is asked on this interval while it runs.
@@ -40,6 +38,8 @@ const PROMPT_SETTLE_MS = 400
  * killing one then (an MSI mid-install) can roll the whole install back.
  */
 const VERIFY_POLL_MS = 1_500
+/** An installer that neither ends nor produces its CLI in this long is reported as failed. */
+export const INSTALL_TIMEOUT_MS = 10 * 60_000
 
 function trimLog(value: string): string {
   return value.length > MAX_LOG_CHARS ? value.slice(value.length - MAX_LOG_CHARS) : value
@@ -198,7 +198,10 @@ export function useAgentInstall(
           id: ptyId,
           ...(wslTarget
             ? { cwd: targetCwd ?? undefined, command: argv?.program, extraArgs: argv?.args }
-            : { env: INSTALL_SHELL_ENV }),
+            : // The shell runs the line and ends with it, so `pty://exit` is the honest signal that
+              // the run is over. Typing the line into an interactive shell left the session open
+              // when the installer finished, and the install sat on "installing" forever.
+              { commandLine: installCommandLine(method.command), env: INSTALL_SHELL_ENV }),
         })
         if (stale()) {
           void killPty(spawned.id).catch(() => undefined)
@@ -261,6 +264,17 @@ export function useAgentInstall(
         })
         if (!keep(stopExit)) return
 
+        // Nothing may wait forever: an installer blocked by an antivirus, a prompt nobody sees
+        // or a dead network ends here with a message, and the person can try another method.
+        const timeout = window.setTimeout(() => {
+          if (stale() || settledRef.current) return
+          setLog((current) =>
+            trimLog(`${current}\n[athena] No result after 10 minutes; the installer was stopped.`),
+          )
+          settle('failed')
+        }, INSTALL_TIMEOUT_MS)
+        cleanupRef.current.push(() => window.clearTimeout(timeout))
+
         // The shell exiting is only one of the two ways a native run can end — see VERIFY_POLL_MS.
         if (method.id === 'native' && !alreadySatisfied) {
           const poll = window.setInterval(() => {
@@ -270,11 +284,6 @@ export function useAgentInstall(
           }, VERIFY_POLL_MS)
           cleanupRef.current.push(() => window.clearInterval(poll))
         }
-
-        if (argv) return
-        await new Promise((resolve) => setTimeout(resolve, PROMPT_SETTLE_MS))
-        if (stale()) return
-        await writePty(spawned.id, installShellLine(method.command))
       } catch (error) {
         if (stale()) return
         setLog((current) => trimLog(`${current}\n${String(error)}`))
