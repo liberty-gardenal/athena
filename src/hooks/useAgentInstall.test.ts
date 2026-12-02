@@ -74,6 +74,19 @@ describe('useAgentInstall', () => {
     unmount()
   })
 
+  it('ends a package manager that went quiet with its CLI in place and never reported the exit', async () => {
+    const { result, unmount } = renderHook(() => useAgentInstall('freebuff', 'node-toolchain'))
+    await act(() => result.current.install(NODE_WINGET))
+    tauri.refreshCliLauncher.mockResolvedValue('C:\\Program Files\\nodejs\\npm.cmd')
+
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 21_000)
+    await pollOnce()
+    now.mockRestore()
+
+    expect(result.current.status).toBe('success')
+    unmount()
+  })
+
   it('still settles a native script that never hands the shell back', async () => {
     const { result, unmount } = renderHook(() => useAgentInstall('freebuff'))
     await act(() => result.current.install(NATIVE))

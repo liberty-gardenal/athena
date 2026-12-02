@@ -386,6 +386,8 @@ export const ptBR: Record<MessageKey, string> = {
   'agentInstall.essentialsFailed':
     'Alguns não foram instalados. Tente de novo, ou use Instalar no cartão dele para escolher outro método.',
   'agentInstall.installing': 'Instalando…',
+  'agentInstall.progress':
+    'Instalando há {elapsed}. Costuma levar de 1 a 3 minutos e para sozinho depois de 10.',
   'agentInstall.done': 'Instalado',
   'agentInstall.failed': 'A instalação não foi concluída',
   'agentInstall.docs': 'Documentação',

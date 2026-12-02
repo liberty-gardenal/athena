@@ -40,6 +40,12 @@ const MAX_LOG_CHARS = 12_000
 const VERIFY_POLL_MS = 1_500
 /** An installer that neither ends nor produces its CLI in this long is reported as failed. */
 export const INSTALL_TIMEOUT_MS = 10 * 60_000
+/**
+ * A package manager whose CLI is already there and that has printed nothing for this long is done,
+ * whether or not its shell reported the exit. Long enough that a quiet step in the middle of an
+ * install (an MSI, a postinstall script) is not mistaken for the end.
+ */
+export const INSTALL_QUIET_MS = 20_000
 
 function trimLog(value: string): string {
   return value.length > MAX_LOG_CHARS ? value.slice(value.length - MAX_LOG_CHARS) : value
@@ -100,6 +106,8 @@ export function useAgentInstall(
   const [status, setStatus] = useState<AgentInstallStatus>('idle')
   const [log, setLog] = useState('')
   const [shadowConflict, setShadowConflict] = useState<AgentInstallShadowConflict | null>(null)
+  /** When the running install started, for the elapsed time shown next to it. */
+  const [startedAt, setStartedAt] = useState<number | null>(null)
   const ptyIdRef = useRef<string | null>(null)
   const cleanupRef = useRef<Array<() => void>>([])
   const disposedRef = useRef(false)
@@ -145,6 +153,7 @@ export function useAgentInstall(
       setLog('')
       setShadowConflict(null)
       settledRef.current = false
+      setStartedAt(Date.now())
       setStatus('running')
       setBusyAgent(lockKey)
 
@@ -220,8 +229,10 @@ export function useAgentInstall(
           return true
         }
 
+        let lastOutputAt = Date.now()
         const stopData = await listenPtyData(spawned.id, (chunk) => {
           if (stale()) return
+          lastOutputAt = Date.now()
           setLog((current) => trimLog(current + chunk))
         })
         if (!keep(stopData)) return
@@ -276,8 +287,10 @@ export function useAgentInstall(
         cleanupRef.current.push(() => window.clearTimeout(timeout))
 
         // The shell exiting is only one of the two ways a native run can end — see VERIFY_POLL_MS.
-        if (method.id === 'native' && !alreadySatisfied) {
+        // A package manager is only cut short once it has gone quiet with its CLI in place.
+        if (!alreadySatisfied) {
           const poll = window.setInterval(() => {
+            if (method.id !== 'native' && Date.now() - lastOutputAt < INSTALL_QUIET_MS) return
             void verify().then((worked) => {
               if (worked && !stale()) settle('success')
             })
@@ -303,5 +316,5 @@ export function useAgentInstall(
     setStatus('idle')
   }, [teardown])
 
-  return { status, log, shadowConflict, install, reset }
+  return { status, log, shadowConflict, startedAt, install, reset }
 }

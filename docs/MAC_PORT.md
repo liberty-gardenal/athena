@@ -36,6 +36,8 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `ui` · fix(install): elapsed time on a running install, a quiet package manager with its CLI in place counts as done, the install window names the agent
+  - Files: `src/hooks/useAgentInstall.ts` (`INSTALL_QUIET_MS`, `startedAt`), `src/components/AgentInstall/InstallProgress.tsx`, `src/components/AgentInstall/AgentInstallModal.tsx`, `src/components/AgentInstall/EssentialsInstaller.tsx`
 - `pending` · `ui` · `731aa12a` fix(install): agent installers run as a one-shot command with a 10 minute limit; essentials install from onboarding; New terminal flags a missing CLI
   - Files: `src/hooks/useAgentInstall.ts`, `src/lib/agentInstall.ts` (`WINDOWS_METHOD_ORDER`, `ESSENTIAL_AGENTS`), `src/components/AgentInstall/EssentialsInstaller.tsx`, `src/components/modals/NewTerminalModal.tsx`
 - `pending` · `ui` · fix(window): redraw at the new scale when the window moves to a screen of another density

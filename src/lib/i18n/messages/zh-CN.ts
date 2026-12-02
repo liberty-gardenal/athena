@@ -348,6 +348,7 @@ export const zhCN: Record<MessageKey, string> = {
   'agentInstall.essentialsStop': '停止',
   'agentInstall.essentialsFailed': '部分未能安装。请重试，或在其卡片上点击“安装”选择其他方式。',
   'agentInstall.installing': '正在安装…',
+  'agentInstall.progress': '已安装 {elapsed}。通常需要 1 到 3 分钟，10 分钟后会自动停止。',
   'agentInstall.done': '已安装',
   'agentInstall.failed': '安装未完成',
   'agentInstall.docs': '文档',

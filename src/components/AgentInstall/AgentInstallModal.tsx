@@ -20,6 +20,7 @@ import { wslTargetFor } from '../../lib/wsl'
 import { useProjectsStore } from '../../stores/projectsStore'
 import controls from '../modals/controls.module.css'
 import { Modal } from '../modals/Modal'
+import { InstallProgress } from './InstallProgress'
 import styles from './agentActions.module.css'
 
 type Props = {
@@ -55,7 +56,8 @@ export function AgentInstallModal({
   const [chosenId, setChosenId] = useState<InstallMethod['id'] | null>(null)
   const wslEnabled = useProjectsStore((s) => s.preferences.enabledFeatures.wsl)
   const wslTarget = wslTargetFor(cwd, wslEnabled)
-  const { status, log, install, reset } = useAgentInstall(agent, agent, { cwd })
+  const { status, log, startedAt, install, reset } = useAgentInstall(agent, agent, { cwd })
+  const logRef = useRef<HTMLPreElement>(null)
   const nodeInstall = useAgentInstall(agent, 'node-toolchain')
   const busyAgent = useAgentOperationBusy()
   const notifiedRef = useRef(false)
@@ -103,6 +105,12 @@ export function AgentInstallModal({
   const nodeMethod = missingNode ? nodeInstallMethods(toolchain)[0] : undefined
   const cleanLog = stripInstallLogAnsi(log)
   const nodeLog = stripInstallLogAnsi(nodeInstall.log)
+
+  // The newest line is the one that says what the installer is doing.
+  useEffect(() => {
+    const el = logRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [cleanLog])
 
   // Closing kills a running installer: one stuck on a prompt the read-only log cannot answer would
   // otherwise hold this modal and the app-wide install lock until the app restarts.
@@ -194,6 +202,7 @@ export function AgentInstallModal({
             </button>
           </div>
           {nodeMethod ? <div className={styles.command}>{nodeMethod.command}</div> : null}
+          {nodeRunning ? <InstallProgress startedAt={nodeInstall.startedAt} /> : null}
           {nodeLog.trim() ? <pre className={styles.log}>{nodeLog}</pre> : null}
         </div>
       ) : null}
@@ -210,7 +219,13 @@ export function AgentInstallModal({
         <p className={`${styles.modalText} ${styles.statusFailed}`}>{t('agentInstall.failed')}</p>
       ) : null}
 
-      {cleanLog.trim() ? <pre className={styles.log}>{cleanLog}</pre> : null}
+      {running ? <InstallProgress startedAt={startedAt} /> : null}
+
+      {cleanLog.trim() ? (
+        <pre ref={logRef} className={styles.log}>
+          {cleanLog}
+        </pre>
+      ) : null}
 
       {docsUrl ? (
         <button

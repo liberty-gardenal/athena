@@ -10,6 +10,14 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **An install shows how long it has been running.** The install window and the welcome screen show
+  the time since the installer started, how long it usually takes and that it stops by itself after
+  10 minutes; the log follows the newest line.
+- **An install ends when the agent is there.** A package manager that has installed the agent and
+  printed nothing for 20 seconds counts as done, even when its shell never reports the exit.
+- **Fixed: the install window was titled *Install Install*** when opened from Agent accounts or the
+  Hermes screen; it names the agent now.
+
 ## [1.9.1] — 2026-12-02
 
 - **Fixed: an agent install that never ended.** Installing an agent typed the command into a hidden

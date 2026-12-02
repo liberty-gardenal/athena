@@ -374,6 +374,8 @@ export const en = {
   'agentInstall.essentialsFailed':
     'Some could not be installed. Try again, or use Install on its card to pick another method.',
   'agentInstall.installing': 'Installing…',
+  'agentInstall.progress':
+    'Installing for {elapsed}. It usually takes 1 to 3 minutes and stops by itself after 10.',
   'agentInstall.done': 'Installed',
   'agentInstall.failed': 'Install did not complete',
   'agentInstall.docs': 'Docs',

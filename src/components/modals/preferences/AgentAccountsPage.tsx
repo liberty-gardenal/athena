@@ -2,6 +2,7 @@ import { Check, ExternalLink, Loader2, LogIn, LogOut, RefreshCw, Server } from '
 import { useCallback, useEffect, useState } from 'react'
 
 import { stripInstallLogAnsi } from '../../../lib/agentInstall'
+import { agentLabel } from '../../../lib/agentProviders'
 import { type MessageKey, useT } from '../../../lib/i18n'
 import {
   agentAuthCancel,
@@ -125,11 +126,7 @@ function AgentRow({
         </div>
         <div className={styles.actions}>
           {status && !status.installed ? (
-            <AgentInstallButton
-              agent={agent}
-              label={t('agentAccounts.install')}
-              onInstalled={onChanged}
-            />
+            <AgentInstallButton agent={agent} label={agentLabel(agent)} onInstalled={onChanged} />
           ) : null}
           {status?.canLogin && agent === 'kimi' && busy === null ? (
             <select
@@ -295,9 +292,7 @@ function HermesLocation() {
               {t('agentAccounts.hermesVps')}
             </button>
           </div>
-          {!remote ? (
-            <AgentInstallButton agent="hermes" label={t('agentAccounts.install')} />
-          ) : null}
+          {!remote ? <AgentInstallButton agent="hermes" label="Hermes" /> : null}
         </div>
       </div>
       {remote ? (

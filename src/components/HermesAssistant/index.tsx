@@ -100,11 +100,7 @@ function ConnectHermes({ onLocalInstalled }: { onLocalInstalled: () => void }) {
         </div>
         <div className={styles.setupLocal}>
           <span>{t('hermesAssistant.orLocal')}</span>
-          <AgentInstallButton
-            agent="hermes"
-            label={t('agentAccounts.install')}
-            onInstalled={onLocalInstalled}
-          />
+          <AgentInstallButton agent="hermes" label="Hermes" onInstalled={onLocalInstalled} />
         </div>
       </div>
     </div>

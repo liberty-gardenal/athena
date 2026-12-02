@@ -14,6 +14,7 @@ import { useT } from '../../lib/i18n'
 import { probeInstallToolchain } from '../../lib/tauri'
 import type { AgentType } from '../../lib/types'
 import styles from './agentActions.module.css'
+import { InstallProgress } from './InstallProgress'
 
 type StepState = 'pending' | 'running' | 'done' | 'failed'
 type Job = {
@@ -21,6 +22,7 @@ type Job = {
   agent: AgentType
   lockKey: string
   method: InstallMethod
+  startedAt: number
   finish: (ok: boolean) => void
 }
 
@@ -85,6 +87,7 @@ export function EssentialsInstaller({
         agent,
         lockKey,
         method,
+        startedAt: Date.now(),
         finish: (ok) => {
           setJob(null)
           resolve(ok)
@@ -184,6 +187,7 @@ export function EssentialsInstaller({
           )
         })}
       </ul>
+      {running && job ? <InstallProgress startedAt={job.startedAt} /> : null}
       {running && line ? <p className={styles.essentialsLine}>{line}</p> : null}
       {!running && failed.length ? (
         <p className={styles.essentialsLine}>{t('agentInstall.essentialsFailed')}</p>
