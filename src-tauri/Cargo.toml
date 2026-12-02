@@ -1,6 +1,6 @@
 [package]
 name = "athena"
-version = "1.9.1"
+version = "1.9.2"
 description = "Athena — terminal multiplexer GUI"
 authors = ["liberty-gardenal", "Kauã Miguel (original Alethe author)"]
 license = "AGPL-3.0-or-later"
