@@ -39,7 +39,7 @@ jobs:
 
   build:
     name: Build ${{ matrix.label }}
-    needs: draft
+    needs: [quality, draft]
     permissions:
       contents: write
     strategy:

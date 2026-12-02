@@ -55,7 +55,8 @@ describe('release workflow quality gate', () => {
     expect(publishingJobs).not.toHaveLength(0)
 
     for (const job of publishingJobs) {
-      expect(job).toMatch(/^\s{4}needs: quality$/m)
+      // The gate itself, plus the job that opens the single draft every build uploads to.
+      expect(jobNeeds(job)).toContain('quality')
       expect(job).toMatch(/^\s{4}permissions:\n\s{6}contents: write$/m)
       expect(job).toContain('secrets.GITHUB_TOKEN')
       expect(job).toContain('secrets.TAURI_SIGNING_PRIVATE_KEY')
