@@ -1458,6 +1458,16 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v191.note1':
+    'Installing an agent no longer hangs: the installer ends by itself, and one that gives no result in 10 minutes stops with a message.',
+  'whatsNew.v191.note2':
+    'On Windows, agents install through winget or npm first; the download-and-run script that antivirus blocks is the last resort.',
+  'whatsNew.v191.note3':
+    'The welcome screen installs Claude, Codex, Antigravity and Kimi by itself, one after the other, with Stop and Try again.',
+  'whatsNew.v191.note4':
+    'New terminal shows when an agent is not installed, with an Install button, instead of opening a terminal that fails.',
+  'whatsNew.v191.note5':
+    'Hermes on the phone: the web app has a Hermes tab of its own that works with the computer off.',
   'whatsNew.v190.note1':
     'Hermes with a team of agents: each Hermes profile is an agent with its own model, memory and history, listed on the side with what it is doing; the Panel opens at once.',
   'whatsNew.v190.note2':

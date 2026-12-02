@@ -1485,6 +1485,16 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v191.note1':
+    'Instalar um agente não trava mais: o instalador termina sozinho, e o que não dá resultado em 10 minutos para com uma mensagem.',
+  'whatsNew.v191.note2':
+    'No Windows, os agentes instalam primeiro pelo winget ou npm; o script baixado da internet, que o antivírus barra, virou último recurso.',
+  'whatsNew.v191.note3':
+    'A tela de boas-vindas instala Claude, Codex, Antigravity e Kimi sozinha, um após o outro, com Parar e Tentar de novo.',
+  'whatsNew.v191.note4':
+    'Novo terminal avisa quando um agente não está instalado, com o botão Instalar, em vez de abrir um terminal que falha.',
+  'whatsNew.v191.note5':
+    'Hermes no celular: o app web tem uma aba própria do Hermes, que funciona com o computador desligado.',
   'whatsNew.v190.note1':
     'Hermes com um time de agentes: cada perfil do Hermes é um agente com modelo, memória e histórico próprios, listado na lateral com o que está fazendo; o Painel abre na hora.',
   'whatsNew.v190.note2':

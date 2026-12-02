@@ -10,6 +10,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.9.1] — 2026-12-02
+
 - **Fixed: an agent install that never ended.** Installing an agent typed the command into a hidden
   shell and waited for that shell to close, which the app never heard about, so the install sat on
   *installing* until Athena was restarted. Installers now run as one command that ends with them,
@@ -28,6 +30,7 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
   desktop is off, and only the GitHub accounts on the server's Hermes list can open it.
 - **Updates from the public repository.** The update server no longer needs a token, and can give
   updates to every signed-in account.
+
 ## [1.9.0] — 2026-11-28
 
 - **Fixed: blurry text after moving the window to another screen.** Moving Athena between a Retina

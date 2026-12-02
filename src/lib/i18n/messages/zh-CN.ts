@@ -1227,6 +1227,13 @@ export const zhCN: Record<MessageKey, string> = {
   'whatsNew.close': '明白了',
   'whatsNew.update': '查看更新',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v191.note1': '安装智能体不再卡住：安装程序会自行结束，10 分钟内没有结果则停止并提示。',
+  'whatsNew.v191.note2':
+    '在 Windows 上，智能体优先通过 winget 或 npm 安装；会被杀毒软件拦截的下载运行脚本改为最后手段。',
+  'whatsNew.v191.note3':
+    '欢迎界面会依次自动安装 Claude、Codex、Antigravity 和 Kimi，并提供“停止”和“重试”。',
+  'whatsNew.v191.note4': '新建终端会标明智能体未安装并提供“安装”按钮，而不是打开一个失败的终端。',
+  'whatsNew.v191.note5': '手机上的 Hermes：网页应用有独立的 Hermes 标签页，电脑关机时也能使用。',
   'whatsNew.v190.note1':
     'Hermes 智能体团队：每个 Hermes 配置都是一个拥有独立模型、记忆和历史的智能体，在侧边栏列出并显示其状态；面板即开即用。',
   'whatsNew.v190.note2': '⌘K 查找项目并在侧边栏展开打开；⌘P 搜索聊天和操作。',
