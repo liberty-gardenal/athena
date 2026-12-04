@@ -1506,6 +1506,12 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v193.note1':
+    'Claude no seu Chrome, direto do chat: o botão Chrome (ou /chrome) deixa a conversa agir no seu navegador de verdade, com os seus logins, numa aba que você acompanha.',
+  'whatsNew.v193.note2':
+    'Um agente navegador faz a navegação mais longa e volta com um relatório curto, sem encher a conversa de páginas.',
+  'whatsNew.v193.note3':
+    'Com vários navegadores conectados, o Claude usa só um deste computador: o preferido que você nomear, ou pergunta qual. Ele nunca escolhe sozinho o navegador de outro computador.',
   'whatsNew.v192.note1':
     'Instalações em segundo plano: feche a janela e continue usando o app; um botão flutuante no canto inferior direito mostra o andamento e abre Instalações e downloads.',
   'whatsNew.v192.note2':

@@ -10,6 +10,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.9.3] — 2026-12-04
+
 - **A navigator agent for the browser.** With *Chrome* on, the Claude chat hands longer browsing
   (several pages, forms, configuring a web tool) to a *navigator* subagent that works in your
   browser and comes back with a short report, so the pages do not fill the conversation.

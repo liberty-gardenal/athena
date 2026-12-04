@@ -1479,6 +1479,12 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v193.note1':
+    'Claude in your own Chrome, from the chat: a Chrome button (or /chrome) lets a conversation act in your real browser, with your sign-ins, in a tab you can watch.',
+  'whatsNew.v193.note2':
+    'A navigator agent does the longer browsing and comes back with a short report, so pages do not fill the conversation.',
+  'whatsNew.v193.note3':
+    'With several browsers signed in, Claude uses only one on this computer: the preferred one you name, or it asks which. It never picks a browser on another computer by itself.',
   'whatsNew.v192.note1':
     'Installs run in the background: close the window and keep working, a floating button at the bottom right shows the progress and opens Installs and downloads.',
   'whatsNew.v192.note2':

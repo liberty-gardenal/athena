@@ -1246,6 +1246,11 @@ export const zhCN: Record<MessageKey, string> = {
   'whatsNew.close': '明白了',
   'whatsNew.update': '查看更新',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v193.note1':
+    '在聊天中使用你自己的 Chrome：Chrome 按钮（或 /chrome）让对话在你的真实浏览器中操作，使用你的登录状态，并在你能看到的标签页中进行。',
+  'whatsNew.v193.note2': '导航智能体负责较长的浏览任务，并带回简短报告，不会让页面内容塞满对话。',
+  'whatsNew.v193.note3':
+    '登录了多个浏览器时，Claude 只使用本机上的浏览器：你指定的首选浏览器，或询问你选择哪一个；它不会自行选择其他电脑上的浏览器。',
   'whatsNew.v192.note1':
     '安装在后台运行：关闭窗口后可继续使用应用，右下角的浮动按钮显示进度并打开“安装与下载”。',
   'whatsNew.v192.note2': '安装 Hermes 不再卡住：安装时跳过了等待输入的设置向导。',
