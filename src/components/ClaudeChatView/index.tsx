@@ -449,6 +449,7 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     effort: tab.chat?.effort,
     extraArgs,
     cousins: tab.cousins,
+    chrome: tab.chrome,
     onSessionId: (id) => setSubTabSessionId(projectId, terminalId, tab.id, id),
     onTurnComplete: () => completeRef.current(),
     onSettingsChange: (settings) => setSubTabChatSettings(projectId, terminalId, tab.id, settings),
@@ -474,6 +475,12 @@ export const ClaudeChatView = memo(function ClaudeChatView({
     },
     [projectId, terminalId, tab.id, setSubTabCousins],
   )
+  const setSubTabChrome = useProjectsStore((s) => s.setSubTabChrome)
+  const toggleChrome = useCallback(() => {
+    const on = !tab.chrome
+    setSubTabChrome(projectId, terminalId, tab.id, on)
+    useClaudeChatStore.getState().setChrome(tab.id, on)
+  }, [projectId, terminalId, tab.id, tab.chrome, setSubTabChrome])
 
   // Started once per tab; the process then outlives this view (switching tabs or panes keeps it).
   useEffect(() => {
@@ -1031,6 +1038,7 @@ export const ClaudeChatView = memo(function ClaudeChatView({
                       }
                     : undefined
                 }
+                chrome={native ? { on: Boolean(tab.chrome), onToggle: toggleChrome } : undefined}
                 cousins={
                   native && cousinsFeature
                     ? { on: tab.cousins ?? [], onChange: changeCousins }

@@ -341,6 +341,8 @@ export type ProjectsState = ProjectsFile & {
     tabId: string,
     cousins: string[],
   ) => void
+  /** Claude chats: whether the chat may act in the person's own Chrome. */
+  setSubTabChrome: (projectId: string, terminalId: string, tabId: string, on: boolean) => void
   /** Codex chats: the Claude chat this one is linked to as a cousin; undefined unlinks it. */
   setSubTabCousinOf: (
     projectId: string,

@@ -5,6 +5,7 @@ import {
   ChevronDown,
   FileText,
   Film,
+  Globe,
   Network,
   Paperclip,
   Slash,
@@ -109,6 +110,8 @@ type Props = {
   agentName?: string
   /** Claude only: master mode, where the chat leads a team of subagents. */
   master?: { on: boolean; onToggle: () => void }
+  /** Claude only: whether the chat may act in the person's own Chrome. */
+  chrome?: { on: boolean; onToggle: () => void }
   /** Claude only: cousin agents connected to this chat. */
   cousins?: { on: readonly string[]; onChange: (cousins: string[]) => void }
   /** More chips beside Master (a Codex chat's cousin link). */
@@ -140,6 +143,7 @@ export const Composer = memo(function Composer({
   master,
   cousins,
   extraChips,
+  chrome,
 }: Props) {
   const t = useT()
   const [text, setText] = useState('')
@@ -759,6 +763,20 @@ export const Composer = memo(function Composer({
           ) : null}
           {cousins ? (
             <CousinsChip on={cousins.on} disabled={disabled} onChange={cousins.onChange} />
+          ) : null}
+          {chrome ? (
+            <button
+              type="button"
+              className={styles.masterChip}
+              data-on={chrome.on}
+              aria-pressed={chrome.on}
+              onClick={chrome.onToggle}
+              title={chrome.on ? t('claudeChat.chromeOnHint') : t('claudeChat.chromeOffHint')}
+              disabled={disabled}
+            >
+              <Globe size={13} />
+              {t('claudeChat.chrome')}
+            </button>
           ) : null}
           {extraChips}
           <Dropdown

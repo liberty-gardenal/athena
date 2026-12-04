@@ -4471,6 +4471,11 @@ export const ptBR: Record<MessageKey, string> = {
   'agentMap.result': 'Resultado',
   'agentMap.waiting': 'Ainda trabalhando…',
   'agentMap.noResult': 'Nenhum resultado voltou.',
+  'claudeChat.chrome': 'Chrome',
+  'claudeChat.chromeOnHint':
+    'O Claude pode agir no seu Chrome, com os seus logins, numa aba que você acompanha. Clique para desligar.',
+  'claudeChat.chromeOffHint':
+    'Deixar o Claude agir no seu Chrome, com os seus logins, numa aba que você acompanha. Precisa da extensão Claude in Chrome.',
   'agentMap.master': 'Mestre',
   'agentMap.masterOnHint':
     'Modo Mestre ligado: o Claude mede cada tarefa e só cria agentes quando compensa (Haiku para ler, Sonnet para construir, Opus nas decisões difíceis). Clique para desligar.',

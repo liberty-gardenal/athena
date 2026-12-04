@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { type AcpDriver, createAcpDriver } from '../lib/claudeChat/acp'
 import { antigravityUserMessage, createAntigravityTranslator } from '../lib/claudeChat/antigravity'
 import { type CousinTaskOutcome, createCodexDriver } from '../lib/claudeChat/codex'
+import { chromeLaunchArgs, withChromePrompt } from '../lib/claudeChat/chrome'
 import { withKanbanPrompt } from '../lib/claudeChat/kanban'
 import { translateGrokEvent } from '../lib/claudeChat/grok'
 import { masterArgs } from '../lib/claudeChat/master'
@@ -126,6 +127,8 @@ export type ChatStartOptions = {
   extraArgs?: string[]
   /** Claude only: cousin agents connected to this chat. */
   cousins?: string[]
+  /** Claude only: start with the Claude in Chrome integration, so it can act in the real browser. */
+  chrome?: boolean
   onSessionId?: (sessionId: string) => void
   onTurnComplete?: () => void
   onSettingsChange?: (settings: { model: string; permissionMode: string; effort?: string }) => void
@@ -147,6 +150,8 @@ type ClaudeChatStore = {
   setPermissionMode: (tabId: string, mode: string) => void
   /** Connects cousin agents to a Claude chat; it restarts (after its turn) to pick them up. */
   setCousins: (tabId: string, cousins: string[]) => void
+  /** Lets a Claude chat act in the person's Chrome, or stops it; it restarts to apply. */
+  setChrome: (tabId: string, on: boolean) => void
   setEffort: (tabId: string, effort: string) => void
   /**
    * Runs a task a linked Claude chat delegated inside this Codex chat, in a thread of its own; null
@@ -170,11 +175,13 @@ export function masterEnabled(): boolean {
   return useProjectsStore.getState().preferences.claudeChatMaster ?? true
 }
 
+function tabHasOwnPrompt(existing: readonly string[] = []): boolean {
+  return existing.some((arg) => arg === '--agents' || arg.startsWith('--append-system-prompt'))
+}
+
 /** Master mode flags, unless the tab already brings its own agents or system prompt. */
 function masterLaunchArgs(existing: readonly string[] = []): string[] {
-  if (existing.some((arg) => arg === '--agents' || arg.startsWith('--append-system-prompt'))) {
-    return []
-  }
+  if (tabHasOwnPrompt(existing)) return []
   const kanban = useProjectsStore.getState().preferences.enabledFeatures.kanban
   return withKanbanPrompt(masterEnabled() ? masterArgs() : [], kanban)
 }
@@ -534,9 +541,17 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
           agent === 'claude'
             ? [
                 ...(opts.extraArgs ?? []),
+                ...chromeLaunchArgs(opts.chrome, opts.extraArgs),
                 ...(await secondBrainClaudeArgs(opts.cwd, opts.extraArgs)),
                 ...(await screenClaudeArgs(opts.extraArgs)),
-                ...masterLaunchArgs(opts.extraArgs),
+                // The tab's own system prompt is left as it is; otherwise the browser rule joins
+                // master mode's.
+                ...(tabHasOwnPrompt(opts.extraArgs)
+                  ? []
+                  : withChromePrompt(
+                      masterLaunchArgs(opts.extraArgs),
+                      chromeLaunchArgs(opts.chrome, opts.extraArgs).length > 0,
+                    )),
                 ...(await cousinsClaudeArgs(opts.cousins, opts.extraArgs, tabId)),
               ]
             : [],
@@ -891,6 +906,12 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
     setCousins: (tabId, cousins) => {
       const current = options.get(tabId)
       if (current) options.set(tabId, { ...current, cousins })
+      if (entry(tabId).agent === 'claude') restartForSettings(tabId)
+    },
+
+    setChrome: (tabId, on) => {
+      const current = options.get(tabId)
+      if (current) options.set(tabId, { ...current, chrome: on })
       if (entry(tabId).agent === 'claude') restartForSettings(tabId)
     },
 

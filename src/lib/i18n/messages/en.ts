@@ -4426,6 +4426,11 @@ export const en = {
   'agentMap.result': 'Result',
   'agentMap.waiting': 'Still working…',
   'agentMap.noResult': 'No result came back.',
+  'claudeChat.chrome': 'Chrome',
+  'claudeChat.chromeOnHint':
+    'Claude can act in your own Chrome, with your sign-ins, in a tab you can watch. Click to turn off.',
+  'claudeChat.chromeOffHint':
+    'Let Claude act in your own Chrome, with your sign-ins, in a tab you can watch. Needs the Claude in Chrome extension.',
   'agentMap.master': 'Master',
   'agentMap.masterOnHint':
     'Master mode on: Claude sizes each task and only starts agents when they pay off (Haiku to read, Sonnet to build, Opus for hard calls). Click to turn off.',

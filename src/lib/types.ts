@@ -263,6 +263,8 @@ export type SubTab = {
   cousins?: string[]
   /** Codex chats only: the Claude chat tab this Codex is linked to as a cousin. */
   cousinOf?: string
+  /** Claude chats only: the chat may act in the person's own Chrome (Claude in Chrome). */
+  chrome?: boolean
 }
 
 export type ClaudeTabView = 'chat' | 'terminal'

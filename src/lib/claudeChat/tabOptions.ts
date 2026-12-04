@@ -31,6 +31,7 @@ export function chatOptionsForTab(
     effort: tab.chat?.effort,
     extraArgs,
     cousins: tab.cousins,
+    chrome: tab.chrome,
     onSessionId: (id) =>
       useProjectsStore.getState().setSubTabSessionId(projectId, terminal.id, tab.id, id),
     onSettingsChange: (settings) =>

@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat(chat): a Chrome toggle that starts a Claude chat with the Claude in Chrome integration
+  - Files: `src/lib/claudeChat/chrome.ts` (`chromeLaunchArgs`, `withChromePrompt`, `CHROME_PROMPT`), `src/stores/claudeChatStore.ts` (`setChrome`), `src/components/ClaudeChatView/Composer.tsx`, `src/stores/projectsStore.slices.ts` (`setSubTabChrome`)
+  - Contract: `SubTab.chrome?: boolean`; when set, the chat's Claude starts with `--chrome` (skipped when the tab's own args carry `--chrome`/`--no-chrome`) and `CHROME_PROMPT` joins `--append-system-prompt`: list the connected browsers, use only a local one, ask when there are several; toggling restarts the chat after its turn
 - `pending` · `ui` · `695d2758` feat(install): installs run in the background with a floating dock; Hermes installs non-interactively; quick start in New project
   - Files: `src/lib/installJobs.ts` (`startInstallJob`, `startEssentialsInstall`, `useInstallJobs`), `src/hooks/useAgentInstall.ts`, `src/components/AgentInstall/InstallDock.tsx`, `src/components/AgentInstall/EssentialsInstaller.tsx`, `src/lib/agentInstall.ts` (Hermes `--non-interactive`), `src/components/modals/NewProjectModal.tsx` (`quickStart`), `src/lib/quickStartProject.ts`
 - `pending` · `ui` · `b947056c` fix(install): elapsed time on a running install, a quiet package manager with its CLI in place counts as done, the install window names the agent

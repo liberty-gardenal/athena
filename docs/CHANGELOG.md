@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Claude in your own Chrome, from the chat.** A *Chrome* button under the Claude chat lets that
+  conversation act in your real Chrome (the Claude in Chrome extension), with your sign-ins, in a
+  tab you can watch. It is per conversation and off until you turn it on.
+  With several browsers signed in, Claude uses only one on this computer and asks which when there
+  is more than one; it never picks a browser on another computer by itself.
+
 ## [1.9.2] — 2026-12-02
 
 - **Installs run in the background.** Installing, updating or removing an agent no longer holds a

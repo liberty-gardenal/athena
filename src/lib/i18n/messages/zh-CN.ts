@@ -4156,6 +4156,11 @@ export const zhCN: Record<MessageKey, string> = {
   'agentMap.result': '结果',
   'agentMap.waiting': '仍在运行…',
   'agentMap.noResult': '没有返回结果。',
+  'claudeChat.chrome': 'Chrome',
+  'claudeChat.chromeOnHint':
+    'Claude 可以在你自己的 Chrome 中操作，使用你的登录状态，并在你能看到的标签页中进行。点击关闭。',
+  'claudeChat.chromeOffHint':
+    '让 Claude 在你自己的 Chrome 中操作，使用你的登录状态，并在你能看到的标签页中进行。需要 Claude in Chrome 扩展。',
   'agentMap.master': '主控',
   'agentMap.masterOnHint':
     '主控模式已开启：Claude 会评估每个任务，只在值得时启动智能体（Haiku 阅读、Sonnet 实现、Opus 处理难题）。点击关闭。',

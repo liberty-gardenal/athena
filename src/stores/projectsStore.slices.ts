@@ -53,6 +53,7 @@ type SubTabsSlice = Pick<
   | 'setSubTabSessionId'
   | 'setSubTabCousins'
   | 'setSubTabCousinOf'
+  | 'setSubTabChrome'
   | 'setSubTabName'
   | 'setSubTabInitialInput'
   | 'setSubTabHandoff'
@@ -146,6 +147,9 @@ export function createSubTabsSlice({ updateTerminal, updateSubTab }: SliceCtx): 
         ...s,
         cousins: cousins.length ? cousins : undefined,
       })),
+
+    setSubTabChrome: (projectId, terminalId, tabId, on) =>
+      updateSubTab(projectId, terminalId, tabId, (s) => ({ ...s, chrome: on || undefined })),
 
     setSubTabCousinOf: (projectId, terminalId, tabId, claudeTabId) =>
       updateSubTab(projectId, terminalId, tabId, (s) => ({
