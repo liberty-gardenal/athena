@@ -36,7 +36,7 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
-- `pending` · `contract` · feat(chat): a navigator subagent and a preferred browser for Claude in Chrome
+- `pending` · `contract` · `9aeae8e2` feat(chat): a navigator subagent and a preferred browser for Claude in Chrome
   - Files: `src/lib/claudeChat/chrome.ts` (`chromePrompt`, `NAVIGATOR_AGENT`, `withChromeAgent`), `src/components/ClaudeChatView/ChromeChip.tsx`, `src/stores/claudeChatStore.ts` (`setChromeBrowser`, `chromeTeamArgs`)
   - Contract: preference `claudeChromeBrowser?: string` (the browser name set in the extension, at most 80 characters, quotes and line breaks stripped) is named in the browser rule; with Chrome on, `--agents` gains `navigator` (Sonnet), merged into master mode's team or alone
 - `pending` · `contract` · `ba059380` feat(chat): a Chrome toggle that starts a Claude chat with the Claude in Chrome integration
