@@ -28,6 +28,7 @@ import {
   type PermissionDecision,
   permissionModeFromArgs,
 } from '../../lib/claudeChat/protocol'
+import { chromeCommandRest } from '../../lib/claudeChat/chrome'
 import { installCousinBridge } from '../../lib/cousinBridge'
 import { isLinkableCousin } from '../../lib/cousinLink'
 import { type MessageKey, useT } from '../../lib/i18n'
@@ -792,13 +793,49 @@ export const ClaudeChatView = memo(function ClaudeChatView({
         setMcpPanelOpen(true)
         return
       }
+      // `/chrome` is a terminal command; in the chat it turns the browser on for this
+      // conversation and sends whatever came after it once the chat has restarted with it.
+      const chromeRest = native ? chromeCommandRest(text) : null
+      if (chromeRest !== null) {
+        const busy = Boolean(useClaudeChatStore.getState().chats[tab.id]?.busy)
+        const sendRest = () => {
+          if (!chromeRest && images.length === 0) return
+          stuckRef.current = true
+          setStuck(true)
+          send(tab.id, chromeRest, images)
+        }
+        if (tab.chrome) {
+          sendRest()
+          return
+        }
+        setSubTabChrome(projectId, terminalId, tab.id, true)
+        useUiStore.getState().pushToast({
+          title: t('claudeChat.chromeEnabled'),
+          body: busy ? t('claudeChat.chromeEnabledBusy') : t('claudeChat.chromeOnHint'),
+          agent: 'claude',
+        })
+        if (busy) useClaudeChatStore.getState().setChrome(tab.id, true)
+        else void restart(tab.id, { chrome: true }).then(sendRest)
+        return
+      }
       stuckRef.current = true
       setStuck(true)
       const status = useClaudeChatStore.getState().chats[tab.id]?.status
       send(tab.id, text, images)
       if (status === 'exited' || status === 'idle') void restart(tab.id)
     },
-    [mcpManaged, restart, send, tab.id],
+    [
+      mcpManaged,
+      native,
+      projectId,
+      restart,
+      send,
+      setSubTabChrome,
+      t,
+      tab.chrome,
+      tab.id,
+      terminalId,
+    ],
   )
 
   const onDecide = useCallback(

@@ -13,6 +13,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 - **A navigator agent for the browser.** With *Chrome* on, the Claude chat hands longer browsing
   (several pages, forms, configuring a web tool) to a *navigator* subagent that works in your
   browser and comes back with a short report, so the pages do not fill the conversation.
+- **`/chrome` works in the chat.** Typing `/chrome` turns the browser on for that conversation, and
+  whatever follows it is sent as the request once it is on.
 - **Preferred browser.** The *Chrome* button opens a small menu where you name the browser Claude
   should use when several are signed in (the name set in the extension).
 

@@ -47,6 +47,16 @@ Do only what the brief asks. Read pages as text first and take screenshots only 
   model: 'sonnet',
 } as const
 
+/**
+ * What follows `/chrome` in a chat message, or null when the message is not that command. The
+ * terminal's `/chrome` does not exist in a headless chat, so the chat takes it as "turn the browser
+ * on here, then do this".
+ */
+export function chromeCommandRest(text: string): string | null {
+  const match = /^\/chrome(?:\s+([\s\S]*))?$/.exec(text.trim())
+  return match ? (match[1] ?? '').trim() : null
+}
+
 /** `--chrome` for a chat allowed into the browser, unless the tab's own flags already decide. */
 export function chromeLaunchArgs(
   on: boolean | undefined,

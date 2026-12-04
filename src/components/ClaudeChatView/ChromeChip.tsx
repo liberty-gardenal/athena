@@ -1,10 +1,13 @@
-import { Check, Globe } from 'lucide-react'
+import { Check, ExternalLink, Globe } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../lib/i18n'
+import { openInBrowser } from '../../lib/tauri'
 import { useClaudeChatStore } from '../../stores/claudeChatStore'
 import { useProjectsStore } from '../../stores/projectsStore'
 import styles from './ClaudeChatView.module.css'
+
+const CHROME_EXTENSION_URL = 'https://claude.ai/chrome'
 
 /**
  * The composer chip that lets this chat act in the person's own Chrome (Claude in Chrome), and
@@ -92,6 +95,15 @@ export function ChromeChip({
             />
           </label>
           <p className={styles.cousinsNote}>{t('claudeChat.chromeBrowserHint')}</p>
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.cousinsItem}
+            onClick={() => void openInBrowser(CHROME_EXTENSION_URL).catch(() => undefined)}
+          >
+            <ExternalLink size={12} />
+            <span>{t('claudeChat.chromeExtension')}</span>
+          </button>
         </div>
       ) : null}
     </div>

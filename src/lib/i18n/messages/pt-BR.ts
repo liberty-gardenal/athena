@@ -4472,6 +4472,10 @@ export const ptBR: Record<MessageKey, string> = {
   'agentMap.waiting': 'Ainda trabalhando…',
   'agentMap.noResult': 'Nenhum resultado voltou.',
   'claudeChat.chrome': 'Chrome',
+  'claudeChat.chromeEnabled': 'Chrome ligado nesta conversa',
+  'claudeChat.chromeEnabledBusy':
+    'Vale quando esta resposta terminar; envie o pedido de novo depois.',
+  'claudeChat.chromeExtension': 'Instalar a extensão Claude in Chrome',
   'claudeChat.chromeUse': 'Usar meu navegador nesta conversa',
   'claudeChat.chromeBrowser': 'Navegador preferido',
   'claudeChat.chromeBrowserPlaceholder': 'Nome definido na extensão, ex.: Chrome Higrow',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   CHROME_PROMPT,
+  chromeCommandRest,
   chromeLaunchArgs,
   chromePrompt,
   NAVIGATOR_AGENT,
@@ -69,5 +70,16 @@ describe('withChromeAgent', () => {
   it('keeps the navigator off browsers on other computers and away from secrets', () => {
     expect(NAVIGATOR_AGENT.prompt).toContain('Never select or act in a browser on another computer')
     expect(NAVIGATOR_AGENT.prompt).toContain('Never type a password')
+  })
+})
+
+describe('chromeCommandRest', () => {
+  it('takes what follows /chrome, and nothing from other messages', () => {
+    expect(chromeCommandRest('/chrome')).toBe('')
+    expect(chromeCommandRest('  /chrome  pesquise meu GTM\ne ajuste ')).toBe(
+      'pesquise meu GTM\ne ajuste',
+    )
+    expect(chromeCommandRest('/chromecast')).toBeNull()
+    expect(chromeCommandRest('use /chrome')).toBeNull()
   })
 })
