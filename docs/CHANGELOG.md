@@ -10,6 +10,12 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **A navigator agent for the browser.** With *Chrome* on, the Claude chat hands longer browsing
+  (several pages, forms, configuring a web tool) to a *navigator* subagent that works in your
+  browser and comes back with a short report, so the pages do not fill the conversation.
+- **Preferred browser.** The *Chrome* button opens a small menu where you name the browser Claude
+  should use when several are signed in (the name set in the extension).
+
 - **Claude in your own Chrome, from the chat.** A *Chrome* button under the Claude chat lets that
   conversation act in your real Chrome (the Claude in Chrome extension), with your sign-ins, in a
   tab you can watch. It is per conversation and off until you turn it on.

@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { type AcpDriver, createAcpDriver } from '../lib/claudeChat/acp'
 import { antigravityUserMessage, createAntigravityTranslator } from '../lib/claudeChat/antigravity'
 import { type CousinTaskOutcome, createCodexDriver } from '../lib/claudeChat/codex'
-import { chromeLaunchArgs, withChromePrompt } from '../lib/claudeChat/chrome'
+import { chromeLaunchArgs, withChromeAgent, withChromePrompt } from '../lib/claudeChat/chrome'
 import { withKanbanPrompt } from '../lib/claudeChat/kanban'
 import { translateGrokEvent } from '../lib/claudeChat/grok'
 import { masterArgs } from '../lib/claudeChat/master'
@@ -152,6 +152,8 @@ type ClaudeChatStore = {
   setCousins: (tabId: string, cousins: string[]) => void
   /** Lets a Claude chat act in the person's Chrome, or stops it; it restarts to apply. */
   setChrome: (tabId: string, on: boolean) => void
+  /** The browser Claude should prefer, by the name set in the extension; restarts chats using it. */
+  setChromeBrowser: (name: string) => void
   setEffort: (tabId: string, effort: string) => void
   /**
    * Runs a task a linked Claude chat delegated inside this Codex chat, in a thread of its own; null
@@ -173,6 +175,12 @@ type ClaudeChatStore = {
 /** Whether new Claude chats lead a team of subagents. Unset means on. */
 export function masterEnabled(): boolean {
   return useProjectsStore.getState().preferences.claudeChatMaster ?? true
+}
+
+/** The browser rule and the navigator agent, with the preferred browser from Preferences. */
+function chromeTeamArgs(args: readonly string[], on: boolean): string[] {
+  const preferred = useProjectsStore.getState().preferences.claudeChromeBrowser
+  return withChromeAgent(withChromePrompt(args, on, preferred), on)
 }
 
 function tabHasOwnPrompt(existing: readonly string[] = []): boolean {
@@ -548,7 +556,7 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
                 // master mode's.
                 ...(tabHasOwnPrompt(opts.extraArgs)
                   ? []
-                  : withChromePrompt(
+                  : chromeTeamArgs(
                       masterLaunchArgs(opts.extraArgs),
                       chromeLaunchArgs(opts.chrome, opts.extraArgs).length > 0,
                     )),
@@ -913,6 +921,15 @@ export const useClaudeChatStore = create<ClaudeChatStore>((set, get) => {
       const current = options.get(tabId)
       if (current) options.set(tabId, { ...current, chrome: on })
       if (entry(tabId).agent === 'claude') restartForSettings(tabId)
+    },
+
+    setChromeBrowser: (name) => {
+      const next = name.trim() || undefined
+      if (next === useProjectsStore.getState().preferences.claudeChromeBrowser) return
+      useProjectsStore.getState().setPreferences({ claudeChromeBrowser: next })
+      for (const [tabId, chat] of Object.entries(get().chats)) {
+        if (chat.agent === 'claude' && options.get(tabId)?.chrome) restartForSettings(tabId)
+      }
     },
 
     setMaster: (on) => {

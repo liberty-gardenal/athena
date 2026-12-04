@@ -912,6 +912,8 @@ export type Preferences = {
   claudeChatAutoCompact?: boolean
   /** Claude chats lead a team of subagents (Fable and Opus) and split work among them. Unset means on. */
   claudeChatMaster?: boolean
+  /** The browser a Claude chat prefers for Claude in Chrome, by the name set in the extension. */
+  claudeChromeBrowser?: string
   /** SSH host (an alias from `~/.ssh/config`) Hermes chats run on; empty runs Hermes here. */
   hermesSshHost?: string
   /** Folder on that host the Hermes chat works in; empty uses the remote home folder. */

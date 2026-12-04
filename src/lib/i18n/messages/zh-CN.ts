@@ -4157,6 +4157,11 @@ export const zhCN: Record<MessageKey, string> = {
   'agentMap.waiting': '仍在运行…',
   'agentMap.noResult': '没有返回结果。',
   'claudeChat.chrome': 'Chrome',
+  'claudeChat.chromeUse': '在此对话中使用我的浏览器',
+  'claudeChat.chromeBrowser': '首选浏览器',
+  'claudeChat.chromeBrowserPlaceholder': '在扩展中设置的名称，例如：工作 Chrome',
+  'claudeChat.chromeBrowserHint':
+    '登录了多个浏览器时，Claude 会选择本机上使用此名称的浏览器；留空则会询问。更改后聊天会重启以生效。',
   'claudeChat.chromeOnHint':
     'Claude 可以在你自己的 Chrome 中操作，使用你的登录状态，并在你能看到的标签页中进行。点击关闭。',
   'claudeChat.chromeOffHint':

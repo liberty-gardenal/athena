@@ -4472,6 +4472,11 @@ export const ptBR: Record<MessageKey, string> = {
   'agentMap.waiting': 'Ainda trabalhando…',
   'agentMap.noResult': 'Nenhum resultado voltou.',
   'claudeChat.chrome': 'Chrome',
+  'claudeChat.chromeUse': 'Usar meu navegador nesta conversa',
+  'claudeChat.chromeBrowser': 'Navegador preferido',
+  'claudeChat.chromeBrowserPlaceholder': 'Nome definido na extensão, ex.: Chrome Higrow',
+  'claudeChat.chromeBrowserHint':
+    'Com vários navegadores conectados, o Claude escolhe o que tem este nome neste computador. Vazio, ele pergunta qual. O chat reinicia para aplicar a mudança.',
   'claudeChat.chromeOnHint':
     'O Claude pode agir no seu Chrome, com os seus logins, numa aba que você acompanha. Clique para desligar.',
   'claudeChat.chromeOffHint':

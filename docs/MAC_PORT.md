@@ -36,6 +36,9 @@ Mac synced through: `v1.7.0` (`80e44a3`)
 
 ## Unreleased
 
+- `pending` · `contract` · feat(chat): a navigator subagent and a preferred browser for Claude in Chrome
+  - Files: `src/lib/claudeChat/chrome.ts` (`chromePrompt`, `NAVIGATOR_AGENT`, `withChromeAgent`), `src/components/ClaudeChatView/ChromeChip.tsx`, `src/stores/claudeChatStore.ts` (`setChromeBrowser`, `chromeTeamArgs`)
+  - Contract: preference `claudeChromeBrowser?: string` (the browser name set in the extension, at most 80 characters, quotes and line breaks stripped) is named in the browser rule; with Chrome on, `--agents` gains `navigator` (Sonnet), merged into master mode's team or alone
 - `pending` · `contract` · `ba059380` feat(chat): a Chrome toggle that starts a Claude chat with the Claude in Chrome integration
   - Files: `src/lib/claudeChat/chrome.ts` (`chromeLaunchArgs`, `withChromePrompt`, `CHROME_PROMPT`), `src/stores/claudeChatStore.ts` (`setChrome`), `src/components/ClaudeChatView/Composer.tsx`, `src/stores/projectsStore.slices.ts` (`setSubTabChrome`)
   - Contract: `SubTab.chrome?: boolean`; when set, the chat's Claude starts with `--chrome` (skipped when the tab's own args carry `--chrome`/`--no-chrome`) and `CHROME_PROMPT` joins `--append-system-prompt`: list the connected browsers, use only a local one, ask when there are several; toggling restarts the chat after its turn

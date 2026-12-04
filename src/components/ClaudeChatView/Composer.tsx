@@ -5,7 +5,6 @@ import {
   ChevronDown,
   FileText,
   Film,
-  Globe,
   Network,
   Paperclip,
   Slash,
@@ -46,6 +45,7 @@ import { Dropdown } from '../ui/Dropdown'
 import { CommandPalette, ContextRing, ModeMenu, type PaletteSection } from './ChatMenus'
 import { asMode, type ComposerMode, effortLabelKey, MODE_ICONS, MODE_LABELS } from './chatModes'
 import styles from './ClaudeChatView.module.css'
+import { ChromeChip } from './ChromeChip'
 import { CousinsChip } from './CousinsChip'
 
 export type { ComposerMode } from './chatModes'
@@ -765,18 +765,7 @@ export const Composer = memo(function Composer({
             <CousinsChip on={cousins.on} disabled={disabled} onChange={cousins.onChange} />
           ) : null}
           {chrome ? (
-            <button
-              type="button"
-              className={styles.masterChip}
-              data-on={chrome.on}
-              aria-pressed={chrome.on}
-              onClick={chrome.onToggle}
-              title={chrome.on ? t('claudeChat.chromeOnHint') : t('claudeChat.chromeOffHint')}
-              disabled={disabled}
-            >
-              <Globe size={13} />
-              {t('claudeChat.chrome')}
-            </button>
+            <ChromeChip on={chrome.on} disabled={disabled} onToggle={chrome.onToggle} />
           ) : null}
           {extraChips}
           <Dropdown

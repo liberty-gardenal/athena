@@ -4427,6 +4427,11 @@ export const en = {
   'agentMap.waiting': 'Still working…',
   'agentMap.noResult': 'No result came back.',
   'claudeChat.chrome': 'Chrome',
+  'claudeChat.chromeUse': 'Use my browser in this conversation',
+  'claudeChat.chromeBrowser': 'Preferred browser',
+  'claudeChat.chromeBrowserPlaceholder': 'Name set in the extension, e.g. Work Chrome',
+  'claudeChat.chromeBrowserHint':
+    'With several browsers signed in, Claude picks the one with this name on this computer. Empty, it asks which. The chat restarts to apply a change.',
   'claudeChat.chromeOnHint':
     'Claude can act in your own Chrome, with your sign-ins, in a tab you can watch. Click to turn off.',
   'claudeChat.chromeOffHint':
