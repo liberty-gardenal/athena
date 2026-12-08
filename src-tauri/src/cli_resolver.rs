@@ -218,6 +218,101 @@ pub fn find_windows_cli_launcher(command: &str) -> Option<PathBuf> {
     Some(resolved)
 }
 
+/// Whether a launcher is a Windows batch file, which cmd.exe interprets.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn is_batch_launcher(program: &std::path::Path) -> bool {
+    program
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"))
+}
+
+/// Whether an argument cannot reach a batch launcher: cmd.exe ends the command line at a line
+/// break, so Rust refuses to start a `.cmd`/`.bat` with one ("batch file arguments are invalid").
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn has_line_break(arg: &str) -> bool {
+    arg.contains(['\r', '\n'])
+}
+
+/// The same text on one line, for the batch launchers that cannot be bypassed.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn single_line(arg: &str) -> String {
+    arg.replace("\r\n", " ").replace(['\r', '\n'], " ")
+}
+
+/// The file a package-manager shim (npm, pnpm, yarn) starts, relative to the shim's folder:
+/// the first quoted `%dp0%`/`%~dp0` path to a script or program other than `node.exe`.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn batch_shim_target(text: &str) -> Option<String> {
+    text.split('"').skip(1).step_by(2).find_map(|quoted| {
+        let lower = quoted.to_ascii_lowercase();
+        let rest = ["%dp0%", "%~dp0"]
+            .iter()
+            .find_map(|token| lower.find(token).map(|at| &quoted[at + token.len()..]))?;
+        let rest_lower = rest.to_ascii_lowercase();
+        let runnable = [".exe", ".js", ".cjs", ".mjs", ".cmd", ".bat"]
+            .iter()
+            .any(|ext| rest_lower.ends_with(ext));
+        let is_node = rest_lower
+            .rsplit(['\\', '/'])
+            .next()
+            .is_some_and(|name| name == "node.exe");
+        (runnable && !is_node).then(|| rest.to_string())
+    })
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn join_shim_path(dir: &std::path::Path, relative: &str) -> PathBuf {
+    relative
+        .split(['\\', '/'])
+        .filter(|part| !part.is_empty())
+        .fold(dir.to_path_buf(), |path, part| path.join(part))
+}
+
+/// What a batch launcher really runs, so it can be started directly: `(claude.exe, [])` for a
+/// shim around a program, `(node.exe, [cli.js])` for one around a script. `None` when the file is
+/// not a shim this can read, and the caller keeps the batch file.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn unwrap_batch_launcher(program: &std::path::Path) -> Option<(PathBuf, Vec<String>)> {
+    unwrap_batch_launcher_at(program, 0)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn unwrap_batch_launcher_at(
+    program: &std::path::Path,
+    depth: usize,
+) -> Option<(PathBuf, Vec<String>)> {
+    if depth > 2 || !is_batch_launcher(program) {
+        return None;
+    }
+    let bytes = fs::read(program).ok()?;
+    if bytes.len() > 64 * 1024 {
+        return None;
+    }
+    let dir = program.parent()?;
+    let target = join_shim_path(dir, &batch_shim_target(&String::from_utf8_lossy(&bytes))?);
+    if !target.is_file() {
+        return None;
+    }
+    let ext = target
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)?;
+    match ext.as_str() {
+        "exe" => Some((target, Vec::new())),
+        "cmd" | "bat" => unwrap_batch_launcher_at(&target, depth + 1),
+        _ => {
+            let bundled = dir.join("node.exe");
+            let node = if bundled.is_file() {
+                bundled
+            } else {
+                find_windows_cli_launcher("node")?
+            };
+            (!is_batch_launcher(&node)).then(|| (node, vec![target.to_string_lossy().into_owned()]))
+        }
+    }
+}
+
 /// Binary name for an agent whose CLI is not called after the vendor: Antigravity ships `agy`, and
 /// Cursor ships `cursor-agent` (its bare `agent` alias collides with other vendors' CLIs). Callers
 /// normally pass the binary name already, so this only has to catch the ones that pass an agent id.
@@ -1145,6 +1240,59 @@ pub async fn discover_provider_models(provider: String) -> Result<Vec<ModelOptio
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const NPM_EXE_SHIM: &str = "@ECHO off\r\nGOTO start\r\n:find_dp0\r\nSET dp0=%~dp0\r\nEXIT /b\r\n:start\r\nSETLOCAL\r\nCALL :find_dp0\r\n\"%dp0%\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe\"   %*\r\n";
+
+    const NPM_JS_SHIM: &str = "@ECHO off\r\nGOTO start\r\n:find_dp0\r\nSET dp0=%~dp0\r\nEXIT /b\r\n:start\r\nSETLOCAL\r\nCALL :find_dp0\r\n\r\nIF EXIST \"%dp0%\\node.exe\" (\r\n  SET \"_prog=%dp0%\\node.exe\"\r\n) ELSE (\r\n  SET \"_prog=node\"\r\n  SET PATHEXT=%PATHEXT:;.JS;=;%\r\n)\r\n\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & \"%_prog%\"  \"%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js\" %*\r\n";
+
+    #[test]
+    fn reads_what_package_manager_shims_start() {
+        assert_eq!(
+            batch_shim_target(NPM_EXE_SHIM).as_deref(),
+            Some("\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe")
+        );
+        assert_eq!(
+            batch_shim_target(NPM_JS_SHIM).as_deref(),
+            Some("\\node_modules\\@openai\\codex\\bin\\codex.js")
+        );
+        let pnpm = "@SETLOCAL\r\n@IF EXIST \"%~dp0\\node.exe\" (\r\n  \"%~dp0\\node.exe\"  \"%~dp0\\global\\5\\node_modules\\@openai\\codex\\bin\\codex.js\" %*\r\n) ELSE (\r\n  node  \"%~dp0\\global\\5\\node_modules\\@openai\\codex\\bin\\codex.js\" %*\r\n)\r\n";
+        assert_eq!(
+            batch_shim_target(pnpm).as_deref(),
+            Some("\\global\\5\\node_modules\\@openai\\codex\\bin\\codex.js")
+        );
+        assert_eq!(
+            batch_shim_target("@echo off\r\npython -m hermes %*\r\n"),
+            None
+        );
+    }
+
+    #[test]
+    fn unwraps_an_npm_shim_to_the_program_it_starts() {
+        let dir = std::env::temp_dir().join(format!("athena-shim-{}", std::process::id()));
+        let bin = dir.join("node_modules/@anthropic-ai/claude-code/bin");
+        fs::create_dir_all(&bin).unwrap();
+        fs::write(bin.join("claude.exe"), b"").unwrap();
+        fs::write(dir.join("claude.cmd"), NPM_EXE_SHIM).unwrap();
+        fs::write(dir.join("broken.cmd"), "@echo off\r\nclaude %*\r\n").unwrap();
+
+        let (program, leading) = unwrap_batch_launcher(&dir.join("claude.cmd")).unwrap();
+        assert_eq!(program, bin.join("claude.exe"));
+        assert!(leading.is_empty());
+        assert!(unwrap_batch_launcher(&dir.join("broken.cmd")).is_none());
+        assert!(unwrap_batch_launcher(&bin.join("claude.exe")).is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn multi_line_text_is_flattened_only_for_batch_files() {
+        assert!(is_batch_launcher(std::path::Path::new("C:/npm/claude.CMD")));
+        assert!(!is_batch_launcher(std::path::Path::new(
+            "C:/npm/claude.exe"
+        )));
+        assert!(has_line_break("Rules:\n- one"));
+        assert!(!has_line_break("{\"a\":\"b\\nc\"}"));
+        assert_eq!(single_line("a\r\nb\nc\rd"), "a b c d");
+    }
 
     #[test]
     fn administrator_mode_rejects_agent_commands() {

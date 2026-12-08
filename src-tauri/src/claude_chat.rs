@@ -278,8 +278,21 @@ pub(crate) fn build_command(program: &Path, args: &[String], cwd: &str) -> Comma
     let mut command = {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let mut command = Command::new(program);
-        command.args(args).creation_flags(CREATE_NO_WINDOW);
+        // An npm install leaves `claude.cmd`, and Rust will not hand a batch file an argument with
+        // a line break (the system prompts have many). Start what the shim runs instead; when it
+        // cannot be read, keep the shim and put that text on one line.
+        let multi_line = args.iter().any(|arg| cli_resolver::has_line_break(arg));
+        let (launcher, leading) = multi_line
+            .then(|| cli_resolver::unwrap_batch_launcher(program))
+            .flatten()
+            .unwrap_or_else(|| (program.to_path_buf(), Vec::new()));
+        let mut command = Command::new(&launcher);
+        command.args(&leading).creation_flags(CREATE_NO_WINDOW);
+        if cli_resolver::is_batch_launcher(&launcher) {
+            command.args(args.iter().map(|arg| cli_resolver::single_line(arg)));
+        } else {
+            command.args(args);
+        }
         let mut path = cli_resolver::rebuilt_path();
         for extra in cli_resolver::agent_search_dirs() {
             let extra = extra.to_string_lossy().to_string();

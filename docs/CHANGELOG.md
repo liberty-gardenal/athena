@@ -10,6 +10,11 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+- **Windows: the Claude chat starts again with an npm-installed Claude.** npm installs Claude as
+  `claude.cmd`, and Windows refuses to hand a batch file text with line breaks, which the chat's
+  instructions have (master mode, Kanban, Chrome). The chat failed with “batch file arguments are
+  invalid” every time. Athena now starts the program behind npm's launcher.
+
 ## [1.9.3] — 2026-12-04
 
 - **A navigator agent for the browser.** With *Chrome* on, the Claude chat hands longer browsing
