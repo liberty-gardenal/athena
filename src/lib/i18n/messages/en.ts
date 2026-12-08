@@ -1479,6 +1479,8 @@ export const en = {
   'whatsNew.close': 'Got it',
   'whatsNew.update': 'View update',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v194.note1':
+    "Windows: the Claude chat no longer stops at “batch file arguments are invalid” when Claude was installed with npm. Athena now starts the program behind npm's launcher.",
   'whatsNew.v193.note1':
     'Claude in your own Chrome, from the chat: a Chrome button (or /chrome) lets a conversation act in your real browser, with your sign-ins, in a tab you can watch.',
   'whatsNew.v193.note2':

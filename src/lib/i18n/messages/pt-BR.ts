@@ -1506,6 +1506,8 @@ export const ptBR: Record<MessageKey, string> = {
   'whatsNew.close': 'Entendi',
   'whatsNew.update': 'Ver atualização',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v194.note1':
+    'Windows: o chat do Claude não para mais em “batch file arguments are invalid” quando o Claude foi instalado pelo npm. A Athena agora abre o programa que está por trás do atalho do npm.',
   'whatsNew.v193.note1':
     'Claude no seu Chrome, direto do chat: o botão Chrome (ou /chrome) deixa a conversa agir no seu navegador de verdade, com os seus logins, numa aba que você acompanha.',
   'whatsNew.v193.note2':

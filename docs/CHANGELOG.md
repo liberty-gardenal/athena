@@ -10,6 +10,8 @@ Notable user-facing changes to **Alethe** are documented here. The format is bas
 
 ## [Unreleased]
 
+## [1.9.4] — 2026-12-08
+
 - **Windows: the Claude chat starts again with an npm-installed Claude.** npm installs Claude as
   `claude.cmd`, and Windows refuses to hand a batch file text with line breaks, which the chat's
   instructions have (master mode, Kanban, Chrome). The chat failed with “batch file arguments are

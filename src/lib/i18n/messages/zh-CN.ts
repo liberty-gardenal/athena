@@ -1246,6 +1246,8 @@ export const zhCN: Record<MessageKey, string> = {
   'whatsNew.close': '明白了',
   'whatsNew.update': '查看更新',
   'whatsNew.releaseHeading': 'v{version} — {date}',
+  'whatsNew.v194.note1':
+    'Windows：通过 npm 安装 Claude 时，Claude 聊天不再停在“batch file arguments are invalid”。Athena 现在直接启动 npm 启动器背后的程序。',
   'whatsNew.v193.note1':
     '在聊天中使用你自己的 Chrome：Chrome 按钮（或 /chrome）让对话在你的真实浏览器中操作，使用你的登录状态，并在你能看到的标签页中进行。',
   'whatsNew.v193.note2': '导航智能体负责较长的浏览任务，并带回简短报告，不会让页面内容塞满对话。',
